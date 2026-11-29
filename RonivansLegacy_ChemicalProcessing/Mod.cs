@@ -49,8 +49,6 @@ namespace RonivansLegacy_ChemicalProcessing
 			ResearchNotificationMessageFix.Register();
 			ResearchScreenCollapseEntries.Register();
 
-			ElementConverterDescriptionImprovement.Register();
-
 			ResearchScreenBetterConnectionLines.Register();
 			DynamicMaterialSelectorHeaderHeight.Register();
 			SelectedRecipeQueueScreenSizeFix.Register();
