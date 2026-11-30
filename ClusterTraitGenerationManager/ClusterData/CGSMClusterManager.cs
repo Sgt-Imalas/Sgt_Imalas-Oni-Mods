@@ -430,7 +430,6 @@ namespace ClusterTraitGenerationManager.ClusterData
 					layout.worldPlacements.Add(placement);
 					if (log)
 						SgtLogger.l(randomItem.id, "Random Start Planet");
-
 				}
 				else
 				{
@@ -468,7 +467,7 @@ namespace ClusterTraitGenerationManager.ClusterData
 
 					layout.worldPlacements.Add(placement);
 					if (log)
-						SgtLogger.l(randomItem.id, "Random Warp Planet");
+						SgtLogger.l(randomItem.id, "Random Warp Planet"); 
 				}
 				else
 				{
@@ -660,15 +659,15 @@ namespace ClusterTraitGenerationManager.ClusterData
 						SgtLogger.error(placement.world + " was not found in settingscache!");
 						continue;
 					}
-					var customData = allPlanets.First(e => e.world == worldData); 
-					if (customData == null)
+					var customData = allPlanets.FirstOrDefault(e => e.world == worldData);
+					List<string> worldTraits = ["RandomizedWorldTraits"]; 
+					if (customData != null)
 					{
-						SgtLogger.error(placement.world + " was not found in custom cluster!");
-						continue;
+						worldTraits = customData.GetWorldTraits();
 					}
 
 					string name = Strings.Get(worldData.name);
-					SgtLogger.l(name + " (" + placement.world + "), Rings: "+ placement.allowedRings.ToString()+ ", Traits: "+ string.Join(',',customData.GetWorldTraits()));
+					SgtLogger.l(name + " (" + placement.world + "), Rings: "+ placement.allowedRings.ToString()+ ", Traits: "+ string.Join(',', worldTraits));
 				}
 			}
 
