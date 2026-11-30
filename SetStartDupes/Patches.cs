@@ -996,6 +996,7 @@ namespace SetStartDupes
 				{
 					CharacterContainer characterContainer = Util.KInstantiateUI<CharacterContainer>(__instance.containerPrefab.gameObject, __instance.containerParent);
 					characterContainer.SetController(__instance);
+					characterContainer.SetReshufflingState(true);
 					__instance.containers.Add(characterContainer);
 				}
 				);
