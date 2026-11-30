@@ -46,6 +46,9 @@ namespace ShiftClock.Content.Scripts
 		}
 		void RefreshSelection(List<Schedule> schedules)
 		{
+			if (schedules == null || schedules.Count == 0)
+				return;
+
 			if(_selected != null && !schedules.Contains(_selected))
 			{
 				_selected = null;
