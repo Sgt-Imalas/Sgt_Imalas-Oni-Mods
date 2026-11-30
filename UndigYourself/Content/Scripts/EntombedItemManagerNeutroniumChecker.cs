@@ -17,7 +17,7 @@ namespace UndigYourself.Content.Scripts
 		{
 			var cells = eim.cells;
 			List<int> neutroniumBuridItemIndices = [];
-			for (int i = 0; i < cells.Count; i++)
+			for (int i = 1; i < cells.Count; i++)
 			{
 				int cell = cells[i];
 				int worldIdx = Grid.WorldIdx[cell];

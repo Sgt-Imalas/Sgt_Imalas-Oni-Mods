@@ -39,7 +39,7 @@ namespace UndigYourself.Content.Scripts
 
 		public static bool InvalidCell(int cell, int worldIdx)
 		{
-			if (cell <= 0)
+			if (cell <= 1) //skip cell 0,0 
 				return true;
 
 			return !Grid.IsValidCellInWorld(cell, worldIdx) || Grid.Element[cell].id == SimHashes.Unobtanium;
