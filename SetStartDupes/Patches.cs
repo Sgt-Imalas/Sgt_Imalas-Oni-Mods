@@ -168,7 +168,7 @@ namespace SetStartDupes
 						break;
 				}
 			}
-			public static bool Prefix(CharacterContainer __instance, KButton ___selectButton, string guaranteedAptitudeID)
+			public static bool Prefix(CharacterContainer __instance, string guaranteedAptitudeID)
 			{
 				if (ModAssets.EditingSingleDupe)
 				{
@@ -202,8 +202,8 @@ namespace SetStartDupes
 					__instance.modelDropDown.transform.parent.gameObject.SetActive(false);
 					__instance.RefreshDuplicantPanel(false);
 					__instance.StartCoroutine(__instance.SetAttributes());
-					___selectButton.ClearOnClick();
-					___selectButton.interactable = false;
+					__instance.selectButton.ClearOnClick();
+					__instance.selectButton.interactable = false;
 					SgtLogger.l(__instance.stats.Name + " <- cryopod dupe");
 					return false;
 				}
