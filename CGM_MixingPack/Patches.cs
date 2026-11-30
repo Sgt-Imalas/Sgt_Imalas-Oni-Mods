@@ -15,13 +15,13 @@ namespace CGM_MixingPack
 	internal class Patches
 	{
 
-		[HarmonyPatch(typeof(CustomGameSettings), nameof(CustomGameSettings.OnPrefabInit))]
-		public class CustomGameSettings_OnPrefabInit_Patch
-		{
-			public static void Postfix(CustomGameSettings __instance)
-			{
-				ModAssets.RegisterMixings(__instance);
-			}
-		}
+		//[HarmonyPatch(typeof(CustomGameSettings), nameof(CustomGameSettings.OnPrefabInit))]
+		//public class CustomGameSettings_OnPrefabInit_Patch
+		//{
+		//	public static void Postfix(CustomGameSettings __instance)
+		//	{
+		//		ModAssets.RegisterMixings(__instance);
+		//	}
+		//}
 	}
 }
