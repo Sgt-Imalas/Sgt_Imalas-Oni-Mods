@@ -316,6 +316,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShapeProjector", "ShapeProj
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MultiTimeDisplays", "MultiTimeDisplays\MultiTimeDisplays.csproj", "{70D1567E-43E1-431F-BC06-F48DF64A7F02}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShiftClock", "ShiftClock\ShiftClock.csproj", "{509BD057-1D33-476D-AB2B-64E12C90CD41}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "_OniModTemplateAdditions", "_OniModTemplateAdditions\_OniModTemplateAdditions.csproj", "{BD4AA815-3658-4654-A37D-A03978D65230}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -868,6 +872,14 @@ Global
 		{70D1567E-43E1-431F-BC06-F48DF64A7F02}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{70D1567E-43E1-431F-BC06-F48DF64A7F02}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{70D1567E-43E1-431F-BC06-F48DF64A7F02}.Release|Any CPU.Build.0 = Release|Any CPU
+		{509BD057-1D33-476D-AB2B-64E12C90CD41}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{509BD057-1D33-476D-AB2B-64E12C90CD41}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{509BD057-1D33-476D-AB2B-64E12C90CD41}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{509BD057-1D33-476D-AB2B-64E12C90CD41}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD4AA815-3658-4654-A37D-A03978D65230}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD4AA815-3658-4654-A37D-A03978D65230}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD4AA815-3658-4654-A37D-A03978D65230}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD4AA815-3658-4654-A37D-A03978D65230}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
