@@ -23,7 +23,10 @@ using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.HighPressureAppli
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.MineralProcessing_Metallurgy;
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.NuclearProcessing;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
+using System;
+using System.Collections.Generic;
 using UtilLibs;
+using static RoomProber.RefreshModule;
 using static UtilLibs.GameStrings;
 namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 {
@@ -75,7 +78,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			string refinedLipidName = global::STRINGS.ELEMENTS.REFINEDLIPID.NAME;
 			{
-				string engineEffect = global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINE.EFFECT;				
+				string engineEffect = global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINE.EFFECT;
 				string engineEffectText = engineEffect.Replace(refinedLipidName, STRINGS.MISC.TAGS.AIO_BIOFUEL);
 				global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINE.EFFECT = engineEffectText;
 				//SgtLogger.l("EngineEffect:\n" + engineEffect);
@@ -87,7 +90,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINECLUSTER.EFFECT = engineEffectClusterText;
 				//SgtLogger.l("EngineEffectCluster:\n" + engineEffectClusterText);
 			}
-			if(Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
 			{
 				string sodaFountainEffect = global::STRINGS.BUILDINGS.PREFABS.SODAFOUNTAIN.EFFECT;
 				//SgtLogger.l("sodaFountainEffect:\n" + sodaFountainEffect);
@@ -175,8 +178,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			.AddToCategory(PlanMenuCategory.Refinement, RockCrusherConfig.ID)
 			.AddToTech(Technology.SolidMaterial.SuperheatedForging)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
-			.SupportedBy(SupportBuildings.WORKSHOP); 
-			
+			.SupportedBy(SupportBuildings.WORKSHOP);
+
 			BuildingManager.CreateEntry<Chemical_ChlorineCompressorConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, WaterPurifierConfig.ID)
 			.AddToTech(Technology.Gases.TemperatureModulation)
@@ -999,6 +1002,27 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			InjectionMethods.MoveExistingBuildingToNewCategory(PlanMenuCategory.Ventilation, GasReservoirConfig.ID, subcategoryID: PlanMenuSubcategory.Storage);
 			InjectionMethods.MoveExistingBuildingToNewCategory(PlanMenuCategory.Plumbing, LiquidReservoirConfig.ID, subcategoryID: PlanMenuSubcategory.Storage);
+		}
+
+		static HashSet<string> registeredSupportBuildings = new HashSet<string>();
+		internal static void RegisterSupportReceiver(string buildingID)
+		{
+			registeredSupportBuildings.Add(buildingID);
+		}
+
+		internal static void ApplySupportRegistrations()
+		{
+			foreach (var _buildingID in registeredSupportBuildings)
+			{
+				var def = Assets.GetBuildingDef(_buildingID);
+				if (def == null)
+				{
+					SgtLogger.warning("Could not find building def for " + _buildingID + " when trying to register support receiver.");
+					return;
+				}
+				def.BuildingComplete.AddOrGet<SupportBuildingReceptor>();
+				def.BuildingPreview.AddOrGet<SupportBuildingReceptor>();
+			}
 		}
 	}
 }

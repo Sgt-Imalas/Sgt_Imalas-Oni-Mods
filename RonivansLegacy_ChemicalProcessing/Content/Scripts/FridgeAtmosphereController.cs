@@ -38,10 +38,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		public override void OnSpawn()
 		{
 			gameObject.GetInstanceID();
-			FoodStorage.OnStorageChange += FoodStorageItemChanged;
+			FoodStorage.OnStorageChange += StorageItemChanged;
+			GasStorage.OnStorageChange += StorageItemChanged;
 			base.OnSpawn();
 
-			_operationalHandle = Subscribe((int)GameHashes.ActiveChanged, FoodStorageItemChanged);
+			_operationalHandle = Subscribe((int)GameHashes.ActiveChanged, StorageItemChanged);
 
 			_gasConsumptionRate = Config.Instance.DupesRefrigeration_SterileAtmosphereConsumption / 1000f;
 			_isPreserving = CanPreserve();
@@ -51,10 +52,10 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		{
 			Unsubscribe(_operationalHandle);
 			if (!FoodStorage.IsNullOrDestroyed())
-				FoodStorage.OnStorageChange -= FoodStorageItemChanged;
+				FoodStorage.OnStorageChange -= StorageItemChanged;
 			base.OnCleanUp();
 		}
-		void FoodStorageItemChanged(object _)
+		void StorageItemChanged(object _)
 		{
 			_isPreserving = CanPreserve();
 			UpdatePreservationState();
@@ -68,9 +69,9 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 				SterileAtmosphereFoods.Remove(item.GetInstanceID());
 		}
 
-		private bool CanPreserve()
+		private bool CanPreserve(float dt = 1)
 		{
-			var primaryElement = GasStorage.FindFirstWithMass(ModAssets.Tags.AIO_SterileAtmosphere, _gasConsumptionRate);
+			var primaryElement = GasStorage.FindFirstWithMass(ModAssets.Tags.AIO_SterileAtmosphere, _gasConsumptionRate* dt);
 			if (primaryElement == null)
 				return false;
 			_lastSterileElement = primaryElement.Element.name;
@@ -79,24 +80,28 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 
 		public void Sim1000ms(float dt)
 		{
-			bool canPreserve = CanPreserve();
+			bool canPreserve = CanPreserve(dt);
 			if (canPreserve != _isPreserving)
 			{
 				_isPreserving = canPreserve;
 				UpdatePreservationState();
 			}
-			ConsumePreservingGas(dt);
+			if(canPreserve)
+				ConsumePreservingGas(dt);
 		}
 		private void ConsumePreservingGas(float dt)
 		{
 			if (FoodStorage.items.Count == 0 || !_operational.IsActive)
 				return;
 
+			if(!_isPreserving)
+				return;
+
 			float consumptionMass = dt * _gasConsumptionRate;
 			var gas = GasStorage.FindFirstWithMass(ModAssets.Tags.AIO_SterileAtmosphere, consumptionMass);
 			if (gas == null)
 			{
-				SgtLogger.warning("could not find consumable gas with mass " + consumptionMass);
+				SgtLogger.warning("freezer could not find sterile atmosphere gas with mass " + consumptionMass);
 				return;
 			}
 

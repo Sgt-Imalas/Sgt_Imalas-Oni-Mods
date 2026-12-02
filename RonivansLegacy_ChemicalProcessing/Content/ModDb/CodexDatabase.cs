@@ -64,9 +64,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			if (!hasCrop)
 				return;
 
+			bool chemprocEnabled = Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled;
+
+
 			bool requiresOtherAtmosphere = safe_elements != null;
 
-			if (safe_elements != null && (safe_elements.Contains(SimHashes.Oxygen) || safe_elements.Contains(SimHashes.CarbonDioxide)))
+			if (chemprocEnabled && safe_elements != null && (safe_elements.Contains(SimHashes.Oxygen) || safe_elements.Contains(SimHashes.CarbonDioxide)))
 			{
 				safe_elements = safe_elements.Append(ModElements.Nitrogen_Gas);
 				requiresOtherAtmosphere = false;
@@ -75,7 +78,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			bool requiresLiquidAtmosphere = safe_elements != null && safe_elements.All(e => ElementLoader.FindElementByHash(e).IsLiquid);
 
 			var prefabId = template.PrefabID();
-			if (!requiresLiquidAtmosphere && !requiresOtherAtmosphere)
+			if (chemprocEnabled &&  !requiresLiquidAtmosphere && !requiresOtherAtmosphere)
 				ManualCodexConversionRegistry.AddConversion(ModElements.Nitrogen_Gas.Tag, PlantNitrogenConsumer.NitrogenConsumedPerSecond, NitrogenFertilizationInfo.ID, 0, prefabId, 0, STRINGS.CREATURES.MODIFIERS.AIO_NITROGENIZED.NAME
 					, inputCustomFormating: (tag, amount, continuous) => GameUtil.GetFormattedByTag(tag, amount, GameUtil.TimeSlice.PerSecond)
 					, outputCustomFormating: (tag, amount, continuous) => string.Format(STRINGS.CREATURES.MODIFIERS.AIO_NITROGENIZED.CODEX_FORMAT, PlantNitrogenConsumer.GrowthBoost * 100.0f));

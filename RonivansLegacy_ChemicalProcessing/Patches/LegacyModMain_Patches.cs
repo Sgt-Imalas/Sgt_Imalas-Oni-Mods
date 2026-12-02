@@ -28,5 +28,15 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 				AdditionalRecipes.RegisterRecipes_PostLoadEntities();
 			}
 		}
+
+
+		[HarmonyPatch(typeof(LegacyModMain), nameof(LegacyModMain.LoadBuildings))]
+		public class LegacyModMain_LoadBuildings_Patch
+		{
+			public static void Postfix()
+			{
+				BuildingDatabase.ApplySupportRegistrations();
+			}
+		}
     }
 }

@@ -55,13 +55,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			CachedConduitCapacity = HighPressureConduitRegistration.GetMaxConduitCapacity(Conduit, highPressure != null);
 		}
 
-		public List<Descriptor> GetDescriptors(GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
 			CacheTypes();
 
 			if (Conduit == ConduitType.Solid)
-				return [new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity))];
-			return [new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity))];
+				descriptors.Add(new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity)));
+			else
+				descriptors.Add(new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity)));
 		}
 	}
 }

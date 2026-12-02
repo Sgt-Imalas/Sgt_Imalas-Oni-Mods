@@ -87,6 +87,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb.BuildingConfigurations
 		public BuildingInjectionEntry SupportedBy(string supportEffectId)
 		{
 			_supportID = supportEffectId;
+			BuildingDatabase.RegisterSupportReceiver(_buildingID);
 			return this;
 		}
 

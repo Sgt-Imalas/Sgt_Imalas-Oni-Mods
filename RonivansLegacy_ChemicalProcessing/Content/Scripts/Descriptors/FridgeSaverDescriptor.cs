@@ -30,11 +30,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts.Descriptors
 			}
 			return text;
 		}
-		public List<Descriptor> GetDescriptors(GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
-			return [new(
+			descriptors.Add(new(
 				FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.NAME, CachedWattage), 
-				FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.TOOLTIP, CachedWattage, CachedMaxWattage),DescriptorType.Requirement)];
+				FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.TOOLTIP, CachedWattage, CachedMaxWattage),DescriptorType.Requirement));
 		}
 	}
 }

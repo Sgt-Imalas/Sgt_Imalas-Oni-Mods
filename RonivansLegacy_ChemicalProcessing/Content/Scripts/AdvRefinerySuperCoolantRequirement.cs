@@ -73,13 +73,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			}
 			return text;
 		}
-		public List<Descriptor> GetDescriptors(GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
 			var supercoolant = ElementLoader.FindElementByHash(SimHashes.SuperCoolant);
-			return [new(
+			descriptors.Add(new(
 				string.Format(STRINGS.BUILDING.EFFECTS.PREFERRED_COOLANT.NAME, supercoolant.name),
 				string.Format(STRINGS.BUILDING.EFFECTS.PREFERRED_COOLANT.TOOLTIP, supercoolant.name),
-				DescriptorType.Requirement)];
+				DescriptorType.Requirement));
 		}
 	}
 }
