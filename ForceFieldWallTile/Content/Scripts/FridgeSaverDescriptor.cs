@@ -23,10 +23,9 @@ namespace ForceFieldWallTile.Content.Scripts
 			}
 			return text;
 		}
-		public List<Descriptor> GetDescriptors(GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
-			return [new(
-				FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.NAME, CachedSteadyWattage), string.Empty,DescriptorType.Requirement)];
+			descriptors.Add(new(FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.NAME, CachedSteadyWattage), string.Empty,DescriptorType.Requirement));
 		}
 	}
 }
