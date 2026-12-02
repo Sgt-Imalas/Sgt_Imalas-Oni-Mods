@@ -1268,8 +1268,6 @@ namespace RonivansLegacy_ChemicalProcessing
 							FormatAsLink("Debris", "DECOR"),
 							".\n\nMaterials are automatically delivered to any ",
 							FormatAsLink("Logistic Loader", "LOGISTICLOADER"),
-							", ",
-							FormatAsLink("Logistic Receptacle", "LOGISTICOUTBOX"),
 							", storage, or buildings within range."
 						]);
 				}
@@ -1525,8 +1523,6 @@ namespace RonivansLegacy_ChemicalProcessing
 							FormatAsLink("Debris", "DECOR"),
 							".\n\nMaterials are automatically delivered to any ",
 							FormatAsLink("Heavy-Duty Loader", "HPA_INBOX"),
-							", ",
-							FormatAsLink("Heavy-Duty Receptacle", "HPA_OUTBOX"),
 							", storage, or buildings within range.\n\nComes with increased range, capacity and rotation speed."
 						]);
 				}
