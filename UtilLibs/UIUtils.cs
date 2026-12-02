@@ -444,6 +444,35 @@ namespace UtilLibs
 			return sb.ToString();
 
 		}
+
+		public static string GiveFirstAnimName(string kanimName, string[] exclude = null)
+		{
+			var kanim = Assets.GetAnim(kanimName);
+			if(kanim == null)
+			{
+				SgtLogger.error($"[{kanimName}] No such kanim");
+				return null;
+			}
+			var animBatchTag = kanim.GetData().batchTag;
+
+			KBatchGroupData batchGroupData = KAnimBatchManager.Instance().GetBatchGroupData(animBatchTag);
+			if (batchGroupData == null)
+			{
+				Debug.LogError($"[{kanimName}] No such batch group [{animBatchTag.ToString()}]");
+				return null;
+			}
+
+			foreach (KAnim.Anim anim in batchGroupData.anims)
+			{
+				if(exclude == null || !exclude.Contains(anim.name))
+				{
+					return anim.name;
+				}
+			}
+			return null;
+		}
+
+
 		private static Dictionary<Tuple<KAnimFile, string>, Symbol> knownSymbols = new Dictionary<Tuple<KAnimFile, string>, Symbol>();
 		public static Symbol GetSymbolFromMultiObjectAnim(KAnimFile animFile, string symbolName = "ui")
 		{

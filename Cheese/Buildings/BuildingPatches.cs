@@ -52,7 +52,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_AMAZING_1.DESC,
 						 "sculpture_cheese_amazing_1_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingGreat,
-						 "amazing_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_amazing_1_kanim")));
 
 					CheeseSculptureSkins.Add(ArtHelper.AddStatueStage(artableStages,
 						CheeseSculptureConfig.ID,
@@ -61,7 +61,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_AMAZING_2.DESC,
 						 "sculpture_cheese_amazing_2_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingGreat,
-						 "amazing_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_amazing_2_kanim")));
 
 					CheeseSculptureSkins.Add(ArtHelper.AddStatueStage(artableStages,
 						CheeseSculptureConfig.ID,
@@ -70,7 +70,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_AMAZING_3.DESC,
 						 "sculpture_cheese_amazing_3_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingGreat,
-						 "amazing_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_amazing_3_kanim")));
 
 					CheeseSculptureSkins.Add(ArtHelper.AddStatueStage(artableStages,
 						CheeseSculptureConfig.ID,
@@ -79,7 +79,9 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_AMAZING_4.DESC,
 						 "sculpture_cheese_amazing_4_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingGreat,
-						 "amazing_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_amazing_4_kanim")));
+
+					
 
 					CheeseSculptureSkins.Add(ArtHelper.AddStatueStage(artableStages,
 						CheeseSculptureConfig.ID,
@@ -88,7 +90,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_AMAZING_5.DESC,
 						 "sculpture_cheese_amazing_5_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingGreat,
-						 "amazing_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_amazing_5_kanim")));
 
 					CheeseSculptureSkins.Add(ArtHelper.AddStatueStage(artableStages,
 						CheeseSculptureConfig.ID,
@@ -97,7 +99,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_AMAZING_6.DESC,
 						 "sculpture_cheese_amazing_6_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingGreat,
-						 "amazing_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_amazing_6_kanim")));
 
 					CheeseSculptureSkins.Add(ArtHelper.AddStatueStage(artableStages,
 						CheeseSculptureConfig.ID,
@@ -106,7 +108,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_AMAZING_7.DESC,
 						 "sculpture_cheese_amazing_7_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingGreat,
-						 "amazing_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_amazing_7_kanim")));
 
 
 
@@ -117,7 +119,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_GOOD_1.DESC,
 						 "sculpture_cheese_good_1_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingOkay,
-						 "crap_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_good_1_kanim")));
 
 
 
@@ -128,7 +130,7 @@ namespace Cheese.Buildings
 						STRINGS.BUILDINGS.PREFABS.CHEESE_CHEESESCULPTURE.FACADES.SCULPTURE_CHEESE_CRAP_1.DESC,
 						 "sculpture_cheese_crap_1_kanim",
 						 ArtableStatuses.ArtableStatusType.LookingUgly,
-						 "crap_1"));
+						 UIUtils.GiveFirstAnimName("sculpture_cheese_crap_1_kanim")));
 
 
 					SgtLogger.l("Patch Executed");
