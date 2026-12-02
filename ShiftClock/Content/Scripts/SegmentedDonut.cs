@@ -134,13 +134,13 @@ namespace ShiftClock.Content.Scripts
 			if (adjustedEnd <= adjustedStart)
 				return;
 
-			int steps = Mathf.Max(1, Mathf.CeilToInt((adjustedEnd - adjustedStart) / 3f));
+			int steps = Mathf.Max(1, Mathf.CeilToInt((adjustedEnd - adjustedStart) / 1f));
 
 			// Draw outline first
 			AddSegmentGeometry(
 				vh,
-				adjustedStart,
-				adjustedEnd,
+				adjustedStart - segmentSpacing * 0.5f,
+				adjustedEnd + segmentSpacing * 0.5f,
 				steps,
 				radius + outlineThickness,
 				Mathf.Max(0f, innerRadius - outlineThickness),
