@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using UnityEngine;
 
 namespace ShiftClock.Content.Scripts
 {
@@ -11,6 +12,8 @@ namespace ShiftClock.Content.Scripts
 
 		public static ScheduleClockSelectionSaver Instance { get; private set; }
 		private Schedule _selected = null;
+		int _selectonSubscribeHandle = -1;
+		GameObject _lastSelected;
 
 		public int SelectedScheduleIdx
 		{
@@ -24,6 +27,25 @@ namespace ShiftClock.Content.Scripts
 			Instance = this;
 			ConnectSchedule();
 			ScheduleManager.Instance.onSchedulesChanged += RefreshSelection;
+			_selectonSubscribeHandle = Game.Instance.Subscribe((int)GameHashes.SelectObject, OnSelectionChanged);
+		}
+
+		void OnSelectionChanged(object data)
+		{
+			if(!Config.Instance.ShowSelected)
+				return;
+
+			if (data is GameObject go && go != _lastSelected && go.TryGetComponent<Schedulable>(out var schedulable))
+			{
+				_lastSelected = go;
+				var targetSchedule = schedulable.GetSchedule();
+				SetDisplayedSchedule(targetSchedule, go);
+			}
+			else if(_lastSelected != null)
+			{
+				_lastSelected = null;
+				ConnectSchedule();
+			}
 		}
 
 		void ConnectSchedule()
@@ -40,6 +62,9 @@ namespace ShiftClock.Content.Scripts
 
 		public override void OnCleanUp()
 		{
+			if(Game.Instance != null)
+				Game.Instance.Unsubscribe(_selectonSubscribeHandle);
+
 			if (!ScheduleManager.Instance.IsNullOrDestroyed())
 				ScheduleManager.Instance.onSchedulesChanged -= RefreshSelection;
 			base.OnCleanUp();
@@ -60,8 +85,15 @@ namespace ShiftClock.Content.Scripts
 				SelectedScheduleIdx = 0;
 			}
 			_selected = schedules[SelectedScheduleIdx];
-			if(ScheduleClockController.Instance != null)
-				ScheduleClockController.Instance.SelectSchedule(_selected);
+			SetDisplayedSchedule(_selected);
+		}
+		void SetDisplayedSchedule(Schedule schedule, GameObject targetMinion = null)
+		{
+			if (ScheduleClockController.Instance != null)
+			{
+				ScheduleClockController.Instance.SelectSchedule(schedule);
+				ScheduleClockController.Instance.SetSelectedMinion(targetMinion);
+			}
 		}
 
 	}

@@ -28,7 +28,7 @@ namespace ShiftClock.Patches
                 scheduleController.name = "ScheduleClockDonut";
 				if (scheduleController.TryGetComponent<Image>(out var img))
 					UnityEngine.Object.DestroyImmediate(img);
-                scheduleController.AddComponent<ScheduleClockController>();
+               var clockController = scheduleController.AddComponent<ScheduleClockController>();
 				scheduleController.SetActive(true);
 
                 var markerRef = __instance.transform.Find("Marker");
@@ -47,7 +47,20 @@ namespace ShiftClock.Patches
 				rect.localScale = new Vector3(0.5f, 0.75f, 1f);
 				rect.SetSiblingIndex(uiIndex);
 				secondArrow.SetActive(true);
+
+
+				var crewPortrait = MinionPortraitHelper.GetCrewPortraitPrefab();
+				if(crewPortrait == null)
+				{
+					SgtLogger.error("Could not find crewPortrait prefab!");
+					return;
+				}
+				var minionImage = Util.KInstantiateUI(crewPortrait, __instance.gameObject, true);
+				minionImage.TryGetComponent<MinionPortraitHelper>(out var helper);
+				minionImage.rectTransform().anchoredPosition += new Vector2(-40f, 40f);
+				clockController.CrewPortraitDisplay = helper;
+
 			}
-        }
+		}		
 	}
 }

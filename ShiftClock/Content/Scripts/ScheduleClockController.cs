@@ -11,18 +11,16 @@ namespace ShiftClock.Content.Scripts
 {
 	internal class ScheduleClockController : KMonoBehaviour
 	{
+		public static ScheduleClockController Instance;
+		public MinionPortraitHelper CrewPortraitDisplay;
+
 		[MyCmpAdd] SegmentedDonut donut;
-
 		readonly List<SegmentedDonut.Segment[]> SegmentsByCycle = [];
-
 		const float segmentPercentage = 100f / 24f;
 		Dictionary<string, Color> _cachedColors;
-
-		public static ScheduleClockController Instance;
-
 		int _dayChangedHandle = -1;
-
 		Schedule _lastSchedule = null;
+		GameObject _lastMinion = null;
 
 		public override void OnSpawn()
 		{
@@ -61,9 +59,9 @@ namespace ShiftClock.Content.Scripts
 		}
 		public void SelectSchedule(Schedule newSchedule)
 		{
-			if(newSchedule != _lastSchedule)
+			if (newSchedule != _lastSchedule)
 			{
-				if(_lastSchedule != null)
+				if (_lastSchedule != null)
 					_lastSchedule.onChanged -= RefreshDisplay;
 				_lastSchedule = newSchedule;
 				newSchedule.onChanged += RefreshDisplay;
@@ -122,12 +120,50 @@ namespace ShiftClock.Content.Scripts
 					if (!_cachedColors.TryGetValue(block.GroupId, out Color tint))
 					{
 						tint = Color.grey;
-						SgtLogger.warning("no color found for schedule block "+block.GroupId);
+						SgtLogger.warning("no color found for schedule block " + block.GroupId);
 					}
 					segments[i] = new SegmentedDonut.Segment(segmentPercentage, tint);
 				}
 				SegmentsByCycle.Add(segments);
 			}
+		}
+
+		internal void SetSelectedMinion(GameObject targetMinion)
+		{
+			if (targetMinion != null && targetMinion.TryGetComponent<MinionIdentity>(out var identity))
+			{
+				CrewPortraitDisplay?.gameObject.SetActive(true);
+				var accessories = GetAccessoryIDs(identity);
+				CrewPortraitDisplay?.ApplyMinionAccessories(accessories);
+			}
+			else
+			{
+				CrewPortraitDisplay?.gameObject.SetActive(false);
+			}
+		}
+		private List<KeyValuePair<string, string>> GetAccessoryIDs(MinionIdentity identity = null, StoredMinionIdentity identityStored = null)
+		{
+
+			List<KeyValuePair<string, string>> accessories = new List<KeyValuePair<string, string>>();
+			List<ResourceRef<Accessory>> accessoriesOrigin = new();
+
+			if (identityStored != null)
+			{
+				accessoriesOrigin = identityStored.accessories;
+			}
+			else if (identity != null && identity.TryGetComponent<Accessorizer>(out var accessorizer))
+			{
+				accessoriesOrigin = accessorizer.accessories;
+			}
+
+			foreach (var accessory in accessoriesOrigin)
+			{
+				if (accessory.Get() != null)
+				{
+					accessories.Add(new KeyValuePair<string, string>(accessory.Get().slot.Id, accessory.Get().Id));
+				}
+			}
+			return accessories;
 		}
 	}
 }

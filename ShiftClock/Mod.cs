@@ -9,8 +9,9 @@ namespace ShiftClock
 	{
 		public override void OnLoad(Harmony harmony)
 		{
-			base.OnLoad(harmony);
 			SgtLogger.LogVersion(this, harmony);
+			this.RegisterPOptions(typeof(Config));
+			base.OnLoad(harmony);
 			harmony.RegisterForLocalization(typeof(STRINGS));
 		}
 
