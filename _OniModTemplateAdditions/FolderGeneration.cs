@@ -8,6 +8,11 @@ namespace _OniModTemplateAdditions
 {
 	public class FolderGeneration 
 	{
+		/// <summary>
+		/// embedded as a custom tool in VS, 
+		/// this generates the folder structure of a new mod
+		/// </summary>
+		/// <param name="args"></param>
 		public static void Main(string[] args)
 		{
 			if (args.Length == 1 && args[0] != null)

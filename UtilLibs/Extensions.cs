@@ -1,6 +1,9 @@
 ﻿using HarmonyLib;
+using KMod;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using PeterHan.PLib.Core;
+using PeterHan.PLib.Options;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -9,6 +12,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEngine;
 
@@ -246,6 +250,11 @@ namespace UtilLibs
 		}
 
 		//return typeof(EntityTemplates).GetOverloadWithMostArguments(nameof(EntityTemplates.ExtendEntityToBasicPlant), true);
+		public static void RegisterPOptions(this UserMod2 mod, Type optionType)
+		{
+			PUtil.InitLibrary(false);
+			new POptions().RegisterOptions(mod, optionType);
+		}
 
 	}
 }

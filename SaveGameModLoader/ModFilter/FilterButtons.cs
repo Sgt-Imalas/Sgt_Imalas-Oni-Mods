@@ -57,6 +57,7 @@ namespace SaveGameModLoader.ModFilter
 				MPM_Config.SaveInstanceToFile();
 				Instance.RefreshUIState();
 			});
+			d.RefreshShownValue();
 		}
 
 		internal void Init(System.Action _refresh)
