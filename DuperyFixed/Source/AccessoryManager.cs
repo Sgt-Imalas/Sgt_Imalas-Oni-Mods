@@ -16,11 +16,6 @@ namespace Dupery
 		{
 			accessoryPool = new AccessoryPool();
 		}
-
-		public bool TryGetAccessoryId(string slotId, string accessoryName, out string accessoryId)
-		{
-			return accessoryPool.TryGetId(slotId, accessoryName, out accessoryId);
-		}
 		public bool TryGetCheekGetterAnimOverride(MinionIdentity identity, out string headAnimOverride)
 		{
 
@@ -158,7 +153,7 @@ namespace Dupery
 
 				if (cachable && saveToCache)
 				{
-					accessoryPool.AddId(slot.Id, id, id);
+					accessoryPool.Add(slot.Id, id, accessory);
 					numCached++;
 				}
 				numLoaded++;

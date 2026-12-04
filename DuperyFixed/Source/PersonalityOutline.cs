@@ -374,6 +374,7 @@ namespace Dupery
 			int hair = ChooseAccessoryNumber(Db.Get().AccessorySlots.Hair, Hair);
 			int body = ChooseAccessoryNumber(Db.Get().AccessorySlots.Body, Body);
 
+			//removed vanilla body type
 			if (body == 7)
 				body = 5;
 
@@ -426,6 +427,7 @@ namespace Dupery
 			DuperyPatches.PersonalityManager.TryAssignAccessory(nameStringKey, Db.Get().AccessorySlots.ArmUpperSkin.Id, armUpper);
 			DuperyPatches.PersonalityManager.TryAssignAccessory(nameStringKey, Db.Get().AccessorySlots.ArmLowerSkin.Id, armLower);
 			DuperyPatches.PersonalityManager.TryAssignAccessory(nameStringKey, Db.Get().AccessorySlots.LegSkin.Id, LegSkin);
+			//SgtLogger.l("Legskin for " + nameStringKey + ": " + LegSkin + " parsed: " + legSkin);
 
 			SgtLogger.l("Speechmouth for " + nameStringKey + ": " + SpeechMouth + " parsed: " + speechMouth);
 
