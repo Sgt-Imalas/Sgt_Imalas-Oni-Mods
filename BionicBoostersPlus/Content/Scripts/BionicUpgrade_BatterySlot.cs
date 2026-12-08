@@ -38,15 +38,8 @@ namespace BionicBoostersPlus.Content.Scripts
 		{
 			[MyCmpGet]
 			public MinionResume resume;
-
-			public AttributeModifier radiationRemoval;
-			public AttributeModifier healthRegen;
-
 			public Instance(IStateMachineTarget master, Def def) : base(master, def)
 			{
-				var db = Db.Get();
-				this.radiationRemoval = new AttributeModifier(db.Attributes.RadiationRecovery.Id, BB_TUNING.Medkit_RadsRemovedPerSecond, STRINGS.ITEMS.BIONIC_BOOSTERS.BB_BOOSTER_MEDIKIT.NAME);
-				this.healthRegen = new AttributeModifier(db.Amounts.HitPoints.deltaAttribute.Id, BB_TUNING.Medkit_HealthRegeneratedPerSecond, STRINGS.ITEMS.BIONIC_BOOSTERS.BB_BOOSTER_MEDIKIT.NAME);
 			}
 
 			public override float GetCurrentWattageCost() => 0;
@@ -71,8 +64,11 @@ namespace BionicBoostersPlus.Content.Scripts
 					else
 						attributes.Remove(modifier);
 				}
-				//trigger BionicBatteryMonitor.OnSkillsChanged to drop excess powerbanks on removal
-				Trigger((int)GameHashes.AssignedRoleChanged);
+				if(!on)
+				{
+					//trigger BionicBatteryMonitor.OnSkillsChanged to drop excess powerbanks on removal
+					Trigger((int)GameHashes.AssignedRoleChanged);
+				}
 			}
 		}
 
