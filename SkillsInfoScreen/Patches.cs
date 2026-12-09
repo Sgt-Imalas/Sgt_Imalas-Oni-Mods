@@ -50,7 +50,6 @@ namespace SkillsInfoScreen
 				AttributesInfo = new ManagementMenu.ManagementMenuToggleInfo(
 					 global::STRINGS.UI.CHARACTERCONTAINER_SKILLS_TITLE,
 					AttributeIcon, 
-					hotkey: Action.NumActions, 
 					tooltip: global::STRINGS.UI.CHARACTERCONTAINER_SKILLS_TITLE);
 
 				//__instance.AddToggleTooltipForResearch(AttributesInfo, "disabled tooltip");
@@ -90,7 +89,6 @@ namespace SkillsInfoScreen
 				SkillsOverviewInfo = new ManagementMenu.ManagementMenuToggleInfo(
 					SkillsOverviewName,
 					SkillsIcon,
-					hotkey: Action.NumActions,
 					tooltip: "");
 
 				//__instance.AddToggleTooltipForResearch(AttributesInfo, "disabled tooltip");
