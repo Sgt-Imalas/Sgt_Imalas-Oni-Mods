@@ -35,7 +35,8 @@ namespace ShiftClock.Content.Scripts
 			if(!Config.Instance.ShowSelected)
 				return;
 
-			if (data is GameObject go && go != _lastSelected && go.TryGetComponent<Schedulable>(out var schedulable))
+
+			if (data is GameObject go && go != _lastSelected && go.TryGetComponent<Schedulable>(out var schedulable) && schedulable.GetSchedule() != null)
 			{
 				_lastSelected = go;
 				var targetSchedule = schedulable.GetSchedule();
@@ -89,6 +90,9 @@ namespace ShiftClock.Content.Scripts
 		}
 		void SetDisplayedSchedule(Schedule schedule, GameObject targetMinion = null)
 		{
+			if(schedule == null)
+				return;	
+
 			if (ScheduleClockController.Instance != null)
 			{
 				ScheduleClockController.Instance.SelectSchedule(schedule);
