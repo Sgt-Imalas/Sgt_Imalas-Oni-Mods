@@ -14,6 +14,7 @@ namespace BathTub
 			public static void Postfix()
 			{
 				BathTub.RegisterStatusItems();
+				BathTubOil.RegisterStatusItems();
 			}
 		}
 		[HarmonyPatch(typeof(Db))]
@@ -23,6 +24,7 @@ namespace BathTub
 			public static void Postfix()
 			{
 				InjectionMethods.AddBuildingToTechnology(GameStrings.Technology.Liquids.Sanitation, BathTubConfig.ID);
+				InjectionMethods.AddBuildingToTechnology(GameStrings.Technology.Liquids.Filtration, BathTubBionicConfig.ID);
 
 				ModAssets.InitSounds();
 				//SgtLogger.l("grabbing sparkle streaker fx for foam:");
@@ -43,6 +45,7 @@ namespace BathTub
 			public static void Prefix()
 			{
 				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Plumbing, BathTubConfig.ID, ShowerConfig.ID);
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Medicine, BathTubBionicConfig.ID, OilChangerConfig.ID);
 			}
 		}
 		/// <summary>

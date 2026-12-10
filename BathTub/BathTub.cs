@@ -146,16 +146,13 @@ namespace BathTub
 			this.smi.sm.userCount.Set(this.occupants.Count, this.smi);
 		}
 
-		List<Descriptor> IGameObjectEffectDescriptor.GetDescriptors(
-		  GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
-			List<Descriptor> descs = new List<Descriptor>();
 			Element elementByHash = ElementLoader.FindElementByHash(SimHashes.Water);
-			descs.Add(new Descriptor(global::STRINGS.BUILDINGS.PREFABS.HOTTUB.WATER_REQUIREMENT.Replace("{element}", elementByHash.name).Replace("{amount}", GameUtil.GetFormattedMass(this.BathTubCapacity)), global::STRINGS.BUILDINGS.PREFABS.HOTTUB.WATER_REQUIREMENT_TOOLTIP.Replace("{element}", elementByHash.name).Replace("{amount}", GameUtil.GetFormattedMass(this.BathTubCapacity)), Descriptor.DescriptorType.Requirement));
+			descriptors.Add(new Descriptor(global::STRINGS.BUILDINGS.PREFABS.HOTTUB.WATER_REQUIREMENT.Replace("{element}", elementByHash.name).Replace("{amount}", GameUtil.GetFormattedMass(this.BathTubCapacity)), global::STRINGS.BUILDINGS.PREFABS.HOTTUB.WATER_REQUIREMENT_TOOLTIP.Replace("{element}", elementByHash.name).Replace("{amount}", GameUtil.GetFormattedMass(this.BathTubCapacity)), Descriptor.DescriptorType.Requirement));
 
 			//descs.Add(new Descriptor((string)global::STRINGS.UI.BUILDINGEFFECTS.RECREATION, (string)global::STRINGS.UI.BUILDINGEFFECTS.TOOLTIPS.RECREATION));
 			//Effect.AddModifierDescriptions(this.gameObject, descs, this.specificEffect, true);
-			return descs;
 		}
 
 		public class States : GameStateMachine<States, StatesInstance, BathTub>

@@ -33,6 +33,11 @@ namespace BathTub
 					public static LocString NAME = "Filling Up: ({fullness})";
 					public static LocString TOOLTIP = ("This bathtub is currently filling with " + UI.PRE_KEYWORD + "Water" + UI.PST_KEYWORD + "\n\nIt will be available to use when the " + UI.PRE_KEYWORD + "Water" + UI.PST_KEYWORD + " level reaches <b>100%</b>");
 				}
+				public class BT_OILTUBFILLING
+				{
+					public static LocString NAME = "Filling Up: ({fullness})";
+					public static LocString TOOLTIP = ("This oil bath is currently filling with " + UI.PRE_KEYWORD + "Gear Oil" + UI.PST_KEYWORD + "\n\nIt will be available to use when the " + UI.PRE_KEYWORD + "Gear Oil" + UI.PST_KEYWORD + " level reaches <b>100%</b>");
+				}
 			}
 		}
 		public class BUILDINGS
@@ -41,7 +46,7 @@ namespace BathTub
 			{
 				public class SGTIMALAS_BATHTUB
 				{
-					public static LocString NAME = "Bathtub";
+					public static LocString NAME = UI.FormatAsLink("Bathtub", "SGTIMALAS_BATHTUB");
 					public static LocString DESC = "When showers aren't enough!";
 					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.SHOWER.EFFECT;
 					public class FACADES
@@ -52,6 +57,13 @@ namespace BathTub
 							public static LocString DESC = "No, there are no duplicants buried beneath that hold it...";
 						}
 					}
+				}
+
+				public class SGTIMALAS_BATHTUBBIONIC
+				{
+					public static LocString NAME = UI.FormatAsLink("Oil Bath", "SGTIMALAS_BATHTUBBIONIC");
+					public static LocString DESC = "This really lubes your gears!";
+					public static LocString EFFECT = "Uses " + UI.FormatAsLink("Gear Oil", "LUBRICATINGOIL") + " to keep Duplicants' bionic parts running smoothly.\nAlso provides a morale boost.";
 				}
 			}
 		}
