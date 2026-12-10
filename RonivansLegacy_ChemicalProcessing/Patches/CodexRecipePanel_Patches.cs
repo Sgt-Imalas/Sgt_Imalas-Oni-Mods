@@ -19,16 +19,16 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 				return;
 			}
 			var targetFab = recipe.fabricators.First();
-			foreach(ComplexFabricator fab in Components.ComplexFabricators)
+			foreach (ComplexFabricator fab in Components.ComplexFabricators)
 			{
 				if (!fab.IsPrefabID(targetFab))
 				{
 					continue;
 				}
-				if(fab.mostRecentRecipeSelectionByCategory.ContainsKey(recipe.recipeCategoryID))
+				if (fab.mostRecentRecipeSelectionByCategory.ContainsKey(recipe.recipeCategoryID))
 					fab.mostRecentRecipeSelectionByCategory[recipe.recipeCategoryID] = recipe.id;
 
-				SelectTool.Instance.Select(fab.gameObject.GetComponent<KSelectable>()	);
+				SelectTool.Instance.Select(fab.gameObject.GetComponent<KSelectable>());
 				break;
 			}
 		}
@@ -38,7 +38,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 		{
 			public static void Postfix(CodexRecipePanel __instance)
 			{
-				if (__instance == null || __instance.complexRecipe == null)
+				if (__instance == null || __instance.complexRecipe == null || __instance.ingredientsContainer == null)
 					return;
 
 
@@ -60,15 +60,15 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 				if (RecipeCondenser.IsDerivedRecipe(__instance.complexRecipe, out ComplexRecipe sourceRecipe))
 				{
 					//SgtLogger.l("derived recipe detected: " + __instance.complexRecipe.id + " is derived from " + sourceRecipe.id);
-					foreach (var uiEntiry in __instance.ingredientsContainer.transform)
+					foreach (Transform uiEntry in __instance.ingredientsContainer.transform)
 					{
-						(uiEntiry as Transform).gameObject.SetActive(false);
+						uiEntry.gameObject.SetActive(false);
 					}
 					AddMultiIngredientVisualizers(__instance, __instance.complexRecipe);
 				}
 
 
-				if (RandomRecipeProducts.GetRandomOccurencesforRecipe(__instance.complexRecipe, out var occurence))
+				if (__instance.fabricatorContainer != null && RandomRecipeProducts.GetRandomOccurencesforRecipe(__instance.complexRecipe, out var occurence))
 				{
 					//expand the width of the container to fit the occurence entry
 					__instance.fabricatorContainer.gameObject.GetComponent<LayoutElement>().preferredWidth = 160f;
@@ -92,9 +92,9 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 					component.GetReference<KButton>("Button").interactable = false;
 				}
 				else
-					__instance.fabricatorContainer.gameObject.GetComponent<LayoutElement>().preferredWidth = 64f;
+					__instance.fabricatorContainer.gameObject.GetComponent<LayoutElement>()?.preferredWidth = 64f;
 
-				if (RandomRecipeProducts.GetRandomResultsforRecipe(__instance.complexRecipe, out var result))
+				if (__instance.resultsContainer != null && RandomRecipeProducts.GetRandomResultsforRecipe(__instance.complexRecipe, out var result))
 				{
 					HierarchyReferences component = Util.KInstantiateUI(__instance.materialPrefab, __instance.resultsContainer, true)
 						.GetComponent<HierarchyReferences>();

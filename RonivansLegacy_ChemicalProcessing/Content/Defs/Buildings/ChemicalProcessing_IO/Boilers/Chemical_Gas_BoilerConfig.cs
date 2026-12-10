@@ -104,6 +104,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			float pWaterProductionRate = 0.75f; // 67.5g / 90gg = 0.75x
 			float pWaterProduced = fuelConsumptionRate * pWaterProductionRate; // fuel rate * 0.75
 
+			float co2Rate = fuelConsumptionRate * MethaneGeneratorConfig.CO2_RATIO;
+
 			//-----[ Element Converter Section ]---------------------------------
 			ElementConverter converter = go.AddOrGet<ElementConverter>();
 			converter.consumedElements = [
@@ -111,7 +113,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				new ElementConverter.ConsumedElement(SimHashes.Water.CreateTag(), conversionRate - pWaterProduced)];
 			converter.outputElements = [
 				new(conversionRate, SimHashes.Steam, UtilMethods.GetKelvinFromC(200), false, true, 0f, 0.5f, 0.75f, 0xff, 0),
-				new(0.2f ,SimHashes.CarbonDioxide,UtilMethods.GetKelvinFromC(110),false, true,-1,2)
+				new(co2Rate ,SimHashes.CarbonDioxide,UtilMethods.GetKelvinFromC(110),false, true,-1,2)
 				];
 			//-------------------------------------------------------------------
 

@@ -101,6 +101,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 
 			float fuelConsumptionRate = vanillaGeneratorConsumption * (targetWattage / vanillaGeneratorWattage);
 
+			float co2Rate = fuelConsumptionRate * 0.02f; //2% of the consumed fuel mass is converted to CO2, from GeneratorConfig
 
 			//-----[ Element Converter Section ]---------------------------------
 			ElementConverter converter = go.AddOrGet<ElementConverter>();
@@ -109,7 +110,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				new (SimHashes.Water.CreateTag(), conversionRate)];
 			converter.outputElements = [
 				new(conversionRate, SimHashes.Steam, UtilMethods.GetKelvinFromC(200), false, true, 0f, 0.5f, 0.75f, 0xff, 0), 
-				new(0.2f ,SimHashes.CarbonDioxide,UtilMethods.GetKelvinFromC(110),false, true,-1,2)
+				new(co2Rate * fuelConsumptionRate ,SimHashes.CarbonDioxide,UtilMethods.GetKelvinFromC(110),false, true,-1,2)
 				];
 			//-------------------------------------------------------------------
 
