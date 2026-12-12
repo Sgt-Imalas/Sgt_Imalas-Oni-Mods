@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 
 namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 {
-	class ComplexFabricatorRecipeControlAttachment : KMonoBehaviour
+	class ComplexFabricatorRecipeControlAttachment : KMonoBehaviour//, ICheckboxControl
 	{
 		[MyCmpReq] LogicPorts logicPorts;
 		[MyCmpReq] BuildingComplete building;
@@ -42,12 +42,20 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 			_cell = Grid.PosToCell(this);
 			base.OnSpawn();
 			TryReattach();
-			AllAttachments.Add(this);
 			handle = Subscribe((int)GameHashes.LogicEvent, OnLogicValueChanged);
+			AllAttachments.Add(this);
 			partitionerEntry = GameScenePartitioner.Instance.Add("ComplexFabricatorRecipeControlAttachment.RefreshAttachement", (object)this.gameObject, building.GetExtents(), GameScenePartitioner.Instance.objectLayers[(int)ObjectLayer.Building], (ctx, data) => (ctx as ComplexFabricatorRecipeControlAttachment).OnAttachableBuildingChanged(data), this);
 
 			UpdateSymbolColors();
-			OnAttachableBuildingChanged(null);
+			StartCoroutine(FrameDelayedSpawn());
+		}
+		IEnumerator FrameDelayedSpawn()
+		{
+			yield return null;
+			TryReattach();
+			RefreshStatusItems();
+			UpdateSymbolColors();
+			RefreshRecipeOrders();
 		}
 		public override void OnCleanUp()
 		{
@@ -86,6 +94,9 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 
 		void RefreshRecipeOrders()
 		{
+			if(ParentFab == null)
+				return;
+
 			var recipeManager = ComplexRecipeManager.Get();
 			anyGreenBitNoRecipe = false;
 
@@ -333,6 +344,23 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 			}
 			return null;
 		}
+		#endregion
+		#region checkbox 
+
+		//public string CheckboxTitleKey => throw new NotImplementedException();
+
+		//public string CheckboxLabel => throw new NotImplementedException();
+
+		//public string CheckboxTooltip => throw new NotImplementedException();
+		//public bool GetCheckboxValue()
+		//{
+		//	throw new NotImplementedException();
+		//}
+
+		//public void SetCheckboxValue(bool value)
+		//{
+		//	throw new NotImplementedException();
+		//}
 		#endregion
 	}
 }

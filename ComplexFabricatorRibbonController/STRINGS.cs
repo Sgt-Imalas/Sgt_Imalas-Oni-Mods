@@ -56,6 +56,11 @@ namespace ComplexFabricatorRibbonController
 					public static LocString TOOLTIP = "This recipe controller is not attached to a fabricator building!";
 				}
 			}
+			public class ROUNDTABLE_RECIPESELECTIONSIDESCREEN
+			{
+				public static LocString LABEL = "Roundtable Mode";
+				public static LocString TOOLTIP = "While active, the fabricator will rotate its next recipe after each product, producing roughly the same amount for all selected recipes, instead of one after the other.";
+			}
 
 
 			public class LISTSELECTION_SECONDARYSIDESCREEN
