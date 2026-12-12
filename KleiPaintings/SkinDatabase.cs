@@ -39,6 +39,7 @@ namespace KleiPaintings
 				.ArtSkin(modPrefix + "SomniumSynthesizer", STRINGS.CODEX.STORY_TRAITS.MEGA_BRAIN_TANK.NAME, STRINGS.CODEX.STORY_TRAITS.MEGA_BRAIN_TANK.DESCRIPTION, "painting_tall_art_somniumsynth_kanim")
 				.ArtSkin(modPrefix + "Dupe_Stinky", GetDupeName("Stinky"), GetDupeDesc("Stinky"), "painting_tall_art_stinky_kanim")
 				.ArtSkin(modPrefix + "Dupe_Kai", GetDupeName("Kai"), GetDupeDesc("Kai"), "painting_tall_art_kai_kanim")
+				.ArtSkin(modPrefix + "Squid", SQUID.NAME, SQUID.DESC, "painting_tall_art_squid_kanim")
 				;
 
 			SkinCollection.RegisterSkinInjectionPatch();
