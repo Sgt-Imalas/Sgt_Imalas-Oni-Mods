@@ -47,7 +47,7 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 			partitionerEntry = GameScenePartitioner.Instance.Add("ComplexFabricatorRecipeControlAttachment.RefreshAttachement", (object)this.gameObject, building.GetExtents(), GameScenePartitioner.Instance.objectLayers[(int)ObjectLayer.Building], (ctx, data) => (ctx as ComplexFabricatorRecipeControlAttachment).OnAttachableBuildingChanged(data), this);
 
 			UpdateSymbolColors();
-			RefreshRecipeOrders();
+			OnAttachableBuildingChanged(null);
 		}
 		public override void OnCleanUp()
 		{
