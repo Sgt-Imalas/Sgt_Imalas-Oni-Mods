@@ -56,6 +56,11 @@ namespace OniRetroEdition
 			///prevents default insulation of 0.002 to dip below 0, causing sim crashes;
 			DUPLICANTSTATS.STANDARD.Temperature.Conductivity_Barrier_Modification.SKINNY = -0.001f;
 		}
+
+		static void ReservoirLockRegistration()
+		{
+
+		}
 		static void RetroLights()
 		{
 			if (!Config.Instance.oldLights)
