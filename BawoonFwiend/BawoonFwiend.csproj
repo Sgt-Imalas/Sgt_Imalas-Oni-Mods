@@ -13,6 +13,7 @@
 	<PropertyGroup>
 		
 		<Configurations>Debug;Release</Configurations>
+		<!--Blame Dread+Asquared for that name :D-->
 		<AssemblyName>BawoonFwiend</AssemblyName>
 		<RootNamespace>BawoonFwiend</RootNamespace>
 		<IsMod>true</IsMod>
