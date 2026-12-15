@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -12,21 +8,15 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.NuclearProces
 	public class HepCentrifugeConfig : IBuildingConfig
 	{
 		public static string ID = "HepCentrifuge";
-		public static readonly List<Storage.StoredItemModifier> CentrifugeStorageModifiers = new()
-		{
-		  Storage.StoredItemModifier.Hide,
-		  Storage.StoredItemModifier.Seal,
-		  Storage.StoredItemModifier.Insulate
-		};
 		public override string[] GetRequiredDlcIds() => [DlcManager.EXPANSION1_ID];
 
 		public override BuildingDef CreateBuildingDef()
 		{
-			float[] construction_mass = [400f, 200f];
+			float[] construction_mass = [400f, 4];
 			string[] construction_materials =
 			[
 				"RefinedMetal",
-				"Plastic"
+				MATERIALS.GASKET
 			];
 			EffectorValues tieR5 = NOISE_POLLUTION.NOISY.TIER5;
 			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 3, 6, "hep_centrifuge_kanim", 100, 90f, construction_mass, construction_materials, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER1, tieR5);
@@ -48,17 +38,18 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.NuclearProces
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
 			go.AddOrGet<BuildingComplete>().isManuallyOperated = false;
 			Storage storage = go.AddOrGet<Storage>();
-			storage.SetDefaultStoredItemModifiers(HepCentrifugeConfig.CentrifugeStorageModifiers);
+			storage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			storage.showInUI = true;
 			storage.allowItemRemoval = false;
 			storage.capacityKg = 1000f;
+			go.AddOrGet<ElementConversionBuilding>();
 
 			ManualDeliveryKG manualDeliveryKg = go.AddComponent<ManualDeliveryKG>();
 			manualDeliveryKg.SetStorage(storage);
 			manualDeliveryKg.RequestedItemTag = SimHashes.Yellowcake.CreateTag();
-			manualDeliveryKg.capacity = 500f;
-			manualDeliveryKg.refillMass = 100f;
-			manualDeliveryKg.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
+			manualDeliveryKg.capacity = 100f;
+			manualDeliveryKg.refillMass = 20f;
+			manualDeliveryKg.choreTypeIDHash = Db.Get().ChoreTypes.PowerFetch.IdHash;
 
 			ElementConverter elementConverter = go.AddOrGet<ElementConverter>();
 			elementConverter.consumedElements = [new(SimHashes.Yellowcake.CreateTag(), 0.05f)];
@@ -84,7 +75,6 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.NuclearProces
 		public override void DoPostConfigureComplete(GameObject go)
 		{
 			go.AddOrGet<LogicOperationalController>();
-			go.AddOrGetDef<PoweredActiveController.Def>();
 		}
 	}
 }

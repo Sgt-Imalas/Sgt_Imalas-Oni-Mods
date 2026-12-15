@@ -35,7 +35,8 @@ namespace Rockets_TinyYetBig.Behaviours
 		public override void OnCleanUp()
 		{
 			base.OnCleanUp();
-			Instance = null;
+			if(Instance == this)
+				Instance = null;
 		}
 
 		public bool CheckCompressionState()

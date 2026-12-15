@@ -3,7 +3,6 @@ using Klei.AI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Policy;
 using UnityEngine;
 using UnityEngine.UI;
 using UtilLibs;
@@ -57,7 +56,6 @@ namespace SetStartDupes
             Editor_Interest,
             Editor_Trait,
             Editor_Effect
-
         }
 
 
@@ -89,7 +87,7 @@ namespace SetStartDupes
             {
                 this.Show(false);
             }
-            if (e.TryConsume(Action.DebugToggleClusterFX))
+            if (e.TryConsume(Action.Find))
             {
                 Searchbar.ExternalStartEditing();
             }
@@ -226,7 +224,10 @@ namespace SetStartDupes
                 case NextType.joy:
                     ReferencedStats.joyTrait = trait;
                     break;
-                case NextType.Beached_LifeGoal:
+				case NextType.FoodOverhaul_Favourite:
+					currentStatManager.SetFavouriteFood(trait);
+                    break;
+				case NextType.Beached_LifeGoal:
                     currentStatManager.RemoveLifeGoal();
                     currentStatManager.AddLifeGoal(trait);
 
@@ -273,7 +274,7 @@ namespace SetStartDupes
             ToReplaceColour = transform.Find("ToReplace/CurrentlyActive/Background").FindComponent<Image>();
 
             Searchbar = transform.Find("SearchBar/Input").FindOrAddComponent<FInputField2>();
-            Searchbar.OnValueChanged.AddListener(ApplyFilter);
+            Searchbar.AddListener(ApplyFilter);
             Searchbar.Text = string.Empty;
 
 
@@ -306,8 +307,9 @@ namespace SetStartDupes
         private void InitAllContainers()
         {
             var traitsDb = Db.Get().traits;
-            var interests = new List<SkillGroup>(Db.Get().SkillGroups.resources);
-            interests.RemoveAll(interest => interest.choreGroupID == null);
+            var choregroupsDb = Db.Get().ChoreGroups;
+			var interests = new List<SkillGroup>(Db.Get().SkillGroups.resources);
+            interests.RemoveAll(interest => !interest.allowAsAptitude);
             var sortedInterests = interests.OrderBy(interest =>  interest.Name);
 
 
@@ -318,7 +320,6 @@ namespace SetStartDupes
                 var TraitsOfCategory = ModAssets.TryGetTraitsOfCategory(type, null);
 
                 var sortedTraits = TraitsOfCategory.OrderBy(traitval => traitsDb.TryGet(traitval.id)?.GetName());
-
                 foreach (var item in sortedTraits)
                 {
                     if (ModAssets.TraitAllowedInCurrentDLC(item))
@@ -488,7 +489,7 @@ namespace SetStartDupes
         List<string> GetAllowedTraits()
         {
             var allowedTraitVals = ModAssets.TryGetTraitsOfCategory(TraitCategory, ReferencedStats.personality.model);
-            var forbiddenTraits = ReferencedStats.Traits.Count > 0 ? ReferencedStats.Traits.Select(allowedTraits => allowedTraits.Id).ToList() : new List<string>();
+            var forbiddenTraits = ReferencedStats.Traits.Count > 0 ? ReferencedStats.Traits.Select(allowedTraits => allowedTraits.Id).ToHashSet() : new HashSet<string>();
             var allowedTraits = allowedTraitVals.Select(t => t.id).ToList();
             var finalTraits = new List<string>();
 

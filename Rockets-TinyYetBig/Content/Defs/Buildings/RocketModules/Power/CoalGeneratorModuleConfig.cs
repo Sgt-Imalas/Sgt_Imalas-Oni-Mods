@@ -1,15 +1,31 @@
 ﻿using Rockets_TinyYetBig.Behaviours;
+using Rockets_TinyYetBig.Content.ModDb;
+using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations.BuildingConfigInterfaces;
+using Rockets_TinyYetBig.Content.Scripts.Buildings;
+using System.Collections.Generic;
+using System.Linq;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
+using static STRINGS.BUILDING.STATUSITEMS;
 
 namespace Rockets_TinyYetBig
 {
-	public class CoalGeneratorModuleConfig : IBuildingConfig
+	public class CoalGeneratorModuleConfig : IBuildingConfig, IGeneratorBuilding, IHasConfigurableWattage, IHasOtherConfigurables
 	{
 		public const string ID = "RTB_GeneratorCoalModule";
 
+		static float _wattage = 280;
+		public float GetWattage() => _wattage;
+		public void SetWattage(float wattage) => _wattage = wattage;
+		public Tuple<int, int> GetLimitsWattage() => new(90, 720);
+
 		public override string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
+		public List<string> OtherConfigLabels() {
+			return [
+				STRINGS.OPTIONS_ROCKETRYEXPANDED.ENABLEGENERATORS.TITLE
+				];
+		}
 
 		public override BuildingDef CreateBuildingDef()
 		{
@@ -37,8 +53,8 @@ namespace Rockets_TinyYetBig
 			buildingDef.Cancellable = false;
 			buildingDef.attachablePosition = new CellOffset(0, 0);
 
-			buildingDef.GeneratorWattageRating = 280f;
-			buildingDef.GeneratorBaseCapacity = 6666f;
+			buildingDef.GeneratorWattageRating = GetWattage();
+			buildingDef.GeneratorBaseCapacity = buildingDef.GeneratorWattageRating * 10;
 			buildingDef.RequiresPowerInput = false;
 			buildingDef.RequiresPowerOutput = false;
 
@@ -81,9 +97,7 @@ namespace Rockets_TinyYetBig
 
 			var generator = go.AddOrGet<RTB_ModuleGenerator>();
 
-
-
-			generator.consumptionElement = SimHashes.Carbon.CreateTag();
+			generator.consumptionElement = ModAssets.Tags.BurnableCarbon;
 			generator.consumptionRate = 0.125f;
 			generator.consumptionMaxStoredMass = storage.capacityKg;
 
@@ -93,6 +107,11 @@ namespace Rockets_TinyYetBig
 			generator.ElementOutputCellOffset = new Vector3(2, 0);
 
 			go.AddOrGet<AutomatableAutoOn>();
+
+			var selection = go.AddOrGet<SolidDeliverySelection>();
+			selection.Options = [.. ElementLoader.elements.Where(ele => ele.HasTag(ModAssets.Tags.BurnableCarbon)).Select(e => e.id.CreateTag())];
+			selection.AnyTag = ModAssets.Tags.BurnableCarbon;
+
 			BuildingTemplates.ExtendBuildingToRocketModuleCluster(go, (string)null, 2);
 		}
 	}

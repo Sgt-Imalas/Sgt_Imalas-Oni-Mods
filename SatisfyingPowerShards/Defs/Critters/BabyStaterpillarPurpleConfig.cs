@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace SatisfyingPowerShards.Defs.Critters
 {
@@ -32,5 +27,6 @@ namespace SatisfyingPowerShards.Defs.Critters
 		public string[] GetRequiredDlcIds() => [DlcManager.EXPANSION1_ID];
 
 		public string[] GetForbiddenDlcIds() => null;
+		public string[] GetAnyRequiredDlcIds() => null;
 	}
 }

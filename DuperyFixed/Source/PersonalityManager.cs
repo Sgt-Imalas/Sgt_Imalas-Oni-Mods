@@ -20,6 +20,9 @@ namespace Dupery
 		private Dictionary<string, PersonalityOutline> stockPersonalities;
 		private Dictionary<string, PersonalityOutline> customPersonalities;
 		private Dictionary<string, Dictionary<string, PersonalityOutline>> importedPersonalities;
+		private static Dictionary<string, string> importedPersonalitiyMods = [];
+		public static bool TryGetModId(string personalityId, out string modId) => importedPersonalitiyMods.TryGetValue(personalityId, out modId);
+
 		private Dictionary<string, Dictionary<string, string>> accessoryOwnershipMap;
 
 		public Dictionary<string, PersonalityOutline> StockPersonalities { get { return stockPersonalities; } }
@@ -37,7 +40,7 @@ namespace Dupery
 			for (int i = 0; i < personalitiesCount; i++)
 			{
 				Personality dbPersonality = Db.Get().Personalities[i];
-				if(!DlcManager.IsContentSubscribed(dbPersonality.requiredDlcId))
+				if (!DlcManager.IsContentSubscribed(dbPersonality.requiredDlcId))
 				{
 					SgtLogger.l("Personality " + dbPersonality.Name + " requires dlc " + dbPersonality.requiredDlcId + ", but it isnt installed!");
 					continue;
@@ -114,17 +117,19 @@ namespace Dupery
 			return description;
 		}
 
-		public void TryAssignAccessory(string duplicantId, string slotId, string accessoryKey)
+		public void TryAssignAccessory(string duplicantId, string slotId, string accessoryId)
 		{
-			if (DuperyPatches.AccessoryManager.TryGetAccessoryId(slotId, accessoryKey, out string accessoryId))
+			if (DuperyPatches.AccessoryManager.Pool.HasCustomAccessory(slotId, accessoryId))
 			{
 				if (!accessoryOwnershipMap.ContainsKey(duplicantId))
 				{
-					accessoryOwnershipMap[duplicantId] = new Dictionary<string, string>();
+					accessoryOwnershipMap[duplicantId] = [];
 				}
 
 				accessoryOwnershipMap[duplicantId][slotId] = accessoryId.ToString();
 			}
+			else if(!int.TryParse(accessoryId, out _))
+				SgtLogger.warning("Could not find accessory: " + accessoryId + " for " + duplicantId + " in slot " + slotId);
 		}
 
 		public string FindOwnedAccessory(string duplicantId, string slotId)
@@ -169,7 +174,10 @@ namespace Dupery
 			foreach (string key in modPersonalities.Keys)
 				modPersonalities[key].SetSourceModId(mod.staticID);
 
-			importedPersonalities[mod.staticID] = modPersonalities;
+			string staticModId = mod.staticID;
+			importedPersonalities[staticModId] = modPersonalities;
+			foreach (var id in modPersonalities.Keys)
+				importedPersonalitiyMods[id] = staticModId;
 			Logger.Log($"{importedPersonalities[mod.staticID].Count} personalities imported from {mod.title}.");
 
 			return true;
@@ -230,10 +238,10 @@ namespace Dupery
 			}
 		}
 
-		public static Dictionary<HashedString,string> CustomSpeechMonitorAnims { get;  private set; } = new();
+		public static Dictionary<HashedString, string> CustomSpeechMonitorAnims { get; private set; } = new();
 		public static bool UseCustomSpeechMonitorKanim(HashedString? personalityResourceId, out string kanimName)
 		{
-			
+
 			kanimName = string.Empty;
 			if (personalityResourceId == null) return false;
 			return CustomSpeechMonitorAnims.TryGetValue(personalityResourceId.Value, out kanimName);

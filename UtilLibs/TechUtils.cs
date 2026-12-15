@@ -5,6 +5,21 @@ namespace UtilLibs
 {
 	public static class TechUtils
 	{
+		/// <summary>
+		/// Mirrored from researchtypes, as referencing that class too early  breaks translations
+		/// </summary>
+		public class ID
+		{
+			public const string BASIC = "basic";
+			public const string ADVANCED = "advanced";
+			public const string NUCLEAR = "nuclear";
+			///basegame space science
+			public const string SPACE = "space"; 
+			///SpacedOut space science
+			public const string ORBITAL = "orbital";
+		}
+
+
 		public static void AddNode(
 			ResourceTreeLoader<ResourceTreeNode> tech_tree_nodes_instance,
 			string newTechId,
@@ -137,17 +152,17 @@ namespace UtilLibs
 				nodeX = x,
 				nodeY = y,
 				edges = new List<ResourceTreeNode.Edge>(tempModNode.edges),
-				references = new List<ResourceTreeNode>() { },
+				references = prevItems,
 				Disabled = false,
 				Id = id,
 				Name = id
 
 			};
 
-			foreach (var prevNode in prevItems)
-			{
-				prevNode.references.Add(node);
-			}
+			//foreach (var prevNode in prevItems)
+			//{
+			//	prevNode.references.Add(node);
+			//}
 
 			tech_tree_nodes_instance.resources.Add(node);
 		}

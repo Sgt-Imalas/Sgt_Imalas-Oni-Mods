@@ -1,12 +1,6 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -24,21 +18,11 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 
 		//--[ Identification and DLC stuff ]------------------------------------------------------------------------
 		private const float INPUT_KG = 100f;
-		private static readonly List<Storage.StoredItemModifier> FoundryStoredItemModifiers;
 
 		//--[ Special Settings ]------------------------------------------------------------------------------------
 		static readonly CellOffset GlassOutputOffset = new CellOffset(0, -2);
 		private static readonly PortDisplayOutput GlassOutputPort = new PortDisplayOutput(ConduitType.Liquid, GlassOutputOffset);
 
-		static Chemical_GlassFoundryConfig()
-		{
-			List<Storage.StoredItemModifier> list1 = new List<Storage.StoredItemModifier>();
-			list1.Add(Storage.StoredItemModifier.Hide);
-			list1.Add(Storage.StoredItemModifier.Preserve);
-			list1.Add(Storage.StoredItemModifier.Insulate);
-			list1.Add(Storage.StoredItemModifier.Seal);
-			FoundryStoredItemModifiers = list1;
-		}
 
 		//--[ Building Definitions ]---------------------------------------------------------------------------------
 		public override BuildingDef CreateBuildingDef()
@@ -70,24 +54,21 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			glassforge.MeltingTemperature = ElementLoader.FindElementByHash(SimHashes.MoltenGlass).lowTemp;
 			glassforge.HeatedOutputOffset = GlassOutputOffset;
 
+			go.AddOrGet<LoopingSounds>();
+
 			ComplexFabricator fabricator = go.AddOrGet<ComplexFabricator>();
 			fabricator.sideScreenStyle = ComplexFabricatorSideScreen.StyleSetting.ListQueueHybrid;
+			fabricator.duplicantOperated = true;
+			fabricator.storeProduced = true;
+			BuildingTemplates.CreateComplexFabricatorStorage(go, fabricator);
+			fabricator.inStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
+			fabricator.buildStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
+			fabricator.outStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
+			fabricator.outputOffset = new Vector3(1f, 0.5f);
+			fabricator.heatedTemperature = 296.15f;
 
 			ComplexFabricatorWorkable workable = go.AddOrGet<ComplexFabricatorWorkable>();
 			workable.overrideAnims = [Assets.GetAnim("anim_interacts_fabricator_generic_kanim")];
-
-			go.AddOrGet<LoopingSounds>();
-
-			fabricator.duplicantOperated = true;
-
-			BuildingTemplates.CreateComplexFabricatorStorage(go, fabricator);
-			fabricator.outStorage.capacityKg = 2000f;
-			fabricator.storeProduced = true;
-			fabricator.inStorage.SetDefaultStoredItemModifiers(FoundryStoredItemModifiers);
-			fabricator.buildStorage.SetDefaultStoredItemModifiers(FoundryStoredItemModifiers);
-			fabricator.outStorage.SetDefaultStoredItemModifiers(FoundryStoredItemModifiers);
-			fabricator.outputOffset = new Vector3(1f, 0.5f);
-			fabricator.heatedTemperature = 296.15f;
 
 			PipedConduitDispenser dispenser = go.AddComponent<PipedConduitDispenser>();
 			dispenser.storage = fabricator.outStorage;
@@ -98,13 +79,15 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 
 			PipedOptionalExhaust exhaustGlass = go.AddComponent<PipedOptionalExhaust>();
 			exhaustGlass.dispenser = dispenser;
-			exhaustGlass.elementTag = SimHashes.MoltenGlass.CreateTag();
+			exhaustGlass.elementTags = [SimHashes.MoltenGlass.CreateTag()];
 			exhaustGlass.capacity = 100f;
+			exhaustGlass.emissionRate = 50f;
 
 			PipedOptionalExhaust exhaustWater = go.AddComponent<PipedOptionalExhaust>();
 			exhaustWater.dispenser = dispenser;
-			exhaustWater.elementTag = GameTags.AnyWater;
+			exhaustWater.elementTags = [GameTags.AnyWater];
 			exhaustWater.capacity = 500f;
+			exhaustWater.emissionRate = 100f;
 
 			this.AttachPort(go);
 			Prioritizable.AddRef(go);

@@ -1,17 +1,7 @@
-﻿using FMOD;
-using RonivansLegacy_ChemicalProcessing.Content.ModDb;
+﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
-using UtilLibs;
-using static AccessControlSideScreen.MinionIdentitySort;
-using static AmbienceManager;
-using static RonivansLegacy_ChemicalProcessing.STRINGS.BUILDING.STATUSITEMS;
-using static RoomTracker;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
@@ -196,9 +186,9 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		void SetupPartitioners()
 		{
 			if (consumerCell > 0)
-				this.partitionerEntryInput = GameScenePartitioner.Instance.Add("HPA_ConduitRequirement_Input", gameObject, consumerCell, GetConduitLayer(inputType), (data => StartCoroutine(ScheduledRequirementUpdate())));
+				this.partitionerEntryInput = GameScenePartitioner.Instance.Add("HPA_ConduitRequirement_Input", gameObject, consumerCell, GetConduitLayer(inputType), (ctx, data) => (ctx as HPA_ConduitRequirement).StartCoroutine(ScheduledRequirementUpdate()),this);
 			if (dispenserCell > 0)
-				this.partitionerEntryOutput = GameScenePartitioner.Instance.Add("HPA_ConduitRequirement_Output", gameObject, dispenserCell, GetConduitLayer(outputType), (data => StartCoroutine(ScheduledRequirementUpdate())));
+				this.partitionerEntryOutput = GameScenePartitioner.Instance.Add("HPA_ConduitRequirement_Output", gameObject, dispenserCell, GetConduitLayer(outputType), (ctx, data) => (ctx as HPA_ConduitRequirement).StartCoroutine(ScheduledRequirementUpdate()), this);
 		}
 		void ClearPartitioners()
 		{

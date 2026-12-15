@@ -1,18 +1,11 @@
 ﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
 using UtilLibs.BuildingPortUtils;
-using static RonivansLegacy_ChemicalProcessing.STRINGS.UI;
 using static RonivansLegacy_ChemicalProcessing.STRINGS.UI.CHEMICAL_COMPLEXFABRICATOR_STRINGS;
-using static UtilLibs.UIcmp.FSlider;
 
 
 namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
@@ -22,12 +15,6 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 	{
 		public static string ID = "Chemical_MixingUnit";
 
-		public static readonly List<Storage.StoredItemModifier> MixerStoredItemModifiers = new List<Storage.StoredItemModifier>()
-			{
-				Storage.StoredItemModifier.Hide,
-				Storage.StoredItemModifier.Seal,
-				Storage.StoredItemModifier.Insulate
-			};
 		private static readonly PortDisplayInput liquidWaterInputPort = new PortDisplayInput(ConduitType.Liquid, new CellOffset(-2, 1), color: new Color?((Color)new Color32((byte)66, (byte)135, (byte)245, byte.MaxValue)));
 		private static readonly PortDisplayInput liquidPetrolInputPort = new PortDisplayInput(ConduitType.Liquid, new CellOffset(3, 2), color: new Color?((Color)new Color32(byte.MaxValue, (byte)224, (byte)20, byte.MaxValue)));
 		private static readonly PortDisplayInput gasNitrogenInputPort = new PortDisplayInput(ConduitType.Gas, new CellOffset(3, 1), color: new Color?((Color)new Color32((byte)205, (byte)194, byte.MaxValue, byte.MaxValue)));
@@ -44,6 +31,23 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				.Output(ModElements.SulphuricAcid_Liquid, 50, storeElement: true)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Result)
 				.Description2I1O(CHEMICAL_MIXINGUNIT_2_1)
+				.Build();
+
+
+			///  HNO3 + NH3 → NH4NO3
+			///  63g/mol + 17g/mol → 80g/mol
+
+			///using nitric acid recipe inputs and ammonia to make ammonium nitrate
+			///63* 2/5 for nitrogen gas = 25.2
+			///63* 3/5 for water = 37.8
+
+			RecipeBuilder.Create(ID, 25)
+				.Input(ModElements.Nitrogen_Gas, 25.2f)
+				.Input(SimHashes.Water, 37.8f)
+				.Input(ModElements.Ammonia_Gas, 17)
+				.Output(ModElements.AmmoniumSalt_Solid, 80)
+				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Result)
+				.Description(CHEMICAL_MIXINGUNIT_3_1,3,1)
 				.Build();
 
 			RecipeBuilder.Create(ID, 20)
@@ -64,22 +68,23 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				.RequiresTech(GameStrings.Technology.Gases.Catalytics)
 				.Build();
 
+						
 			RecipeBuilder.Create(ID, 40)
 				.Input(SimHashes.Propane, 50)
 				.Input(SimHashes.Petroleum, 49)
 				.Input(SimHashes.Fullerene, 1)
-				.Output(ModElements.Isopropane_Gas, 100f, storeElement: true)
+				.Output(ModElements.Isopropane_Gas, 100f, ComplexRecipe.RecipeElement.TemperatureOperation.Heated, storeElement: true)
 				.Description(CHEMICAL_MIXINGUNIT_3_1, 3, 1)
 				.RequiresTech(GameStrings.Technology.Gases.Catalytics)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.IngredientToResult)
 				.Build();
 
 			RecipeBuilder.Create(ID,20)
-				.Input(ModElements.Ammonia_Gas, 5)
-				.Input(SimHashes.Dirt, 35)
-				.Input(SimHashes.Phosphorus,5)
-				.Input(SimHashes.Sulfur,5)
-				.Output(SimHashes.Fertilizer,50)
+				.Input(ModElements.Ammonia_Gas, 10)
+				.Input(SimHashes.Dirt, 70)
+				.Input(SimHashes.Phosphorus,10)
+				.Input(SimHashes.Sulfur,10)
+				.Output(SimHashes.Fertilizer,100)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Result)
 				.Description(CHEMICAL_MIXINGUNIT_FERTILIZER, 4, 1)
 				.Build();
@@ -95,7 +100,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				"RefinedMetal"
 			];
 			EffectorValues tieR6 = NOISE_POLLUTION.NOISY.TIER6;
-			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef("Chemical_MixingUnit", 6, 4, "chemical_plant_kanim", 100, 30f, construction_mass, construction_materials, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, tieR6);
+			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 6, 4, "chemical_plant_kanim", 100, 30f, construction_mass, construction_materials, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, tieR6);
 			buildingDef.Overheatable = false;
 			buildingDef.RequiresPowerInput = true;
 			buildingDef.EnergyConsumptionWhenActive = 800f;
@@ -129,17 +134,13 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				Assets.GetAnim((HashedString) "anim_interacts_research2_kanim")
 			];
 			fabricator.duplicantOperated = true;
-			fabricator.heatedTemperature = 298.15f;
+			fabricator.heatedTemperature = UtilMethods.GetKelvinFromC(40);
 			BuildingTemplates.CreateComplexFabricatorStorage(go, fabricator);
 			fabricator.keepExcessLiquids = true;
 			fabricator.keepExcessGasses = true;	
-			fabricator.inStorage.capacityKg = 1000f;
-			fabricator.buildStorage.capacityKg = 1000f;
-			fabricator.outStorage.capacityKg = 1000f;
-			fabricator.storeProduced = true;
-			fabricator.inStorage.SetDefaultStoredItemModifiers(MixerStoredItemModifiers);
-			fabricator.buildStorage.SetDefaultStoredItemModifiers(MixerStoredItemModifiers);
-			fabricator.outStorage.SetDefaultStoredItemModifiers(MixerStoredItemModifiers);
+			fabricator.inStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
+			fabricator.buildStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
+			fabricator.outStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			fabricator.outputOffset = new Vector3(1f, 0.5f);
 			var inputStorage = fabricator.inStorage;
 			var outpuStorage = fabricator.outStorage;
@@ -184,7 +185,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			portConduitConsumer4.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 			portConduitConsumer4.AssignPort(liquidWaterInputPort);
 
-			outpuStorage.SetDefaultStoredItemModifiers(MixerStoredItemModifiers);
+			outpuStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 
 
 			PortConduitConsumer portConduitConsumer5 = go.AddComponent<PortConduitConsumer>();

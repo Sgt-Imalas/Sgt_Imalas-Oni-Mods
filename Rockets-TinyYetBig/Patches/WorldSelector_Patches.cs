@@ -5,6 +5,8 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using UtilLibs;
+using static Operational;
+using static ProcGen.Mob;
 
 namespace Rockets_TinyYetBig.Patches
 {
@@ -13,7 +15,14 @@ namespace Rockets_TinyYetBig.Patches
 	/// </summary>
 	class WorldSelector_Patches
 	{
-		static List<GameObject> worldEntries = new List<GameObject>();
+		private static void ClearAll()
+		{
+			collapseButtons.Clear();
+			ShouldCollapseDic.Clear();
+			RocketHeader = null;
+
+			edgeCases.Clear();
+		}
 		public static Dictionary<int, GameObject> collapseButtons = new Dictionary<int, GameObject>();
 		public static Dictionary<int, bool> ShouldCollapseDic = new Dictionary<int, bool>();
 		//public const int SpaceStationHeaderId = -101;
@@ -22,8 +31,15 @@ namespace Rockets_TinyYetBig.Patches
 		public const int RocketHeaderId = -102;
 		public static MultiToggle RocketHeader = null;
 
-		[HarmonyPatch(typeof(WorldSelector))]
-		[HarmonyPatch(nameof(WorldSelector.SortRows))]
+
+
+		[HarmonyPatch(typeof(WorldSelector), nameof(WorldSelector.OnSpawn))]
+		public class WorldSelector_OnSpawn_Patch
+		{
+			public static void Prefix(WorldSelector __instance) => ClearAll();
+		}
+
+		[HarmonyPatch(typeof(WorldSelector), nameof(WorldSelector.SortRows))]
 		public static class WorldSelectorReplacement
 		{
 			enum WorldType
@@ -55,8 +71,6 @@ namespace Rockets_TinyYetBig.Patches
 						break;
 				}
 
-
-
 				var icon = AddCollapsible(HeaderId, Header.gameObject);
 				ShouldCollapseDic[HeaderId] = false;
 
@@ -81,7 +95,7 @@ namespace Rockets_TinyYetBig.Patches
 					// var spaceStations = ListPool<KeyValuePair<int, MultiToggle>, WorldSelector>.Allocate();
 					var rockets = ListPool<KeyValuePair<int, MultiToggle>, WorldSelector>.Allocate();
 
-					var OutputList = ListPool<KeyValuePair<int, MultiToggle>, WorldSelector>.Allocate();
+					var buttonEntries = ListPool<KeyValuePair<int, MultiToggle>, WorldSelector>.Allocate();
 
 					foreach (var worldKV in __instance.worldRows)
 					{
@@ -96,8 +110,8 @@ namespace Rockets_TinyYetBig.Patches
 						//}
 						else
 						{
-							if (collapseButtons.ContainsKey(worldKV.Key))
-								collapseButtons[worldKV.Key].SetActive(false);
+							if (collapseButtons.TryGetValue(worldKV.Key, out var buttonGO))
+								buttonGO.SetActive(false);
 							asteroids.Add(worldKV);
 						}
 					}
@@ -113,7 +127,7 @@ namespace Rockets_TinyYetBig.Patches
 						//}
 					}
 
-					OutputList.AddRange(asteroids);
+					buttonEntries.AddRange(asteroids);
 
 					//if (spaceStations.Count > 0)
 					//{
@@ -139,18 +153,14 @@ namespace Rockets_TinyYetBig.Patches
 
 					if (rockets.Count > 0)
 					{
-
 						if (RocketHeader == null)
 						{
 							RocketHeader = Util.KInstantiateUI(__instance.worldRowPrefab, __instance.worldRowContainer).GetComponent<MultiToggle>();
 							InitHeader(RocketHeaderId, RocketHeader);
 						}
-						OutputList.Add(new KeyValuePair<int, MultiToggle>(RocketHeaderId, RocketHeader));
+						buttonEntries.Add(new KeyValuePair<int, MultiToggle>(RocketHeaderId, RocketHeader));
 					}
-					if (RocketHeader != null)
-					{
-						RocketHeader.gameObject.SetActive(false);
-					}
+					RocketHeader?.gameObject.SetActive(false);
 
 					//foreach (var keyValuePair1 in spaceStations)
 					//{
@@ -158,7 +168,7 @@ namespace Rockets_TinyYetBig.Patches
 					//        keyValuePair1.Value.gameObject.SetActive(value: !ShouldCollapseDic[SpaceStationHeaderId]);
 					//}
 
-					foreach (var keyValuePair1 in OutputList)
+					foreach (var keyValuePair1 in buttonEntries)
 					{
 						SetAnchors(keyValuePair1.Value, false);
 					}
@@ -179,14 +189,14 @@ namespace Rockets_TinyYetBig.Patches
 							if (collapseButtons.ContainsKey(rocketWorld.ParentWorldId))
 								collapseButtons[rocketWorld.ParentWorldId].SetActive(true);
 
-							int insertionIndex = OutputList.FindIndex(kvp => kvp.Key == rocketWorld.ParentWorldId);
+							int insertionIndex = buttonEntries.FindIndex(kvp => kvp.Key == rocketWorld.ParentWorldId);
 							if (insertionIndex >= 0)
 							{
-								OutputList.Insert(insertionIndex + 1, rocket);
+								buttonEntries.Insert(insertionIndex + 1, rocket);
 							}
 							else
 							{
-								OutputList.Add(rocket);
+								buttonEntries.Add(rocket);
 							}
 							SetAnchors(rocket.Value, !SpaceStationManager.WorldIsRocketInterior(rocketWorld.ParentWorldId));
 
@@ -195,7 +205,7 @@ namespace Rockets_TinyYetBig.Patches
 						}
 						else
 						{
-							OutputList.Add(rocket);
+							buttonEntries.Add(rocket);
 							Collapse = ShouldCollapseDic[RocketHeaderId];
 							SetAnchors(rocket.Value, false);
 							RocketHeader.gameObject.SetActive(true);
@@ -206,16 +216,16 @@ namespace Rockets_TinyYetBig.Patches
 						}
 					}
 
-					for (int index22 = 0; index22 < OutputList.Count; ++index22)
+					for (int index22 = 0; index22 < buttonEntries.Count; ++index22)
 					{
-						if (OutputList[index22].Value != null)
-							OutputList[index22].Value.gameObject.transform.SetSiblingIndex(index22);
+						if (buttonEntries[index22].Value != null)
+							buttonEntries[index22].Value.gameObject.transform.SetSiblingIndex(index22);
 					}
 
 					rockets.Recycle();
 					asteroids.Recycle();
 					//spaceStations.Recycle();
-					OutputList.Recycle();
+					buttonEntries.Recycle();
 					return false;
 				}
 				return true;
@@ -243,15 +253,14 @@ namespace Rockets_TinyYetBig.Patches
 			}
 		}
 		static List<int> edgeCases = new List<int>();
-		[HarmonyPatch(typeof(WorldSelector))]
-		[HarmonyPatch(nameof(WorldSelector.AddWorld))]
+		[HarmonyPatch(typeof(WorldSelector), nameof(WorldSelector.AddWorld))]
 		public static class AddButtonToWorld
 		{
 			public static void Postfix(object data)
 			{
 				if (Config.Instance.EnableAdvWorldSelector)
 				{
-					int num = (int)data;
+					int num = ((Boxed<int>)data).value;
 					//SgtLogger.l("Adding world with id: " + num);
 					AttachCollapseButton(new KeyValuePair<int, MultiToggle>(num, WorldSelector.Instance.worldRows[num]));
 				}
@@ -266,7 +275,7 @@ namespace Rockets_TinyYetBig.Patches
 			{
 				if (Config.Instance.EnableAdvWorldSelector)
 				{
-					int num = (int)data;
+					int num = ((Boxed<int>)data).value;
 					if (edgeCases.Contains(num))
 					{
 						edgeCases.Remove(num);
@@ -280,101 +289,6 @@ namespace Rockets_TinyYetBig.Patches
 						collapseButtons.Remove(num);
 					}
 				}
-			}
-		}
-
-
-
-		/// <summary>
-		/// A crash preventing method if a habitat mod got removed; written for akis mod fixer mod
-		/// </summary>
-		[HarmonyPatch(typeof(Clustercraft))]
-		[HarmonyPatch(nameof(Clustercraft.GetUISprite))]
-		public static class MissingHabitat_OnLoadCrashFix
-		{
-			static List<int> worldIdsThatAreInRemoval = new List<int>();
-			public static bool Prefix(Clustercraft __instance, ref Sprite __result)
-			{
-				if (__instance.ModuleInterface.GetPassengerModule() == null)
-				{
-					Debug.LogWarning($"PassengerModule for {__instance} was null!");
-					__result = Assets.GetSprite("unknown");
-
-					if (ClusterManager.Instance != null && __instance != null && __instance.gameObject != null && __instance.gameObject.TryGetComponent(out WorldContainer RocketInterior) && !worldIdsThatAreInRemoval.Contains(RocketInterior.id))
-					{
-						worldIdsThatAreInRemoval.Add(RocketInterior.id);
-						GameScheduler.Instance.ScheduleNextFrame("rm broken rocket interior", (ob) =>
-						{
-							DestroyRocketInteriorWithoutDoorReference(RocketInterior, __instance);
-						});
-
-					}
-					return false;
-				}
-
-				return true;
-			}
-			public static void DestroyRocketInteriorWithoutDoorReference(WorldContainer world, Clustercraft clustercraft)
-			{
-				if (ClusterManager.Instance.activeWorldId == world.id)
-				{
-					WorldContainer targetWorld;
-					if (world.ParentWorldId == world.id)
-					{
-						targetWorld = ClusterManager.Instance.GetStartWorld();
-					}
-					else
-					{
-						targetWorld = ClusterManager.Instance.GetWorld(world.ParentWorldId);
-					}
-					ClusterManager.Instance.SetActiveWorld(targetWorld.id);
-				}
-
-				if (world.TryGetComponent<OrbitalMechanics>(out var orbitalMechanics))
-				{
-					UnityEngine.Object.Destroy(orbitalMechanics);
-				}
-				bool IsInSpace = (clustercraft.status == Clustercraft.CraftStatus.InFlight);
-
-				Vector3 outdoorPos = default;
-
-				if (IsInSpace)
-				{
-					world.SpacePodAllDupes(clustercraft.Location, SimHashes.Cuprite);
-				}
-				else
-				{
-					if (clustercraft.ModuleInterface.modules.Count > 0)
-						outdoorPos = clustercraft.ModuleInterface.modules.First().Get().gameObject.transform.position;
-					else
-						outdoorPos = Grid.CellToPos(ClusterManager.Instance.GetStartWorld().GetSafeCell());
-					world.EjectAllDupes(outdoorPos);
-				}
-
-
-
-				world.CancelChores();
-				world.DestroyWorldBuildings(out var noRefundTiles);
-				ClusterManager.Instance.UnregisterWorldContainer(world);
-
-				if (IsInSpace)
-				{
-					GameScheduler.Instance.ScheduleNextFrame("ClusterManager.world.TransferResourcesToDebris", delegate
-					{
-						world.TransferResourcesToDebris(clustercraft.Location, noRefundTiles, SimHashes.Cuprite);
-					});
-				}
-				else
-				{
-					GameScheduler.Instance.ScheduleNextFrame("RocketCleanup_ClusterManager.world.TransferResourcesToParentWorld", delegate
-					{
-						world.TransferResourcesToParentWorld(outdoorPos + new Vector3(0f, 0.5f, 0f), noRefundTiles);
-					});
-				}
-				GameScheduler.Instance.ScheduleNextFrame("ClusterManager.DeleteWorldObjects", delegate
-				{
-					ClusterManager.Instance.DeleteWorldObjects(world);
-				});
 			}
 		}
 
@@ -399,7 +313,7 @@ namespace Rockets_TinyYetBig.Patches
 			var worldContainer = ClusterManager.Instance.GetWorld(worldKV.Key);
 			if (!SpaceStationManager.WorldIsRocketInterior(worldKV.Key))
 			{
-				if (worldContainer.gameObject.TryGetComponent<AsteroidGridEntity>(out _) || SpaceStationManager.WorldIsSpaceStationInterior(worldKV.Key))
+				if (worldContainer.gameObject.TryGetComponent<AsteroidGridEntity>(out _) || worldContainer.TryGetComponent<SpaceStation>(out _) || SpaceStationManager.WorldIsSpaceStationInterior(worldKV.Key))
 				{
 					ShouldCollapseDic[worldKV.Key] = false;
 					AddCollapsible(worldKV.Key, worldKV.Value.gameObject);

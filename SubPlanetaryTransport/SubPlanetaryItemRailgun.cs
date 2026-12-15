@@ -1,14 +1,9 @@
-﻿using Klei.AI;
-using KSerialization;
+﻿using KSerialization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using UtilLibs;
-using static AnimEventHandler;
-using static ModInfo;
 
 namespace SubPlanetaryTransport
 {
@@ -84,8 +79,6 @@ namespace SubPlanetaryTransport
         private MeterController Firing;
         private Guid connectedStatus;
 
-        private static readonly EventSystem.IntraObjectHandler<TravelTubeEntrance> OnRefreshUserMenuDelegate = new EventSystem.IntraObjectHandler<TravelTubeEntrance>((System.Action<TravelTubeEntrance, object>)((component, data) => component.OnRefreshUserMenu(data)));
-        private static readonly EventSystem.IntraObjectHandler<TravelTubeEntrance> OnOperationalChangedDelegate = new EventSystem.IntraObjectHandler<TravelTubeEntrance>((System.Action<TravelTubeEntrance, object>)((component, data) => component.OnOperationalChanged(data)));
 
 
         public CellOffset StartPosition = new CellOffset(2, 2);
@@ -208,7 +201,7 @@ namespace SubPlanetaryTransport
             //this.flowNetworkItem = new FlowUtilityNetwork.NetworkItem(this.portInfo.conduitType, Endpoint.Sink, this.secondaryInputCell, this.gameObject);
             //int secondaryInputCell = this.secondaryInputCell;
             //FlowUtilityNetwork.NetworkItem flowNetworkItem = this.flowNetworkItem;
-            //networkManager.AddToNetworks(secondaryInputCell, (object)flowNetworkItem, true);
+            //networkManager.AddToNetworks(secondaryInputCell, flowNetworkItem, true);
 
             Rotation = new MeterController(animController, "gun_barrel_target", "barrelrotation", Meter.Offset.Behind, Grid.SceneLayer.BuildingBack, Array.Empty<string>());
             StorageMeter = new MeterController(animController, "storage_meter_target", "storage_meter", Meter.Offset.Infront, Grid.SceneLayer.TransferArm, Array.Empty<string>());
@@ -216,15 +209,16 @@ namespace SubPlanetaryTransport
             ChargeMeter = new MeterController(Rotation.meterController, "meter_target_charge", "battery_meter", Meter.Offset.Behind, Grid.SceneLayer.TransferArm, Array.Empty<string>());
             Firing = new MeterController(Rotation.meterController, "ShootChargeMeter_target", "rail_shooting_meter", Meter.Offset.Infront, Grid.SceneLayer.BuildingFront, Array.Empty<string>());
 
-            this.Subscribe(-592767678, OnOperationalChangedDelegate);
-            this.Subscribe(-1697596308, new System.Action<object>(this.OnStorageChanged));
+            //this.Sub(-592767678, (_)=> this.ope);
+            this.Sub(-1697596308, new System.Action<object>(this.OnStorageChanged));
             this.UpdateCharge();
 
             currentLerpValue = 0;
         }
         public override void OnCleanUp()
         {
-            //Conduit.GetNetworkManager(this.portInfo.conduitType).RemoveFromNetworks(this.secondaryInputCell, (object)this.flowNetworkItem, true);
+            this.UnsubAll();
+            //Conduit.GetNetworkManager(this.portInfo.conduitType).RemoveFromNetworks(this.secondaryInputCell, this.flowNetworkItem, true);
 
             //this.Unsubscribe(493375141, OnRefreshUserMenuDelegate);
             base.OnCleanUp();
@@ -591,7 +585,7 @@ namespace SubPlanetaryTransport
 
                 if (tile_go.TryGetComponent<BuildingHP>(out BuildingHP hp))
                 {
-                    tile_go.Trigger(-794517298, new BuildingHP.DamageSourceInfo()
+                    tile_go.BoxingTrigger(-794517298, new BuildingHP.DamageSourceInfo()
                     {
                         damage = Mathf.RoundToInt(damage)
                     });

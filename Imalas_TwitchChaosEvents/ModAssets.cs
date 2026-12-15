@@ -2,10 +2,8 @@
 using Imalas_TwitchChaosEvents.Elements;
 using Klei.AI;
 using PeterHan.PLib.Actions;
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using TUNING;
 using UnityEngine;
 using UtilLibs;
 
@@ -47,12 +45,12 @@ namespace Imalas_TwitchChaosEvents
 
 		public static class Chaos_Effects
 		{
-			[HarmonyPatch(typeof(ModifierSet), "Initialize")]
-			public class ModifierSet_Initialize_Patch
+			[HarmonyPatch(typeof(Db), "Initialize")]
+			public class Db_Initialize_Patch
 			{
 				public static void Postfix(ModifierSet __instance)
 				{
-					RegisterEffects(__instance);
+					RegisterEffects();
 				}
 			}
 
@@ -61,7 +59,7 @@ namespace Imalas_TwitchChaosEvents
 		   ;
 
 
-			public static void RegisterEffects(ModifierSet set)
+			public static void RegisterEffects()
 			{
 				var db = Db.Get();
 
@@ -71,7 +69,7 @@ namespace Imalas_TwitchChaosEvents
 					.Modifier(db.Attributes.Machinery.Id, 1)
 					.Modifier(db.Attributes.Cooking.Id, 1)
 					.Modifier(db.Attributes.Caring.Id, 1)
-					.Add(set);
+					.Add(db, out _);
 			}
 		}
 
@@ -127,6 +125,7 @@ namespace Imalas_TwitchChaosEvents
 			public static StatusItem WorkerOnStrike;
 			public static StatusItem CreeperBurns;
 			public static StatusItem VoidBurns;
+			public static StatusItem VoidTarget;
 
 			static List<string> StrikeDemands = [
 				STRINGS.DUPLICANTS.STATUSITEMS.ITCE_WORKERSTRIKE.STRIKE_REASON_0,
@@ -136,6 +135,7 @@ namespace Imalas_TwitchChaosEvents
 				STRINGS.DUPLICANTS.STATUSITEMS.ITCE_WORKERSTRIKE.STRIKE_REASON_4,
 				STRINGS.DUPLICANTS.STATUSITEMS.ITCE_WORKERSTRIKE.STRIKE_REASON_5,
 				STRINGS.DUPLICANTS.STATUSITEMS.ITCE_WORKERSTRIKE.STRIKE_REASON_6,
+				STRINGS.DUPLICANTS.STATUSITEMS.ITCE_WORKERSTRIKE.STRIKE_REASON_7,
 				];
 
 			public static void CreateStatusItems()
@@ -144,7 +144,7 @@ namespace Imalas_TwitchChaosEvents
 
 				WorkerOnStrike.SetResolveStringCallback((str, obj) =>
 				{
-					System.Random rand = new System.Random(Hash.SDBMLower(obj.ToString()));					
+					System.Random rand = new System.Random(ModHashes.SDBMLower(obj.ToString()));					
 					string randomReason = StrikeDemands[rand.Next(0, StrikeDemands.Count)];
 					return string.Format(str, randomReason);
 				});
@@ -153,6 +153,9 @@ namespace Imalas_TwitchChaosEvents
 
 				VoidBurns = new StatusItem("ITCE_HurtingElement_VOID", "DUPLICANTS", string.Empty, StatusItem.IconType.Exclamation, NotificationType.DuplicantThreatening, false, OverlayModes.None.ID, true, 63486);
 				VoidBurns.AddNotification();
+
+				VoidTarget = new StatusItem("ITCE_VoidTarget", "DUPLICANTS", string.Empty, StatusItem.IconType.Exclamation, NotificationType.Bad, false, OverlayModes.None.ID, true);
+
 			}
 		}
 

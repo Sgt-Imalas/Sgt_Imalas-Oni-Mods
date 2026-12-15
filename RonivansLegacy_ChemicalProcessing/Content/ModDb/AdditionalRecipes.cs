@@ -1,22 +1,18 @@
-﻿using System;
+﻿using Biochemistry.Buildings;
+using Dupes_Industrial_Overhaul.Chemical_Processing.Buildings;
+using Dupes_Industrial_Overhaul.Chemical_Processing.Chemicals;
+using HarmonyLib;
+using RonivansLegacy_ChemicalProcessing.Content.Defs.Entities.Gaskets;
+using RonivansLegacy_ChemicalProcessing.Content.Defs.Entities.Mining_DrillMk2_Consumables;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static RonivansLegacy_ChemicalProcessing.STRINGS.UI;
-using UtilLibs;
-using Dupes_Industrial_Overhaul.Chemical_Processing.Chemicals;
-using Biochemistry.Buildings;
 using TUNING;
 using UnityEngine;
-using static ResearchTypes;
-using static STRINGS.ITEMS.FOOD;
-using static STRINGS.CODEX;
-using static STRINGS.UI.TOOLS.FILTERLAYERS;
-using UtilLibs.UIcmp;
-using static STRINGS.ITEMS.INGREDIENTS;
-using Dupes_Industrial_Overhaul.Chemical_Processing.Buildings;
-using HarmonyLib;
+using UtilLibs;
+using static RonivansLegacy_ChemicalProcessing.STRINGS.ITEMS.INDUSTRIAL_PRODUCTS;
+using static RonivansLegacy_ChemicalProcessing.STRINGS.UI;
+using static STRINGS.UI.NEWBUILDCATEGORIES;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 {
@@ -57,7 +53,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			if (!Config.Instance.DupesEngineering_Enabled)
 				return;
 
-			List<SimHashes> burnables = [SimHashes.Carbon, SimHashes.WoodLog, SimHashes.Peat];
+			var burnables = RefinementRecipeHelper.GetCombustableSolidsWithWood();
 
 			if (advKiln)
 			{
@@ -75,7 +71,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			RecipeBuilder.Create(ID, 40)
 				.Input(SimHashes.Clay, 100)
 				.InputConditional(burnables, 25, burnMaterial)
-				.Output(SimHashes.Brick, 50)
+				.Output(SimHashes.Brick, 100)
 				.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.HEAT_REFINE, 1, 1)
 				.Build();
 
@@ -84,11 +80,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		{
 			if (Config.Instance.ChemicalProcessing_BioChemistry_Enabled)
 			{
+				float oilAmount = ModElements.VeggiOilToWaterRatio * 100f;
+				float waterAmount = 100 - oilAmount;
+
 				RecipeBuilder.Create(ID, 40)
-					.Input(ModElements.VegetableOil_Liquid, 25)
-					.Input(SimHashes.Water, 75)
-					.Output(SimHashes.PhytoOil, 100)
-					.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.CHEMICAL_MIXINGUNIT_2_1, 2,1)
+					.Input(ModElements.VegetableOil_Liquid, oilAmount)
+					.Input(SimHashes.Water, waterAmount)
+					.Output(SimHashes.PhytoOil, 100, storeElement: true)
+					.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.CHEMICAL_MIXINGUNIT_2_1, 2, 1)
 					.Build();
 			}
 		}
@@ -102,14 +101,51 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		{
 			AdditionalKilnRecipes(KilnConfig.ID, true);
 		}
+		public static void RegisterRecipes_DataMiner()
+		{
+			if (Config.Instance.ChemicalProcessing_BioChemistry_Enabled)
+			{
+				RecipeBuilder.Create(DataMinerConfig.ID, 200)
+					.Input(ModElements.BioPlastic_Solid, 5)
+					.Output(DatabankHelper.TAG, 1)
+					.Description(string.Format(global::STRINGS.BUILDINGS.PREFABS.EGGCRACKER.RECIPE_DESCRIPTION, ModElements.BioPlastic_Solid.Tag.ProperName(), DatabankHelper.NAME))
+					.Build();
+			}
+		}
+		public static void RegisterRecipes_AdvancedCraftingTable()
+		{
+			if (Config.Instance.ChemicalProcessing_BioChemistry_Enabled)
+			{
+				RecipeBuilder.Create(AdvancedCraftingTableConfig.ID, TUNING.INDUSTRIAL.RECIPES.STANDARD_FABRICATION_TIME * 4f)
+					.Input(ModElements.BioPlastic_Solid, 200, true)
+					.Output(FetchDroneConfig.ID, 1)
+					.NameDisplay(ComplexRecipe.RecipeNameDisplay.ResultWithIngredient)
+					.Description(string.Format(global::STRINGS.BUILDINGS.PREFABS.ADVANCEDCRAFTINGTABLE.GENERIC_RECIPE_DESCRIPTION, ModElements.BioPlastic_Solid.Tag.ProperName(), global::STRINGS.ROBOTS.MODELS.FLYDO.NAME))
+					.RequiresTech(Db.Get().TechItems.fetchDrone.parentTechId)
+					.SortOrder(2)
+					.Build();
+			}
+		}
+		public static void RegisterRecipes_FabricatedWoodMaker()
+		{
+			string ID = FabricatedWoodMakerConfig.ID;
+			RecipeBuilder.Create(ID, 50)
+				.Input(ModElements.BioMass_Solid, 90)
+				.Input(SimHashes.NaturalResin, 10)
+				.Output(SimHashes.FabricatedWood, 100, ComplexRecipe.RecipeElement.TemperatureOperation.AverageTemperature)
+				.NameDisplay(ComplexRecipe.RecipeNameDisplay.IngredientToResult)
+				.Description(GameUtil.SafeStringFormat(global::STRINGS.BUILDINGS.PREFABS.FABRICATEDWOODMAKER.RECIPE_DESC, global::STRINGS.ITEMS.INDUSTRIAL_PRODUCTS.PLANT_FIBER.NAME, ElementLoader.FindElementByHash(SimHashes.NaturalResin).name, (object)Assets.GetPrefab((Tag)"FabricatedWood").GetProperName()))
+				.Build();
+		}
 
 		private static void RegisterRecipes_RayonLoom()
 		{
 			string ID = Chemical_RayonLoomConfig.ID;
 			RecipeBuilder.Create(ID, 50)
-				.Input(SimHashes.WoodLog, 150)
+				.Input(RefinementRecipeHelper.GetWoods(), 150, GameTags.BuildingWood)
 				.Output(RayonFabricConfig.TAG, 1, ComplexRecipe.RecipeElement.TemperatureOperation.AverageTemperature, false)
-				.NameDisplay(ComplexRecipe.RecipeNameDisplay.IngredientToResult)
+				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Custom)
+				.NameOverrideFormatFromTo()
 				.Description(RonivansLegacy_ChemicalProcessing.STRINGS.ITEMS.INGREDIENTS.RAYONFIBER.RECIPE_DESC, 1, 0)
 				.Build();
 
@@ -149,6 +185,37 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				SlagCementRecipe(ID);
 			}
 		}
+
+		public static void RegisterRecipes_CraftingTable()
+		{
+			var id = CraftingTableConfig.ID;
+			if (Config.Instance.MineralProcessing_Mining_Enabled)
+			{
+				SimpleDrillbits_Config.CreateSimpleDrillRecipes(id, true);
+			}
+			int pos = 4;
+			if (Config.Instance.ChemicalProcessing_BioChemistry_Enabled)
+				MakeGasketRecipe(id, ModElements.BioPlastic_Solid, BioPlasticGasketConfig.ID, STRINGS.ITEMS.INDUSTRIAL_PRODUCTS.AIO_BIOPLASTICGASKET.NAME, true, pos++);
+			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+				MakeGasketRecipe(id, ModElements.FiberGlass_Solid, FiberglassGasketConfig.ID, AIO_FIBERGLASSGASKET.NAME, true, pos++);
+			MakeGasketRecipe(id, SimHashes.HardPolypropylene, HardPolyPropyleneGasketConfig.ID, AIO_HARDPOLYPROPYLENEGASKET.NAME, true, pos++);
+		}
+
+
+		public static void MakeGasketRecipe(string fabricatorID, SimHashes material, Tag output, string outputName, bool craftingTableRecipe, int sortOrder, float gasketCount = 1)
+		{
+			RecipeBuilder.Create(fabricatorID, craftingTableRecipe ? TUNING.INDUSTRIAL.RECIPES.STANDARD_FABRICATION_TIME : 20)
+				.Input(material, gasketCount * 50, true)
+				.Output(output, gasketCount)
+				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Result)
+				.Description(string.Format(global::STRINGS.BUILDINGS.PREFABS.CRAFTINGTABLE.RECIPE_DESCRIPTION, material.CreateTag().ProperName(), outputName))
+				.RequiresTech(Db.Get().TechItems.gasket.parentTechId)
+				.SortOrder(sortOrder)
+				.Build();
+
+		}
+
+
 		public static void RegisterRecipes_SuperMaterialRefinery()
 		{
 			string ID = SupermaterialRefineryConfig.ID;
@@ -157,7 +224,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			{
 				RecipeBuilder.Create(ID, 50)
 				.Input(SimHashes.Steel, 60)
-				.Input(SimHashes.Polypropylene, 25)
+				.Input(RefinementRecipeHelper.GetPlasticIds([ModElements.Plasteel_Solid, ModElements.FiberGlass_Solid, SimHashes.HardPolypropylene]), 25)
 				.Input(ModElements.Borax_Solid, 15)
 				.Output(ModElements.Plasteel_Solid, 100f)
 				.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.SUPERMATERIALREFINERY_3_1, 3, 1)
@@ -185,13 +252,18 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		{
 			if (Config.Instance.ChemicalProcessing_BioChemistry_Enabled)
 			{
+				//if (Config.Instance.Biochem_ExpellerPressRebalance)
+				//	RegisterRecipes_ExpellerPress_Rebalanced();
+				//else
 				RegisterRecipes_AnaerobicDigester();
 				RegisterRecipes_ExpellerPress();
 			}
-			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
-			{
-				RegisterRecipes_RayonLoom();
-			}
+			//if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			//{
+			RegisterRecipes_RayonLoom();
+			//}
+
+			RegisterRecipes_CraftingTable();
 		}
 		public static void RegisterRecipes_AnaerobicDigester()
 		{
@@ -219,21 +291,29 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:      Methane -> cKal per kg amount * units * kCalToMethane
 			//              Dirt -> 50kg
 			//-------------------------------------------------------------------------
+			HashSet<string> plantCrops = [];
+			foreach (var crop in CROPS.CROP_TYPES)
+			{
+				if(crop.products == null)
+					continue;
+				foreach (var product in crop.products)
+					plantCrops.Add(product.cropId);
+			}
 
 
-			HashSet<string> FoodPlants = CROPS.CROP_TYPES.Select(croptype => croptype.cropId).ToHashSet();
+			//HashSet<string> plantProducts = CROPS.CROP_TYPES.Select(croptype => croptype.products != null && croptype.products. Id).ToHashSet();
 
 			///starter foods, need to be added to if theres a new one
 			//Muckroot
-			FoodPlants.Add("BasicForagePlant");
+			plantCrops.Add("BasicForagePlant");
 			//Hexalent
-			FoodPlants.Add("ForestForagePlant");
+			plantCrops.Add("ForestForagePlant");
 			//Swampchard
-			FoodPlants.Add("SwampForagePlant");
+			plantCrops.Add("SwampForagePlant");
 			//Sherberry
-			FoodPlants.Add("IceCavesForagePlant");
+			plantCrops.Add("IceCavesForagePlant");
 			//Snac Fruit
-			FoodPlants.Add("GardenForagePlant");
+			plantCrops.Add("GardenForagePlant");
 
 
 			int count = 0;
@@ -246,7 +326,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				if (!food.TryGetComponent<Edible>(out var edible))
 					continue;
 
-				if (!FoodPlants.Contains(prefabID.PrefabTag.ToString()))
+				if (!plantCrops.Contains(prefabID.PrefabTag.ToString()))
 				{
 					//SgtLogger.l(food.GetProperName() + " was not a plant product!");
 					continue;
@@ -273,12 +353,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 				SgtLogger.l("Adding Anaerobic Digester recipe for " + foodAmount + "x " + global::STRINGS.UI.StripLinkFormatting(food.GetProperName()) + " with " + recipeCKals + "kcals, producing " + methaneAmount + "kg methane");
 
-				RecipeBuilder.Create(ID, 50)
+				RecipeBuilder.Create(ID, 100)
 					.Input(prefabID.PrefabTag, foodAmount)
-					.Input(SimHashes.Sand, 50)
+					.Input(SimHashes.Sand, 99)
 					.Input(SimHashes.Water, 1)
 					.Output(SimHashes.Methane, methaneAmount)
-					.Output(SimHashes.Dirt, 50)
+					.Output(SimHashes.Dirt, 100)
 					.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
 					.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.ANAEROBIC_DIGESTER_1_2, 1, 2)
 					.Build();
@@ -294,12 +374,25 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:      Methane -> 1 kg
 			//              Dirt -> 50kg
 			//-------------------------------------------------------------------------
-			RecipeBuilder.Create(ID, 50)
+			RecipeBuilder.Create(ID, 100)
 					.Input(ModElements.BioMass_Solid.Tag, 20)
-					.Input(SimHashes.Sand, 30)
+					.Input(SimHashes.Sand, 79)
 					.Input(SimHashes.Water, 1)
-					.Output(SimHashes.Methane, 1* Config.Instance.Biochem_AnaerobicDigesterBuff)
-					.Output(SimHashes.Dirt, 50)
+					.Output(SimHashes.Methane, 3 * Config.Instance.Biochem_AnaerobicDigesterBuff)
+					.Output(SimHashes.Dirt, 100)
+					.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
+					.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.ANAEROBIC_DIGESTER_1_2, 1, 2)
+					.Build();
+
+			///Husk Digesting
+			///54.45kg methane per 400husks, equivalent to previous gas grass power yield
+
+			RecipeBuilder.Create(ID, 100)
+					.Input(PlantFiberConfig.ID, 100)
+					.Input(SimHashes.Sand, 99)
+					.Input(SimHashes.Water, 1)
+					.Output(SimHashes.Methane, 5.445f * Config.Instance.Biochem_AnaerobicDigesterBuff / 4)
+					.Output(SimHashes.Dirt, 200)
 					.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
 					.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.ANAEROBIC_DIGESTER_1_2, 1, 2)
 					.Build();
@@ -314,12 +407,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:      Methane -> 1 kg
 			//              Dirt -> 50kg
 			//-------------------------------------------------------------------------
-			RecipeBuilder.Create(ID, 50)
-					.Input(SimHashes.Algae, 20)
-					.Input(SimHashes.Sand, 30)
+			RecipeBuilder.Create(ID, 100)
+					.Input(SimHashes.Algae, 70)
+					.Input(SimHashes.Sand, 29)
 					.Input(SimHashes.Water, 1)
-					.Output(SimHashes.Methane, 1* Config.Instance.Biochem_AnaerobicDigesterBuff)
-					.Output(SimHashes.Dirt, 50)
+					.Output(SimHashes.Methane, 1 * Config.Instance.Biochem_AnaerobicDigesterBuff)
+					.Output(SimHashes.Dirt, 100)
 					.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
 					.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.ANAEROBIC_DIGESTER_1_2, 1, 2)
 					.Build();
@@ -343,7 +436,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:     Vegetable Oil -> 1,5kg
 			//             Biomass -> 15kg
 			//------------------------------------------------------------------------
-			AddPrefefinedExpellerPressRecipe(BasicPlantFoodConfig.ID, 1.5f, 15f);
+			AddPrefefinedExpellerPressRecipe(BasicPlantFoodConfig.ID, 1.5f, 7.5f);
 			//----[ SLEET WHEAT GRAIN PRESSING ]---------------------------------------------
 			// Sleet Wheat requires 18 cycles to produce 18kg of Sleet Wheat Grain, using a total of 90kg of Dirt and 360kg of Water.
 			// 25% of the Dirt mass consumed will be turned to Biomass waste of 1,25kg (22,5 / 18). 
@@ -354,7 +447,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:     Vegetable Oil -> 23.6kg / 18 
 			//             Biomass -> 22,5kg / 18
 			//-------------------------------------------------------------------------------
-			AddPrefefinedExpellerPressRecipe(ColdWheatConfig.SEED_ID, 1.31f, 1.25f);
+			AddPrefefinedExpellerPressRecipe(ColdWheatConfig.SEED_ID, 2f, 1.25f);
 			//----[ NOSH BEAN PRESSING ]-----------------------------------------------------
 			// Nosh Sprout requires 21 cycles to produce 12kg of Nosh Beans, using a total of 105kg of Dirt and 420kg of Ethanol.
 			// 20% of the Dirt mass consumed will be turned to Biomass waste of 1,75kg (21 / 12).
@@ -365,7 +458,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:     Vegetable Oil -> 2,8kg
 			//             Biomass -> 1,75
 			//-------------------------------------------------------------------------------
-			AddPrefefinedExpellerPressRecipe(BeanPlantConfig.SEED_ID, 2.8f, 1.75f);
+			AddPrefefinedExpellerPressRecipe(BeanPlantConfig.SEED_ID, 4f, 1.75f);
 			// ---- [PINCHA PEPPERNUT PRESSING]---------------------------------------------------- -
 			// Pincha Pepper Plant requires 8 cycles to produce 4kg of Pincha Pepper Nuts, using a total of 8kg of Phosphorite and 280kg of Polluted Water.
 			// This recipe will consider the total mass of 288kg / 4 = 72kg.
@@ -387,7 +480,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:     Vegetable Oil -> 950g
 			//             Biomass -> 50g
 			//---------------------------------------------------------------------------------------
-			AddPrefefinedExpellerPressRecipe(SwampLilyFlowerConfig.ID, 0.35f, 0.65f);
+			AddPrefefinedExpellerPressRecipe(SwampLilyFlowerConfig.ID, 0.35f, 6.5f);
 
 			///those are the values for regular grubfruit; moving spindly over to a more oily recipy
 			//----[ ~~SPINDLY~~ GRUBFRUIT PRESSING ]-----------------------------------------------------  
@@ -420,7 +513,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			// Result:     Vegetable Oil -> 0.9kg
 			//             Biomass -> 650g
 			//--------------------------------------------------------------------------------------- 
-			AddPrefefinedExpellerPressRecipe(CarrotConfig.ID, 0.9f, 27f);
+			AddPrefefinedExpellerPressRecipe(CarrotConfig.ID, 0.9f, 38f);
 
 
 			//^^ those are from the original mod, now to my own additions:
@@ -432,7 +525,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			///GasGrassHarvested,Gas Grass, plant consumes 102kg of fertilizer(solid mass: 100, liquid mass: 2) over 4 cycles, making 1 items
 			///Percentages:  20% for biomass, 6% oil 
 			///Reason: looks rather seedy/like a nut, pincha has high percentage, very high dirt consumption
-			AddPrefefinedExpellerPressRecipe(GasGrassHarvestedConfig.ID, 6.12f, 20.4f);
+			AddPrefefinedExpellerPressRecipe(GasGrassHarvestedConfig.ID, 6.12f, 30.6f);
 
 			///PlantMeat,Plant Meat, plant consumes 300kg of fertilizer(solid mass: 0, liquid mass: 300) over 30 cycles, making 10 items
 			///Per Item thats 30kg fertilizer
@@ -448,22 +541,39 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			///GardenFoodPlantFood,Sweatcorn, plant consumes 30kg of fertilizer(solid mass: 30, liquid mass: 0) over 3 cycles, making 1 items
 			///Percentages: 25% for biomass, 35% oil 
 			///Reason: alternative to sleet wheat - similar properties
-			AddPrefefinedExpellerPressRecipe(GardenFoodPlantFoodConfig.ID, 10.5f, 7.5f);
+			AddPrefefinedExpellerPressRecipe(GardenFoodPlantFoodConfig.ID, 6.25f, 7.5f);
 
 			///Kelp,Seakomb Leaf, plant consumes 50kg of fertilizer(solid mass: 50, liquid mass: 0) over 5 cycles, making 50 items
 			///normal Seakomb has a 1-4 conversion with 3/4 of water; 25kg Seakomb + 75kg water become 100kg of phyto oil
-			///lets assume only 20% of the fertilizer is lost; that becomes 800g of biomass
 			///
-			AddPrefefinedExpellerPressRecipe(KelpConfig.ID, 10, 3.65f,10);
+			AddPrefefinedExpellerPressRecipe(KelpConfig.ID, 6 * 2.5f, 3.65f * 2.5f, 10 * 2.5f);
 
+			///Dupes Cuisine Integration
+			string sunnyGrainId = "SunnyWheatSeed";
+			string kakawaId = "KakawaTreeSeed";
+
+			///identical to sleet wheat
+			if (Assets.TryGetPrefab(sunnyGrainId))
+				AddPrefefinedExpellerPressRecipe(sunnyGrainId, 2f, 1.25f);
+
+			///made into butter, very high fat yield, total wattage ~33% higher than sweatcorn
+			if (Assets.TryGetPrefab(kakawaId))
+				AddPrefefinedExpellerPressRecipe(kakawaId, 4.9f, 1.4f);
+			else
+				SgtLogger.warning("Could not find Dupes Cuisine, not adding any of its plants to expeller press.");
+
+
+			int index = 0;
 
 			foreach (var recipe in PredefinedExpellerPressRecipes)
 			{
 				Tag ingredient = recipe.Key;
 				var data = recipe.Value;
-				float oil = data.first;
+				float oil = data.first * Config.Instance.Biochem_BioOilMultiplier;
 				float biomass = data.second;
 				float ingredientmass = data.third;
+
+				SgtLogger.l("Creating Expeller Press Recipe: " + ingredient + ": oil->" + oil + " biomass->" + biomass);
 
 				RecipeBuilder.Create(ID, 25)
 					.Input(ingredient, ingredientmass)
@@ -473,17 +583,57 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 					.NameDisplay(ComplexRecipe.RecipeNameDisplay.Custom)
 					.NameOverrideFormatIngredient(CHEMICAL_COMPLEXFABRICATOR_STRINGS.EXPELLER_PRESS_FOODTOOIL, 0)
 					.IconPrefabIngredient(0)
+					.SortOrder(index++)
 					.Build();
 			}
 			ExpellerPress_Seeds(ID);
+
+			HashSet<ComplexRecipe> toConvertRecipes = [];
+			foreach (var existingRecipe in ComplexRecipeManager.Get().preProcessRecipes)
+			{
+				if (!existingRecipe.fabricators.Any() || existingRecipe.fabricators[0] != MilkPressConfig.ID)
+				{
+					continue;
+				}
+				toConvertRecipes.Add(existingRecipe);
+			}
+
+			foreach (var existingRecipe in toConvertRecipes)
+			{
+				var pressRecipe = RecipeBuilder.Create(ID, existingRecipe.time);
+
+				foreach (var ingredient in existingRecipe.ingredients)
+				{
+					pressRecipe.Input(ingredient.material, ingredient.amount * 2f);
+				}
+				foreach (var product in existingRecipe.results)
+				{
+					pressRecipe.Output(product.material, product.amount * 2f);
+				}
+				pressRecipe.RequiresTech(existingRecipe.requiredTech);
+				pressRecipe.Description(existingRecipe.description);
+				pressRecipe.NameDisplay(existingRecipe.nameDisplay);
+				pressRecipe.NameOverride(existingRecipe.customName);
+				pressRecipe
+					.SortOrder(index++)
+					.Build();
+			}
 		}
 		public static void ExpellerPress_Seeds(string ID)
 		{
 			HashSet<Tag> seeds = new();
+			SgtLogger.l("Gathering Seeds for ExpellerPress recipe seeds->oil");
 			foreach (var seed in Assets.GetPrefabsWithTag(GameTags.CropSeed))
 			{
 				var prefabTag = seed.PrefabID();
-				SgtLogger.l("Seed Tag: " + prefabTag);
+				SgtLogger.l("Land Seed Tag: " + prefabTag);
+				if (!PredefinedExpellerPressRecipes.ContainsKey(prefabTag))
+					seeds.Add(prefabTag);
+			}
+			foreach (var seed in Assets.GetPrefabsWithTag(GameTags.WaterSeed))
+			{
+				var prefabTag = seed.PrefabID();
+				SgtLogger.l("Water Seed Tag: " + prefabTag);
 				if (!PredefinedExpellerPressRecipes.ContainsKey(prefabTag))
 					seeds.Add(prefabTag);
 			}
@@ -502,7 +652,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			RecipeBuilder.Create(ID, 10)
 				.Input(seeds.ToArray(), 10, GameTags.Seed)
-				.Output(ModElements.VegetableOil_Liquid, 9.5f)
+				.Output(ModElements.VegetableOil_Liquid, 9.5f * Config.Instance.Biochem_BioOilMultiplier, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
 				.Output(ModElements.BioMass_Solid, 0.5f)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Custom)
 				.NameOverrideFormatIngredient(CHEMICAL_COMPLEXFABRICATOR_STRINGS.EXPELLER_PRESS_SEEDTOOIL, 0)
@@ -510,135 +660,220 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.EXPELLER_PRESS_1_2, 1, 2)
 				.Build();
 		}
+		//public static void RegisterRecipes_ExpellerPress_Rebalanced()
+		//{
+
+		//	string ID = Biochemistry_ExpellerPressConfig.ID;
+		//	foreach (var cropVal in CROPS.CROP_TYPES)
+		//	{
+		//		Tag product = cropVal.cropId;
+
+		//		///elemental plant products are ignored
+		//		if (ElementLoader.GetElement(product) != null)
+		//			continue;
+
+		//		var item = Assets.GetPrefab(product);
+		//		if (item == null)
+		//			continue;
+
+		//		///ignore tree branches
+		//		if (item.HasTag(GameTags.PlantBranch))
+		//			continue;
+
+		//		///ignore plant grown critters, eg. butterfly from dlc4
+		//		if (item.GetComponent<Navigator>() != null)
+		//			continue;
+
+		//		if (!PlantProductsConsumption.TryGetValue(product, out var plantProductsConsumption))
+		//			continue;
+
+		//		float totalMassConsumedByPlant = plantProductsConsumption.TotalMassPerSecond() * cropVal.cropDuration;
+		//		float liquidMassConsumedByPlant = plantProductsConsumption.LiquidMassPerSecond() * cropVal.cropDuration;
+		//		float solidMassConsumedByPlant = plantProductsConsumption.SolidMassPerSecond() * cropVal.cropDuration;
+
+		//		//SgtLogger.l(product+","+global::STRINGS.UI.StripLinkFormatting(Assets.GetPrefab(product).GetProperName()) + ", plant consumes " + totalMassConsumedByPlant + "kg of fertilizer (solid mass: " + solidMassConsumedByPlant + ", liquid mass: " + liquidMassConsumedByPlant + ") over " + cropVal.cropDuration / 600f + " cycles, making " + cropVal.numProduced + " items");
+		//		Console.WriteLine(cropVal.numProduced + "x items, consumes " + plantProductsConsumption.TotalMassPerSecond() * 600 + "per cycle over cycles: "+cropVal.cropDuration/600f+", makes: " + product + "," + global::STRINGS.UI.StripLinkFormatting(Assets.GetPrefab(product).GetProperName()) + ";");				
+		//	}
+
+		//	float oilMultiplier = 0.5f; //filler
+		//	float maxAmountBiomass = 1f; //filler
+
+		//	Dictionary<Tag, Tuple<float, float, float>> RecipeAmounts = [];
+		//	void AddPercentagedRecipe(Tag PlantProduct, float OilAmountPercentage, float BioMassPercentage, float InputAmount = 1) => RecipeAmounts[PlantProduct] = new(OilAmountPercentage, BioMassPercentage, InputAmount);
+
+
+		//	///Kelp; Seakomb
+		//	AddPercentagedRecipe(KelpConfig.ID, 1f, 0.4f, 10);
+
+		//	///GasGrassHarvested; Gas Grass
+		//	AddPrefefinedExpellerPressRecipe(GasGrassHarvestedConfig.ID, 0.4f, 1.8f);
+
+		//	//add a dummy value for balm lily consumption to multiply with
+		//	PlantProductsConsumption.Add(SwampLilyFlowerConfig.ID, new() { MassPerSecondPerItem = new() { { GameTags.Void, 0.1f } } });
+
+		//	foreach (var recipe in RecipeAmounts)
+		//	{
+		//		Tag ingredient = recipe.Key;
+
+
+		//		if(!PlantProductsConsumption.TryGetValue(ingredient, out PlantConsumptionInfo plantProductsConsumption))
+		//		{
+		//			SgtLogger.warning("no consumption found for " + ingredient);
+		//			continue;
+		//		}
+
+		//		var cropVal = CROPS.CROP_TYPES.Find(crop => crop.cropId == ingredient);
+		//		float totalMassConsumedByPlant = plantProductsConsumption.TotalMassPerSecond() * cropVal.cropDuration;
+		//		float fertilizerConsumedByPlantPerProduct = totalMassConsumedByPlant / ((float)cropVal.numProduced);
+
+		//		var data = recipe.Value;
+		//		float oil = data.first * oilMultiplier * fertilizerConsumedByPlantPerProduct;
+		//		float biomass = data.second * maxAmountBiomass * fertilizerConsumedByPlantPerProduct;
+		//		float ingredientmass = data.third;
+
+		//		RecipeBuilder.Create(ID, 25)
+		//			.Input(ingredient, ingredientmass)
+		//			.Output(ModElements.VegetableOil_Liquid, oil, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
+		//			.Output(ModElements.BioMass_Solid, biomass)
+		//			.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.EXPELLER_PRESS_1_2, 1, 2)
+		//			.NameDisplay(ComplexRecipe.RecipeNameDisplay.Custom)
+		//			.NameOverrideFormatIngredient(CHEMICAL_COMPLEXFABRICATOR_STRINGS.EXPELLER_PRESS_FOODTOOIL, 0)
+		//			.IconPrefabIngredient(0)
+		//			.Build();
+		//	}
+		//	ExpellerPress_Seeds(ID);
+		//}
 
 		/// <summary>
 		/// unused
 		/// </summary>
-		public static void RegisterRecipes_ExpellerPress_GENERIC_ATTEMPT()
-		{
-			string ID = Biochemistry_ExpellerPressConfig.ID;
-			SgtLogger.l("Listing generic crops:");
+		//public static void RegisterRecipes_ExpellerPress_GenericTest()
+		//{
+		//	RegisterRecipes_ExpellerPress();
+		//	return;
+		//	string ID = Biochemistry_ExpellerPressConfig.ID;
+		//	SgtLogger.l("Listing generic crops:");
 
-			foreach (var cropVal in CROPS.CROP_TYPES)
-			{
-				Tag product = cropVal.cropId;
+		//	foreach (var cropVal in CROPS.CROP_TYPES)
+		//	{
+		//		Tag product = cropVal.cropId;
 
-				///elemental plant products are ignored
-				if (ElementLoader.GetElement(product) != null)
-					continue;
+		//		///elemental plant products are ignored
+		//		if (ElementLoader.GetElement(product) != null)
+		//			continue;
 
-				var item = Assets.GetPrefab(product);
-				if (item == null)
-					continue;
+		//		var item = Assets.GetPrefab(product);
+		//		if (item == null)
+		//			continue;
 
-				///ignore tree branches
-				if (item.HasTag(GameTags.PlantBranch))
-					continue;
+		//		///ignore tree branches
+		//		if (item.HasTag(GameTags.PlantBranch))
+		//			continue;
 
-				///ignore plant grown critters, eg. butterfly from dlc4
-				if (item.GetComponent<Navigator>() != null)
-					continue;
+		//		///ignore plant grown critters, eg. butterfly from dlc4
+		//		if (item.GetComponent<Navigator>() != null)
+		//			continue;
 
-				if (!PlantProductsConsumption.TryGetValue(product, out var plantProductsConsumption))
-					continue;
+		//		if (!PlantProductsConsumption.TryGetValue(product, out var plantProductsConsumption))
+		//			continue;
 
-				float totalMassConsumedByPlant = plantProductsConsumption.TotalMassPerSecond() * cropVal.cropDuration;
-				float liquidMassConsumedByPlant = plantProductsConsumption.LiquidMassPerSecond() * cropVal.cropDuration;
-				float solidMassConsumedByPlant = plantProductsConsumption.SolidMassPerSecond() * cropVal.cropDuration;
+		//		float totalMassConsumedByPlant = plantProductsConsumption.TotalMassPerSecond() * cropVal.cropDuration;
+		//		float liquidMassConsumedByPlant = plantProductsConsumption.LiquidMassPerSecond() * cropVal.cropDuration;
+		//		float solidMassConsumedByPlant = plantProductsConsumption.SolidMassPerSecond() * cropVal.cropDuration;
 
-				//SgtLogger.l(product+","+global::STRINGS.UI.StripLinkFormatting(Assets.GetPrefab(product).GetProperName()) + ", plant consumes " + totalMassConsumedByPlant + "kg of fertilizer (solid mass: " + solidMassConsumedByPlant + ", liquid mass: " + liquidMassConsumedByPlant + ") over " + cropVal.cropDuration / 600f + " cycles, making " + cropVal.numProduced + " items");
-				Console.WriteLine(cropVal.numProduced + "," + plantProductsConsumption.TotalMassPerSecond() * 600 + "," + product + "," + global::STRINGS.UI.StripLinkFormatting(Assets.GetPrefab(product).GetProperName()) + ";");
-				float massConsumedByPlantPerProduct = totalMassConsumedByPlant / ((float)cropVal.numProduced);
-
-
-
-
-				//generic fallbacK: 6% to oil, 9% to biomass
-				RecipeBuilder.Create(ID, 25)
-					.Input(product, 1)
-					.Output(ModElements.VegetableOil_Liquid, massConsumedByPlantPerProduct * 0.06f)
-					.Output(ModElements.BioMass_Solid, massConsumedByPlantPerProduct * 0.09f)
-					.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
-					.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.EXPELLER_PRESS_1_2, 1, 2)
-					.Build();
-			}
-			ExpellerPress_Seeds(ID);
-		}
-		public class PlantConsumptionInfo
-		{
-			public float TotalMassPerSecond()
-			{
-				float val = 0;
-				foreach (var item in MassPerSecondPerItem)
-				{
-					val += item.Value;
-				}
-				return val;
-			}
-			public float SolidMassPerSecond()
-			{
-				float val = 0;
-				foreach (var item in MassPerSecondPerItemSolid)
-				{
-					val += item.Value;
-				}
-				return val;
-			}
-			public float LiquidMassPerSecond()
-			{
-				float val = 0;
-				foreach (var item in MassPerSecondPerItemLiquid)
-				{
-					val += item.Value;
-				}
-				return val;
-			}
+		//		//SgtLogger.l(product+","+global::STRINGS.UI.StripLinkFormatting(Assets.GetPrefab(product).GetProperName()) + ", plant consumes " + totalMassConsumedByPlant + "kg of fertilizer (solid mass: " + solidMassConsumedByPlant + ", liquid mass: " + liquidMassConsumedByPlant + ") over " + cropVal.cropDuration / 600f + " cycles, making " + cropVal.numProduced + " items");
+		//		Console.WriteLine(cropVal.numProduced + "," + plantProductsConsumption.TotalMassPerSecond() * 600 + "," + product + "," + global::STRINGS.UI.StripLinkFormatting(Assets.GetPrefab(product).GetProperName()) + ";");
+		//		float massConsumedByPlantPerProduct = totalMassConsumedByPlant / ((float)cropVal.numProduced);
 
 
-			public Dictionary<Tag, float> MassPerSecondPerItem = new();
-			public Dictionary<Tag, float> MassPerSecondPerItemLiquid = new();
-			public Dictionary<Tag, float> MassPerSecondPerItemSolid = new();
-			public void AddOrIncreasConsumption(Tag tag, float val)
-			{
-				if (MassPerSecondPerItem.ContainsKey(tag))
-					MassPerSecondPerItem[tag] += val;
-				else MassPerSecondPerItem[tag] = val;
 
 
-				if (ElementLoader.GetElement(tag) != null && ElementLoader.GetElement(tag).IsLiquid)
-				{
-					if (MassPerSecondPerItemLiquid.ContainsKey(tag))
-						MassPerSecondPerItemLiquid[tag] += val;
-					else MassPerSecondPerItemLiquid[tag] = val;
-				}
-				else
-				{
+		//		//generic fallbacK: 6% to oil, 9% to biomass
+		//		RecipeBuilder.Create(ID, 25)
+		//			.Input(product, 1)
+		//			.Output(ModElements.VegetableOil_Liquid, massConsumedByPlantPerProduct * 0.06f)
+		//			.Output(ModElements.BioMass_Solid, massConsumedByPlantPerProduct * 0.09f)
+		//			.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
+		//			.Description(CHEMICAL_COMPLEXFABRICATOR_STRINGS.EXPELLER_PRESS_1_2, 1, 2)
+		//			.Build();
+		//	}
+		//	ExpellerPress_Seeds(ID);
+		//}
+		//public class PlantConsumptionInfo
+		//{
+		//	public float TotalMassPerSecond()
+		//	{
+		//		float val = 0;
+		//		foreach (var item in MassPerSecondPerItem)
+		//		{
+		//			val += item.Value;
+		//		}
+		//		return val;
+		//	}
+		//	public float SolidMassPerSecond()
+		//	{
+		//		float val = 0;
+		//		foreach (var item in MassPerSecondPerItemSolid)
+		//		{
+		//			val += item.Value;
+		//		}
+		//		return val;
+		//	}
+		//	public float LiquidMassPerSecond()
+		//	{
+		//		float val = 0;
+		//		foreach (var item in MassPerSecondPerItemLiquid)
+		//		{
+		//			val += item.Value;
+		//		}
+		//		return val;
+		//	}
 
-					if (MassPerSecondPerItemSolid.ContainsKey(tag))
-						MassPerSecondPerItemSolid[tag] += val;
-					else MassPerSecondPerItemSolid[tag] = val;
-				}
-			}
-		}
-		public static PlantConsumptionInfo AddOrGetPlantConsumptionInfo(Tag crop, Tag consumes, float amount)
-		{
-			if (!PlantProductsConsumption.TryGetValue(crop, out var consumptionInfo))
-			{
-				consumptionInfo = new();
-				PlantProductsConsumption[crop] = consumptionInfo;
-			}
-			//SgtLogger.l("registering Consumption rate for "+crop+"; "+consumes+" x "+amount+" per second");
-			consumptionInfo.AddOrIncreasConsumption(consumes, amount);
-			return consumptionInfo;
-		}
 
-		public static Dictionary<Tag, PlantConsumptionInfo> PlantProductsConsumption = new();
+		//	public Dictionary<Tag, float> MassPerSecondPerItem = new();
+		//	public Dictionary<Tag, float> MassPerSecondPerItemLiquid = new();
+		//	public Dictionary<Tag, float> MassPerSecondPerItemSolid = new();
+		//	public void AddOrIncreasConsumption(Tag tag, float val)
+		//	{
+		//		if (MassPerSecondPerItem.ContainsKey(tag))
+		//			MassPerSecondPerItem[tag] += val;
+		//		else MassPerSecondPerItem[tag] = val;
+
+
+		//		if (ElementLoader.GetElement(tag) != null && ElementLoader.GetElement(tag).IsLiquid)
+		//		{
+		//			if (MassPerSecondPerItemLiquid.ContainsKey(tag))
+		//				MassPerSecondPerItemLiquid[tag] += val;
+		//			else MassPerSecondPerItemLiquid[tag] = val;
+		//		}
+		//		else
+		//		{
+
+		//			if (MassPerSecondPerItemSolid.ContainsKey(tag))
+		//				MassPerSecondPerItemSolid[tag] += val;
+		//			else MassPerSecondPerItemSolid[tag] = val;
+		//		}
+		//	}
+		//}
+		//public static PlantConsumptionInfo AddOrGetPlantConsumptionInfo(Tag crop, Tag consumes, float amount)
+		//{
+		//	if (!PlantProductsConsumption.TryGetValue(crop, out var consumptionInfo))
+		//	{
+		//		consumptionInfo = new();
+		//		PlantProductsConsumption[crop] = consumptionInfo;
+		//	}
+		//	//SgtLogger.l("registering Consumption rate for "+crop+"; "+consumes+" x "+amount+" per second");
+		//	consumptionInfo.AddOrIncreasConsumption(consumes, amount);
+		//	return consumptionInfo;
+		//}
+
+		//public static Dictionary<Tag, PlantConsumptionInfo> PlantProductsConsumption = new();
 
 
 		internal static void RegisterTags()
 		{
-			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
-				GameTags.Fabrics = GameTags.Fabrics.Append(RayonFabricConfig.ID);
+			//if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			GameTags.Fabrics = GameTags.Fabrics.Append(RayonFabricConfig.ID);
 		}
 	}
 }

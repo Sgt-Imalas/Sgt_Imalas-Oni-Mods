@@ -1,16 +1,10 @@
-﻿using ClipperLib;
-using FMOD;
-using PeterHan.PLib.UI;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using static GameUtil;
-using static STRINGS.CREATURES.STATUSITEMS;
 using static UtilLibs.MarkdownExport.MD_Localization;
 
 namespace UtilLibs.MarkdownExport
@@ -20,6 +14,8 @@ namespace UtilLibs.MarkdownExport
 		public const string EmptyTableCell = "&#8288 {: style=\"padding:0\"}";
 		static void CleanTag(ref string tagKey)
 		{
+			if (tagKey.Contains("PLANTFIBER"))
+				tagKey = tagKey.Replace("PLANTFIBER", "PLANT_FIBER");
 			if (tagKey.Contains("SPICEVINE"))
 				tagKey = tagKey.Replace("SPICEVINE", "SPICE_VINE");
 
@@ -267,6 +263,7 @@ namespace UtilLibs.MarkdownExport
 		#endregion
 		internal static string GetElementTransitionProperties(Element element)
 		{
+
 			string property = "<br/>";
 			string transitionsInto_low = "";
 			if (element.lowTempTransition != null)
@@ -275,7 +272,15 @@ namespace UtilLibs.MarkdownExport
 				string transitionPercentage = element.lowTempTransitionOreMassConversion > 0 ? (1 - element.lowTempTransitionOreMassConversion).ToString("P0") + " " : "->";
 				transitionsInto_low += "<br/>" + transitionPercentage + GetTagStringWithIcon(element.lowTempTransition.tag);
 				if (element.lowTempTransitionOreID != SimHashes.Vacuum && element.lowTempTransitionOreMassConversion > 0)
-					transitionsInto_low += ",<br/>" + element.lowTempTransitionOreMassConversion.ToString("P0") + GetTagStringWithIcon(element.lowTempTransitionOreID.CreateTag());
+				{
+					var transitionTag = element.lowTempTransitionOreID.CreateTag();
+					var transitionElement = ElementLoader.GetElement(transitionTag);
+					if (element.lowTemp < transitionElement.lowTemp && transitionElement.lowTempTransition != null)
+						transitionTag = transitionElement.lowTempTransition.tag;
+					else if(element.lowTemp > transitionElement.highTemp && transitionElement.highTempTransition != null)
+						transitionTag = transitionElement.highTempTransition.tag;
+					transitionsInto_low += ",<br/>" + element.lowTempTransitionOreMassConversion.ToString("P0") + GetTagStringWithIcon(transitionTag);
+				}
 				transitionsInto_low += "<br/>";
 			}
 
@@ -285,9 +290,18 @@ namespace UtilLibs.MarkdownExport
 				transitionsInto_high = Math.Round(GameUtil.GetTemperatureConvertedFromKelvin(element.highTemp, TemperatureUnit.Celsius), 2).ToString() + "°C";
 				string transitionPercentage = element.highTempTransitionOreMassConversion > 0 ? (1 - element.highTempTransitionOreMassConversion).ToString("P0") + " " : "->";
 
-				transitionsInto_high += "<br/>" + transitionPercentage +  GetTagStringWithIcon(element.highTempTransition.tag);
+				transitionsInto_high += "<br/>" + transitionPercentage + GetTagStringWithIcon(element.highTempTransition.tag);
 				if (element.highTempTransitionOreID != SimHashes.Vacuum && element.highTempTransitionOreMassConversion > 0)
-					transitionsInto_high += ",<br/>"+ element.highTempTransitionOreMassConversion.ToString("P0") + GetTagStringWithIcon(element.highTempTransitionOreID.CreateTag());
+				{
+
+					var transitionTag = element.highTempTransitionOreID.CreateTag();
+					var transitionElement = ElementLoader.GetElement(transitionTag);
+					if (element.highTemp > transitionElement.highTemp && transitionElement.highTempTransition != null)
+						transitionTag = transitionElement.highTempTransition.tag;
+					else if (element.highTemp < transitionElement.lowTemp && transitionElement.lowTempTransition != null)
+						transitionTag = transitionElement.lowTempTransition.tag;
+					transitionsInto_high += ",<br/>" + element.highTempTransitionOreMassConversion.ToString("P0") + GetTagStringWithIcon(transitionTag);
+				}
 				transitionsInto_high += "<br/>";
 			}
 			var categoryTag = GetTagString(element.materialCategory) + "<br/>";
@@ -340,6 +354,18 @@ namespace UtilLibs.MarkdownExport
 				"<br/>" + GetFormattedRads((element.radiationPer1000Mass * 1.10000002384186f / 600.0f), GameUtil.TimeSlice.PerCycle)));
 
 			return property;
+		}
+		public static void AddTimeSliceText(StringBuilder builder, GameUtil.TimeSlice timeSlice)
+		{
+			switch (timeSlice)
+			{
+				case GameUtil.TimeSlice.PerSecond:
+					builder.Append(STRINGS.UI.UNITSUFFIXES.PERSECOND);
+					break;
+				case GameUtil.TimeSlice.PerCycle:
+					builder.Append(STRINGS.UI.UNITSUFFIXES.PERCYCLE);
+					break;
+			}
 		}
 
 		public static string FormatRadbolts(int amount)
@@ -449,14 +475,18 @@ namespace UtilLibs.MarkdownExport
 			if (includeSuffix)
 			{
 				builder.Append(value);
+
 				AddTimeSliceText(builder, timeSlice);
 			}
 		}
+		static readonly StringBuilder _massFormatter = new();
 		public static string GetFormattedMass(float mass, TimeSlice timeSlice = TimeSlice.None, MetricMassFormat massFormat = MetricMassFormat.UseThreshold, bool includeSuffix = true, string floatFormat = "{0:0.#}")
 		{
-			StringBuilder stringBuilder = GlobalStringBuilderPool.Alloc();
-			AppendFormattedMass(stringBuilder, mass, timeSlice, massFormat, includeSuffix, floatFormat);
-			return GlobalStringBuilderPool.ReturnAndFree(stringBuilder);
+			_massFormatter.Clear();
+			AppendFormattedMass(_massFormatter, mass, timeSlice, massFormat, includeSuffix, floatFormat);
+			string result = _massFormatter.ToString();
+			_massFormatter.Clear();
+			return result;
 		}
 		internal static string GetFormattedMass(Tag material, float amount, GameUtil.TimeSlice slice = GameUtil.TimeSlice.None, string extraSuffix = "")
 		{
@@ -524,7 +554,7 @@ namespace UtilLibs.MarkdownExport
 					break;
 			}
 
-			AppendFloatToString(builder, watts, "###0.##");
+			builder.Append(GetFormattedSimple(watts, TimeSlice.None, "###0.##"));
 			if (displayUnits && text != null)
 			{
 				builder.Append(text);

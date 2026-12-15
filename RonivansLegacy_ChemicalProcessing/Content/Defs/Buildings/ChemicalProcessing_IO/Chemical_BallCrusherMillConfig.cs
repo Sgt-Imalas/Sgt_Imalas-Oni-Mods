@@ -1,13 +1,7 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts.ComplexFabricatorsRandom;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -21,8 +15,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 	{
 		//--[ Base Information ]-----------------------------------------------
 		public static string ID = "Chemical_BallCrusherMill";
-		
-		public static readonly List<Storage.StoredItemModifier> BallmillStoredItemModifiers;
+
 
 		//--[ Special Settings ]-----------------------------------------------
 		private static readonly PortDisplayInput sulfuricAcidInputPort = new PortDisplayInput(ConduitType.Liquid, new CellOffset(-2, 1));
@@ -35,18 +28,13 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			Color? nitricPortColor = new Color32(255, 68, 0, 255);
 			nitricAcidInputPort = new PortDisplayInput(ConduitType.Liquid, new CellOffset(-2, 0), null, nitricPortColor);
 
-			List<Storage.StoredItemModifier> list1 = new List<Storage.StoredItemModifier>();
-			list1.Add(Storage.StoredItemModifier.Hide);
-			list1.Add(Storage.StoredItemModifier.Seal);
-			list1.Add(Storage.StoredItemModifier.Insulate);
-			BallmillStoredItemModifiers = list1;
 		}
 
 		//--[ Building Definitions ]-------------------------------------------
 		public override BuildingDef CreateBuildingDef()
 		{
-			float[] ingredient_mass = [300f, 100f];
-			string[] ingredient_types = ["RefinedMetal", SimHashes.Steel.ToString()];
+			float[] ingredient_mass = [600, 400];
+			string[] ingredient_types = [GameTags.Steel.ToString(), SimHashes.Ceramic.ToString()];
 
 			EffectorValues tier = NOISE_POLLUTION.NOISY.TIER6;
 			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 7, 3, "ball_mill_kanim", 100, 30f, ingredient_mass, ingredient_types, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, tier);
@@ -61,8 +49,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			buildingDef.UtilityInputOffset = new CellOffset(-2, 2);
 			buildingDef.OutputConduitType = ConduitType.Liquid;
 			buildingDef.UtilityOutputOffset = new CellOffset(3, 2);
+			buildingDef.ViewMode = OverlayModes.LiquidConduits.ID;
 			SoundUtils.CopySoundsToAnim("ball_mill_kanim", "orescrubber_kanim");
-
 			buildingDef.GenerateOffsets(6, 3);
 			return buildingDef;
 		}
@@ -72,7 +60,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		{
 
 			Storage liquidStorage = go.AddOrGet<Storage>();
-			liquidStorage.SetDefaultStoredItemModifiers(BallmillStoredItemModifiers);
+			liquidStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			//liquidStorage.showCapacityStatusItem = true;
 			//liquidStorage.showCapacityAsMainStatus = true;
 			//liquidStorage.showDescriptor = true;
@@ -107,7 +95,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			nitricInput.AssignPort(nitricAcidInputPort);
 
 			Storage toxicStorage = go.AddOrGet<Storage>();
-			toxicStorage.SetDefaultStoredItemModifiers(BallmillStoredItemModifiers);
+			toxicStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			//toxicStorage.showCapacityStatusItem = true;
 			//toxicStorage.showCapacityAsMainStatus = true;
 			//toxicStorage.showDescriptor = true;
@@ -124,13 +112,10 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			ballMill.heatedTemperature = 298.15f;
 			BuildingTemplates.CreateComplexFabricatorStorage(go, ballMill);
 			ballMill.keepExcessLiquids = true;
-			ballMill.inStorage.capacityKg = 1000f;
-			ballMill.buildStorage.capacityKg = 1000f;
-			ballMill.outStorage.capacityKg = 1000f;
 			ballMill.storeProduced = true;
-			ballMill.inStorage.SetDefaultStoredItemModifiers(BallmillStoredItemModifiers);
-			ballMill.buildStorage.SetDefaultStoredItemModifiers(BallmillStoredItemModifiers);
-			ballMill.outStorage.SetDefaultStoredItemModifiers(BallmillStoredItemModifiers);
+			ballMill.inStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
+			ballMill.buildStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
+			ballMill.outStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			ballMill.inStorage = liquidStorage;
 			ballMill.outStorage = toxicStorage;
 			ballMill.outputOffset = new Vector3(1f, 0.5f);
@@ -214,6 +199,15 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				.DescriptionFunc(RandomRecipeProducts.GetChemicalBallCrusherRandomResultsString)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
 				.Build();
+			///siltstone is similar to sandstone
+			RecipeBuilder.Create(ID, 50)
+				.Input(SimHashes.SiltStone, 300f)
+				.Input(SimHashes.Water, 100f)
+				.Input(ModElements.SulphuricAcid_Liquid, 50f)
+				.Output(ModElements.ToxicMix_Liquid, 10f, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
+				.DescriptionFunc(RandomRecipeProducts.GetChemicalBallCrusherRandomResultsString)
+				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
+				.Build();
 
 			//---- [ Sedimentary Rock Milling ] -----------------------------------------------------------------------------
 			// Ingredient: Sedimentary Rock - 300kg
@@ -264,9 +258,18 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			// Random Results: Toxic Slurry, Sulfur, Base-Grade Metallic Sand
 			// Assured Result: Toxic Slurry - 10kg
 			//----------------------------------------------------------------------------------------------------------------------
-			
+
 			RecipeBuilder.Create(ID, 50)
 				.Input(SimHashes.IgneousRock, 300f)
+				.Input(SimHashes.Water, 100f)
+				.Input(ModElements.NitricAcid_Liquid, 50f)
+				.Output(ModElements.ToxicMix_Liquid, 10f, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
+				.DescriptionFunc(RandomRecipeProducts.GetChemicalBallCrusherRandomResultsString)
+				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
+				.Build();
+			///basalt is a type of igneous rock
+			RecipeBuilder.Create(ID, 50)
+				.Input(SimHashes.Basalt, 300f)
 				.Input(SimHashes.Water, 100f)
 				.Input(ModElements.NitricAcid_Liquid, 50f)
 				.Output(ModElements.ToxicMix_Liquid, 10f, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
@@ -337,7 +340,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			// Random Results: Toxic Slurry, Base-Grade Metallic Sand, High-Grade Metallic Sand
 			// Assured Result: Toxic Slurry - 10kg
 			//-----------------------------------------------------------------------------------------------------------------------------------
-			
+
 			RecipeBuilder.Create(ID, 50)
 				.Input(ModElements.MeteorOre_Solid, 300f)
 				.Input(SimHashes.Water, 100f)

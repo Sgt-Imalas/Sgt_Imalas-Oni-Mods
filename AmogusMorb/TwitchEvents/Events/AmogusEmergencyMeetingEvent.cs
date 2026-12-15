@@ -32,7 +32,7 @@ namespace AmogusMorb.TwitchEvents.Events
 				if (Components.Telepads.GetWorldItems(worldID).Count > 0)
 					Printer = Components.Telepads.GetWorldItems(worldID).First();
 				else
-					Printer = Components.Telepads.items.data.GetRandom();
+					Printer = Components.Telepads.GetRandom();
 
 				int dupecount = Components.MinionIdentities.Items.Count();
 				var printerCoords = Printer.transform.position;
@@ -48,11 +48,11 @@ namespace AmogusMorb.TwitchEvents.Events
 					go.SetActive(true);
 
 					//Vector2 initial_velocity = new Vector2(UnityEngine.Random.Range(-3f, 3f) * 1f, (float)((double)UnityEngine.Random.value * 3.0 + 4.0));
-					//if (GameComps.Fallers.Has((object)go))
+					//if (GameComps.Fallers.Has(go))
 					//    GameComps.Fallers.Remove(go);
 					//GameComps.Fallers.Add(go, initial_velocity);
 				}
-				ToastManager.InstantiateToastWithPosTarget(EventName, EventDescription, printerCoords);
+				ToastHelper.InstantiateToastWithPosTarget(EventName, EventDescription, printerCoords);
 			};
 
 		public string EventGroupID => null;

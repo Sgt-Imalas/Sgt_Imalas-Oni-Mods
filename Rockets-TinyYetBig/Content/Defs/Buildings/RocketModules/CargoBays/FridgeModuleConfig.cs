@@ -1,4 +1,5 @@
-﻿using Rockets_TinyYetBig.Behaviours;
+﻿using Rockets_TinyYetBig.Content.ModDb;
+using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations.BuildingConfigInterfaces;
 using System.Collections.Generic;
 using TUNING;
 using UnityEngine;
@@ -6,19 +7,26 @@ using static Storage;
 
 namespace Rockets_TinyYetBig.Buildings.CargoBays
 {
-	class FridgeModuleConfig : IBuildingConfig
+	class FridgeModuleConfig : IBuildingConfig, IHasConfigurableStorageCapacity
 	{
 		public const string ID = "RTB_FridgeCargoBay";
-		public float CAPACITY = 550f;
 
+		static int _storageCapacity = 550;
+		public static int StorageCapacity => _storageCapacity;
+		public float GetStorageCapacity() => _storageCapacity;
+		public string GetStorageLabel() => null;
+		public void SetStorageCapacity(float mass) => _storageCapacity = Mathf.RoundToInt(mass);
+		public Tuple<int, int> GetLimitsStorage() => new(100, 4_000);
+		public string StorageUnitLabel() => global::STRINGS.UI.UNITSUFFIXES.MASS.KILOGRAM;
+		public string GetStorageTooltip() => null;
 		public override string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
 
 		public override BuildingDef CreateBuildingDef()
 		{
-			float[] hollowTieR1 = new[] { 400f, 200f };
+			float[] hollowTieR1 = new[] { 400f, 4 };
 			string[] refinedMetals = {
 				MATERIALS.REFINED_METAL,
-				MATERIALS.PLASTIC
+				MATERIALS.GASKET
 			};
 			EffectorValues tieR2 = NOISE_POLLUTION.NOISY.TIER2;
 			EffectorValues none = BUILDINGS.DECOR.NONE;
@@ -35,7 +43,7 @@ namespace Rockets_TinyYetBig.Buildings.CargoBays
 			buildingDef.CanMove = true;
 			buildingDef.Cancellable = false;
 			buildingDef.EnergyConsumptionWhenActive = 120f;
-			ModAssets.AddCargoBayLogicPorts(buildingDef);
+			CustomCargoBayDB.AddCargoBayLogicPorts(buildingDef);
 			return buildingDef;
 		}
 
@@ -54,8 +62,23 @@ namespace Rockets_TinyYetBig.Buildings.CargoBays
 		{
 			go.AddOrGet<BuildingCellVisualizer>();
 			go.AddOrGet<Operational>();
-			go.AddOrGet<RTB_PowerConsumerModule>();
-			go = BuildingTemplates.ExtendBuildingToClusterCargoBay(go, this.CAPACITY, STORAGEFILTERS.FOOD, CargoBay.CargoType.Solids);
+			//go.AddOrGet<ModuleEnergyConsumer>();
+
+			Storage storage = go.AddOrGet<Storage>();
+			storage.capacityKg = StorageCapacity;
+			storage.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
+			storage.showCapacityStatusItem = true;
+			storage.storageFilters = STORAGEFILTERS.FOOD;
+			storage.allowSettingOnlyFetchMarkedItems = false;
+			CargoBayCluster cargoBayCluster = go.AddOrGet<CargoBayCluster>();
+			cargoBayCluster.storage = storage;
+			cargoBayCluster.storageType = CargoBay.CargoType.Solids;
+
+			TreeFilterable treeFilterable = go.AddOrGet<TreeFilterable>();
+			treeFilterable.dropIncorrectOnFilterChange = false;
+			treeFilterable.autoSelectStoredOnLoad = false;
+			treeFilterable.uiHeight = TreeFilterable.UISideScreenHeight.Short;
+
 			go.TryGetComponent<Storage>(out var freezerStorage);
 			freezerStorage.SetDefaultStoredItemModifiers(new List<StoredItemModifier>
 			{

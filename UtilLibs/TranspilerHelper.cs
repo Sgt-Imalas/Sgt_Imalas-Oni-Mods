@@ -1,45 +1,78 @@
 ﻿using HarmonyLib;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Runtime.CompilerServices;
 
 namespace UtilLibs
 {
 	public static class TranspilerHelper
 	{
+		#region LocalBuilderBypass for CodeInstructionExtensions
+
+		private static readonly HashSet<OpCode> loadVarCodes = new HashSet<OpCode>
+	{
+		OpCodes.Ldloc_0,
+		OpCodes.Ldloc_1,
+		OpCodes.Ldloc_2,
+		OpCodes.Ldloc_3,
+		OpCodes.Ldloc,
+		OpCodes.Ldloca,
+		OpCodes.Ldloc_S,
+		OpCodes.Ldloca_S
+	};
+		public static bool IsLdloc(this CodeInstruction code, LocalBuilder variable = null)
+		{
+			if (!loadVarCodes.Contains(code.opcode))
+			{
+				return false;
+			}
+
+			if (variable != null)
+			{
+				return object.Equals(variable, code.operand);
+			}
+
+			return true;
+		}
+
+		#endregion
+
+
+
 		public static bool CallsConstructor(this CodeInstruction code, ConstructorInfo constructor)
 		{
-			if((object)constructor == null)
+			if (constructor == null)
 			{
 				throw new ArgumentNullException("constructor");
 			}
-			if(code.opcode != OpCodes.Newobj)
+			if (code.opcode != OpCodes.Newobj)
 			{
-				return false;	
+				return false;
 			}
 			return object.Equals(code.operand, constructor);
 		}
+		public static int FindIndexOfNextLocalIndex(List<CodeInstruction> codeInstructions, CodeInstruction start, bool goingDescending = true) => FindIndexOfNextLocalIndex(codeInstructions, codeInstructions.IndexOf(start), goingDescending);
+		public static int FindIndexOfNextLocalIndex(List<CodeInstruction> codeInstructions, int insertionIndex, bool goingDescending = true) => FindIndicesOfLocalsByIndex(codeInstructions, insertionIndex, 1, goingDescending)[0];
 
-		public static int FindIndexOfNextLocalIndex(List<CodeInstruction> codeInstructions, int insertionIndex, bool goingBackwards = true) => FindIndicesOfLocalsByIndex(codeInstructions, insertionIndex, 1, goingBackwards)[0];
-
-		public static int[] FindIndicesOfLocalsByIndex(List<CodeInstruction> codeInstructions, int insertionIndex, int numberOfVarsToFind = 1, bool goingBackwards = true)
+		public static int[] FindIndicesOfLocalsByIndex(List<CodeInstruction> codeInstructions, int insertionIndex, int numberOfVarsToFind = 1, bool goingDescending = true)
 		{
 			var indices = new List<int>();
 
 			if (insertionIndex != -1)
 			{
-				int direction = goingBackwards ? -1 : 1;
-				for (int i = insertionIndex - 1; i >= 0 && i < codeInstructions.Count && indices.Count < numberOfVarsToFind; i += direction)
+				int direction = goingDescending ? -1 : 1;
+				for (int i = insertionIndex + direction; i >= 0 && i < codeInstructions.Count && indices.Count < numberOfVarsToFind; i += direction)
 				{
-					if (CodeInstructionExtensions.IsLdloc(codeInstructions[i]))
+					if (IsLdloc(codeInstructions[i]))
 					{
 						int locIndex = GiveOpCodeIndexFromLocalBuilder(codeInstructions[i]);
 						if (!indices.Contains(locIndex))
 							indices.Insert(0, locIndex);
 						break;
-					};
+					}
+					;
 				}
 
 
@@ -69,7 +102,7 @@ namespace UtilLibs
 				int direction = goingBackwards ? -1 : 1;
 				for (int i = insertionIndex - 1; i >= 0 && i < codeInstructions.Count && indices.Count < numberOfVarsToFind; i += direction)
 				{
-					if (CodeInstructionExtensions.IsLdloc(codeInstructions[i]))
+					if (IsLdloc(codeInstructions[i]))
 					{
 						int locIndex = GiveOpCodeIndexFromLocalBuilder(codeInstructions[i]);
 						if (!indices.Contains(locIndex))
@@ -78,7 +111,8 @@ namespace UtilLibs
 							positions.Insert(0, i); break;
 						}
 						break;
-					};
+					}
+					;
 				}
 
 
@@ -142,7 +176,10 @@ namespace UtilLibs
 		//    return -1;
 		//}
 
-
+		public static void PrintError(string msg)
+		{
+			SgtLogger.error("TRANSPILER ERROR: "+msg);
+		}
 
 		public static void PrintInstructions(List<HarmonyLib.CodeInstruction> codes, bool extendedInfo = false)
 		{
@@ -157,7 +194,7 @@ namespace UtilLibs
 				if (extendedInfo)
 				{
 					if (code.operand != null)
-						SgtLogger.l(i + "=> OpCode: " + code.opcode + "::" + code.operand + "<> typeof (" + (code.operand.GetType()) + ")", "IL");
+						SgtLogger.l(i + "=> OpCode: " + code.opcode + "::" + code.operand + "<> typeof (" + (code.operand?.GetType()) + ")", "IL");
 					else
 						SgtLogger.l(i + "=> OpCode: " + code.opcode, "IL");
 				}
@@ -165,6 +202,46 @@ namespace UtilLibs
 					SgtLogger.l(i + ": " + code, "IL");
 			}
 			SgtLogger.l("\n", "IL-Dump Finished");
+		}
+
+		public static bool GetLocIndexOfFirst<T>(MethodBase original, out int index)
+		{
+			index = -1;
+			var body = original.GetMethodBody();
+			if (body == null)
+				return false;
+			var locVars = body.LocalVariables;
+			foreach (var var in locVars)
+			{
+				if (var == null) continue;
+				if (var.LocalType == typeof(T))
+				{
+					index = var.LocalIndex;
+					return true;
+				}
+			}
+
+			return false;
+		}
+		public static bool GetLocIndexOfLast<T>(MethodBase original, out int index)
+		{
+			index = -1;
+			var body = original.GetMethodBody();
+			if (body == null)
+				return false;
+			var locVars = body.LocalVariables;
+			locVars = locVars.Reverse().ToList();
+			foreach (var var in locVars)
+			{
+				if (var == null) continue;
+				if (var.LocalType == typeof(T))
+				{
+					index = var.LocalIndex;
+					return true;
+				}
+			}
+
+			return false;
 		}
 	}
 }

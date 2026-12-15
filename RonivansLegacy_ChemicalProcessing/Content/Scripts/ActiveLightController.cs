@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
+﻿namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
 	class ActiveLightController : KMonoBehaviour
 	{
@@ -12,12 +6,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		public override void OnSpawn()
 		{
 			base.OnSpawn();
-			Subscribe((int)GameHashes.ActiveChanged, OnActiveChanged);
+			this.Sub((int)GameHashes.ActiveChanged, OnActiveChanged);
 			OnActiveChanged(null);
 		}
 		public override void OnCleanUp()
 		{
-			Unsubscribe((int)GameHashes.ActiveChanged, OnActiveChanged);
+			this.UnsubAll();
 			base.OnCleanUp();
 
 		}

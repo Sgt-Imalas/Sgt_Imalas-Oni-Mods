@@ -1,15 +1,8 @@
-﻿using HarmonyLib;
-using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using STRINGS;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RonivansLegacy_ChemicalProcessing;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
-using YamlDotNet.Helpers;
+using UtilLibs.BuildingPortUtils;
 
 namespace Biochemistry.Buildings
 {
@@ -17,18 +10,7 @@ namespace Biochemistry.Buildings
 	public class Biochemistry_AnaerobicDigesterConfig : IBuildingConfig
 	{
 		public static string ID = "Biochemistry_AnaerobicDigester";
-		
-		private static readonly List<Storage.StoredItemModifier> DigesterStoredItemModifiers;
-
-		static Biochemistry_AnaerobicDigesterConfig()
-		{
-			List<Storage.StoredItemModifier> list1 = new List<Storage.StoredItemModifier>();
-			list1.Add(Storage.StoredItemModifier.Hide);
-			list1.Add(Storage.StoredItemModifier.Preserve);
-			list1.Add(Storage.StoredItemModifier.Insulate);
-			list1.Add(Storage.StoredItemModifier.Seal);
-			DigesterStoredItemModifiers = list1;
-		}
+		private static readonly PortDisplayInput waterInputPort = new PortDisplayInput(ConduitType.Liquid, new CellOffset(1,0));
 
 		public override BuildingDef CreateBuildingDef()
 		{
@@ -55,17 +37,17 @@ namespace Biochemistry.Buildings
 			go.AddOrGet<BuildingComplete>().isManuallyOperated = false;
 
 			Storage inputStorage = go.AddOrGet<Storage>();
-			inputStorage.SetDefaultStoredItemModifiers(DigesterStoredItemModifiers);
+			inputStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
 			inputStorage.showCapacityStatusItem = false;
 			inputStorage.showCapacityAsMainStatus = false;
 			inputStorage.showDescriptor = false;
 
 			Storage outputStorage = go.AddOrGet<Storage>();
-			outputStorage.SetDefaultStoredItemModifiers(DigesterStoredItemModifiers);
+			outputStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
 			outputStorage.showCapacityStatusItem = false;
 			outputStorage.showCapacityAsMainStatus = false;
 			outputStorage.showDescriptor = false;
-
+			 
 			//----------------------------- Fabricator Section
 			ComplexFabricator digester = go.AddOrGet<ComplexFabricator>();
 			digester.sideScreenStyle = ComplexFabricatorSideScreen.StyleSetting.ListQueueHybrid;
@@ -75,14 +57,12 @@ namespace Biochemistry.Buildings
 			digester.duplicantOperated = false;
 			digester.heatedTemperature = 298.15f;
 			BuildingTemplates.CreateComplexFabricatorStorage(go, digester);
-			digester.inStorage.capacityKg = 1000f;
-			digester.buildStorage.capacityKg = 1000f;
-			digester.outStorage.capacityKg = 1000f;
 			digester.storeProduced = true;
+			digester.keepExcessLiquids = true;
 			digester.keepAdditionalTag = SimHashes.Methane.CreateTag();
-			digester.inStorage.SetDefaultStoredItemModifiers(DigesterStoredItemModifiers);
-			digester.buildStorage.SetDefaultStoredItemModifiers(DigesterStoredItemModifiers);
-			digester.outStorage.SetDefaultStoredItemModifiers(DigesterStoredItemModifiers);
+			digester.inStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
+			digester.buildStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
+			digester.outStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
 			digester.inStorage = inputStorage;
 			digester.outStorage = outputStorage;
 			digester.outputOffset = new Vector3(1f, 0.5f);
@@ -95,20 +75,41 @@ namespace Biochemistry.Buildings
 
 			ConfigureRecipes();
 			Prioritizable.AddRef(go);
+
+
+			PortConduitConsumer combustibleLiquidPortConsumer = go.AddComponent<PortConduitConsumer>();
+			combustibleLiquidPortConsumer.conduitType = ConduitType.Liquid;
+			combustibleLiquidPortConsumer.consumptionRate = 10f;
+			combustibleLiquidPortConsumer.capacityKG = 10f;
+			combustibleLiquidPortConsumer.capacityTag = SimHashes.Water.CreateTag();
+			combustibleLiquidPortConsumer.forceAlwaysSatisfied = true;
+			combustibleLiquidPortConsumer.SkipSetOperational = true;
+			combustibleLiquidPortConsumer.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
+			combustibleLiquidPortConsumer.AssignPort(waterInputPort);
+			combustibleLiquidPortConsumer.storage = digester.inStorage;
+		}
+		public static void AttachPorts(GameObject go)
+		{
+			PortDisplayController controller = go.AddComponent<PortDisplayController>();
+			controller.Init(go);
+			controller.AssignPort(go, waterInputPort);
 		}
 
 		public override void DoPostConfigurePreview(BuildingDef def, GameObject go)
 		{
+			AttachPorts(go);
 		}
 
 		public override void DoPostConfigureUnderConstruction(GameObject go)
 		{
+			AttachPorts(go);
 		}
 
 		public override void DoPostConfigureComplete(GameObject go)
 		{
 			go.AddOrGet<LogicOperationalController>();
 			go.AddOrGetDef<PoweredActiveController.Def>();
+			AttachPorts(go);
 		}
 
 		//===[ ANAEROBIC DIGESTER RECIPES ]===============================================================================

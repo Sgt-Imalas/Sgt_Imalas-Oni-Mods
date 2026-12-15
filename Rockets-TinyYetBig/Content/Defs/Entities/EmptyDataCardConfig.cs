@@ -1,9 +1,4 @@
-﻿using rail;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Rockets_TinyYetBig.Content.Defs.Entities
@@ -19,6 +14,10 @@ namespace Rockets_TinyYetBig.Content.Defs.Entities
 		public string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
 
 		public string[] GetForbiddenDlcIds() => (string[])null;
+		public string[] GetAnyRequiredDlcIds()
+		{
+			return null;
+		}
 
 		public GameObject CreatePrefab()
 		{

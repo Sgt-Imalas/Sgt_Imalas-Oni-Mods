@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
+﻿namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
 	/// <summary>
 	/// SolidConduitDispensers with this addon cmp 
@@ -14,12 +8,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		[MyCmpGet] SolidConduitDispenser scd;
 		public override void OnPrefabInit()
 		{
-			HighPressureConduitRegistration.RegisterDynamicSolidConduitDispenser(this);
+			HighPressureConduitRegistration.RegisterDynamicSolidConduitDispenser(this.gameObject);
 			base.OnPrefabInit();
 		}
 		public override void OnCleanUp()
 		{
-			HighPressureConduitRegistration.UnregisterDynamicSolidConduitDispenser(this);
+			HighPressureConduitRegistration.UnregisterDynamicSolidConduitDispenser(this.gameObject);
 			base.OnCleanUp();
 		}
 	}

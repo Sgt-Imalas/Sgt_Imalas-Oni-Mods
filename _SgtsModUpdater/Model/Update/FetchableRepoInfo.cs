@@ -1,19 +1,10 @@
-﻿using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Policy;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace _SgtsModUpdater.Model.Update
+﻿namespace _SgtsModUpdater.Model.Update
 {
     public class FetchableRepoInfo
 	{
 		public string UpdateIndexName;
 		public string UpdateIndexURL;
 		public string RepoUrl;
-
         public FetchableRepoInfo()
 		{
 			InferMissing();

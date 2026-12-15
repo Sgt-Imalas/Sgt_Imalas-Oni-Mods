@@ -9,8 +9,8 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using UnityEngine;
 using UtilLibs;
-using static HarmonyLib.Code;
 
 namespace SetStartDupes
 {
@@ -24,6 +24,7 @@ namespace SetStartDupes
 		public List<KeyValuePair<string, int>> StartingLevels = new List<KeyValuePair<string, int>>();
 		public List<KeyValuePair<string, float>> skillAptitudes = new List<KeyValuePair<string, float>>();
 		public float StarterXP = 0;
+		public int ExtraLevels = 0;
 		public float Age = 0;
 		public string PersonalityID;
 		public string DLCID = "";
@@ -145,9 +146,9 @@ namespace SetStartDupes
 			stats.AttributeLevels = StartingLevels.ToDictionary(e => e.Key, e => e.Value);
 			stats.AptitudeBySkillGroup = skillAptitudes.ToDictionary(kvp => (HashedString)kvp.Key, kvp => kvp.Value);
 
-			if(overrideName)
+			if (overrideName)
 				stats.MinionName = this.ConfigName;
-			if(overrideXP)
+			if (overrideXP)
 				stats.SetExperience(StarterXP);
 		}
 
@@ -296,6 +297,9 @@ namespace SetStartDupes
 			if (ModAssets.Beached_LifegoalsActive)
 				config.Traits.Add(Beached_API.GetCurrentLifeGoal(startingStats).Id);
 
+			if (ModAssets.TryGetExtraLevels(startingStats, out var levels))
+				config.ExtraLevels = levels;
+
 			return config;
 		}
 
@@ -354,8 +358,10 @@ namespace SetStartDupes
 			HashSet<string> validAttributes = new HashSet<string>(ModAssets.GET_ALL_ATTRIBUTES());
 			foreach (var startLevel in this.StartingLevels)
 			{
+				int attributeStartingLevel = Mathf.Clamp(startLevel.Value, -10000, 10000);
+
 				if (validAttributes.Contains(startLevel.Key))
-					referencedStats.StartingLevels[startLevel.Key] = startLevel.Value;
+					referencedStats.StartingLevels[startLevel.Key] = attributeStartingLevel;
 				else
 					SgtLogger.warning("couldnt apply attribute level for " + startLevel.Key + " as it is not a valid attribute.");
 			}
@@ -363,7 +369,6 @@ namespace SetStartDupes
 			{
 				if (!referencedStats.StartingLevels.ContainsKey(requiredAttribute))
 				{
-
 					SgtLogger.l("adding missing attribute level " + requiredAttribute + ", defaulting to 0.");
 					referencedStats.StartingLevels[requiredAttribute] = 0;
 				}
@@ -424,6 +429,8 @@ namespace SetStartDupes
 			{
 				ModAssets.DupeTraitManagers[referencedStats].RecalculateAll();
 			}
+			if(ExtraLevels > 0)
+				ModAssets.SetExtraLevels(referencedStats, ExtraLevels);
 		}
 
 		public static MinionStatConfig ReadFromFile(FileInfo filePath)

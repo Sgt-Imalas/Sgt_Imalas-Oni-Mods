@@ -1,4 +1,5 @@
 ﻿using Rockets_TinyYetBig.Buildings.CargoBays;
+using Rockets_TinyYetBig.Content.ModDb;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,7 +31,7 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 
 
 		List<CargoBayCluster> ConnectedFridgeModules = new List<CargoBayCluster>();
-
+		int moduleSub;
 		public override void OnSpawn()
 		{
 			base.OnSpawn();
@@ -38,10 +39,10 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 			SgtLogger.Assert("craftModuleInterface", craftModuleInterface);
 			//SgtLogger.l("AAAA");
 
-			craftModuleInterface.gameObject.Subscribe((int)GameHashes.RocketModuleChanged, UpdateModules);
+			moduleSub = craftModuleInterface.gameObject.Subscribe((int)GameHashes.RocketModuleChanged, UpdateModules);
 			UpdateModules(null);
-			StatusItemHandle = selectable.AddStatusItem(ModAssets.StatusItems.RTB_AccessHatchStorage, (object)this);
-			ModAssets.FridgeModuleGrabbers.Add(this);
+			StatusItemHandle = selectable.AddStatusItem(StatusItemDatabase.RTB_AccessHatchStorage, this);
+			ModComps.FridgeModuleGrabbers.Add(this);
 			//GetAllMassDesc();
 			//this.filteredStorage.FilterChanged();
 			CreateMeter();
@@ -78,8 +79,8 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 		}
 		public override void OnCleanUp()
 		{
-			ModAssets.FridgeModuleGrabbers.Remove(this);
-			craftModuleInterface.gameObject.Unsubscribe((int)GameHashes.RocketModuleChanged, UpdateModules);
+			ModComps.FridgeModuleGrabbers.Remove(this);
+			craftModuleInterface.gameObject.Unsubscribe(moduleSub);
 			base.OnCleanUp();
 		}
 

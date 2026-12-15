@@ -1,25 +1,38 @@
 ﻿using Rockets_TinyYetBig.Behaviours;
+using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations.BuildingConfigInterfaces;
+using System.Collections.Generic;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
 
 namespace Rockets_TinyYetBig
 {
-	public class SteamGeneratorModuleConfig : IBuildingConfig
+	public class SteamGeneratorModuleConfig : IBuildingConfig, IGeneratorBuilding, IHasConfigurableWattage, IHasOtherConfigurables
 	{
 		public const string ID = "RTB_SteamGeneratorModule";
 		public override string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
+
+		static float _wattage = 425;
+		public float GetWattage() => _wattage;
+		public void SetWattage(float wattage) => _wattage = wattage;
+		public Tuple<int, int> GetLimitsWattage() => new(240, 960);
+		public List<string> OtherConfigLabels()
+		{
+			return [
+				STRINGS.OPTIONS_ROCKETRYEXPANDED.ENABLEGENERATORS.TITLE
+				];
+		}
 
 		public override BuildingDef CreateBuildingDef()
 		{
 			float[] MatCosts = {
 				600f,
-				100f
+				2
 			};
 			string[] Materials =
 			{
 				"RefinedMetal",
-				"Plastic"
+				MATERIALS.GASKET
 			};
 			EffectorValues tieR2 = NOISE_POLLUTION.NONE;
 			EffectorValues none = BUILDINGS.DECOR.NONE;
@@ -39,8 +52,8 @@ namespace Rockets_TinyYetBig
 
 			buildingDef.attachablePosition = new CellOffset(0, 0);
 
-			buildingDef.GeneratorWattageRating = 425f;
-			buildingDef.GeneratorBaseCapacity = 2400f;
+			buildingDef.GeneratorWattageRating = _wattage;
+			buildingDef.GeneratorBaseCapacity = _wattage * 10;
 			buildingDef.RequiresPowerInput = false;
 			buildingDef.RequiresPowerOutput = false;
 			return buildingDef;

@@ -1,7 +1,5 @@
 ﻿using KSerialization;
-using System.Collections.Generic;
 using UnityEngine;
-using UtilLibs;
 
 namespace Imalas_TwitchChaosEvents.BeeGeyser
 {
@@ -39,7 +37,7 @@ namespace Imalas_TwitchChaosEvents.BeeGeyser
 				go.SetActive(true);
 
 				Vector2 initial_velocity = new Vector2(UnityEngine.Random.Range(-2f, 2f) * 1f, (float)((double)UnityEngine.Random.value * 2.5 + 3.0));
-				if (GameComps.Fallers.Has((object)go))
+				if (GameComps.Fallers.Has(go))
 					GameComps.Fallers.Remove(go);
 				GameComps.Fallers.Add(go, initial_velocity);
 			}
@@ -64,11 +62,11 @@ namespace Imalas_TwitchChaosEvents.BeeGeyser
 			if (!DlcManager.IsExpansion1Active())
 				return;
 
-			SgtLogger.l(s.ToString(), new HashedString("erupt").ToString());
+			//SgtLogger.l(s.ToString(), new HashedString("erupt").ToString());
 			if (s.hash != new HashedString("erupt").hash)
 				return;
 
-			if (BeeCoat.Coats.Count > 30)
+			if (BeeCoat.Coats.Count >= 32)
 				return;
 
 			var bee = GameUtil.KInstantiate(Assets.GetPrefab(BeeConfig.ID), Grid.SceneLayer.Creatures);

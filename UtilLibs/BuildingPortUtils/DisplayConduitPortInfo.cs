@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace UtilLibs.BuildingPortUtils
 {
@@ -18,7 +13,9 @@ namespace UtilLibs.BuildingPortUtils
 		readonly internal bool input;
 		readonly internal Color color;
 
-		public ConduitType Type => type;
+		public ConduitType ConduitType => type;
+		public CellOffset Offset => offset;
+		public CellOffset OffsetFlipped => offsetFlipped;
 		protected DisplayConduitPortInfo(ConduitType type, CellOffset offset, CellOffset? offsetFlipped, bool input, Color? color)
 		{
 			this.type = type;
@@ -35,11 +32,7 @@ namespace UtilLibs.BuildingPortUtils
 			else
 			{
 				// none given. Use defaults
-				var resources = BuildingCellVisualizerResources.Instance();
-				var ioColors = type == ConduitType.Gas ? resources.gasIOColours : resources.liquidIOColours;
-				var colorSet = input ? ioColors.input : ioColors.output;
-
-				this.color = colorSet.connected;
+				this.color = SharedConduitUtils.GetIOColor(input,type);
 			}
 		}
 	}

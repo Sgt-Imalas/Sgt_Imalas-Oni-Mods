@@ -1,4 +1,6 @@
 ﻿using KSerialization;
+using System;
+using System.Collections;
 using System.Linq;
 using UnityEngine;
 using UtilLibs;
@@ -6,9 +8,17 @@ using static KAnim.Build;
 
 namespace Rockets_TinyYetBig.NonRocketBuildings
 {
-	internal class POICapacitySensorSM : StateMachineComponent<POICapacitySensorSM.StatesInstance>, ISaveLoadable, ISim200ms, IThresholdSwitch
+	internal class POICapacitySensorSM : StateMachineComponent<POICapacitySensorSM.StatesInstance>, ISaveLoadable, ISim200ms, IThresholdSwitch, ISidescreenButtonControl
 	//, IGameObjectEffectDescriptor
 	{
+		enum DetectionMode
+		{
+			DrillingOnly = 0,
+			FloatingOnly = 1,
+			All = 2,
+		}
+
+
 		[MyCmpGet]
 		Building building;
 		[MyCmpGet]
@@ -21,7 +31,8 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 		KBatchedAnimController animController;
 		[MyCmpGet]
 		LogicPorts logicPorts;
-
+		[Serialize]
+		DetectionMode detectionMode = DetectionMode.DrillingOnly;
 
 		public override void OnSpawn()
 		{
@@ -29,10 +40,26 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 			this.smi.StartSM();
 			this.operational.SetFlag(LogicBroadcaster.spaceVisible, this.HasLineOfSight());
 			this.Subscribe((int)GameHashes.ClusterDestinationChanged, (data) => UpdateEntity(data));
+			InitPOI();
 
+			///If starmap shenanigans or sth similar has spawned in new harvestable pois, the GOs of those load in after this building,
+			///this causes the onspawn check for them to not find them as they have not registered yet.
+			///in this case, do a 1 frame delayed re-checking
+			if(!HasPOITarget())
+				StartCoroutine(DelayedUpdateEntity());
+
+		}
+		void InitPOI()
+		{
 			UpdateEntity(null);
 			UpdateLogicState(true);
 		}
+		IEnumerator DelayedUpdateEntity()
+		{
+			yield return null;
+			InitPOI();
+		}
+
 		public bool HasLineOfSight()
 		{
 			Extents extents = building.GetExtents();
@@ -48,46 +75,56 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 		}
 
 		bool ArtifactOnly = false;
-		ArtifactPOIStates.Instance artifactpoistatus = null;
-		HarvestablePOIStates.Instance harvestpoistatus = null;
+		public ArtifactPOIStates.Instance artifactpoistatus = null;
+		public HarvestablePOIStates.Instance harvestpoistatus = null;
+		public StarmapHexCellInventory hexInventory = null;
 
-		bool LastArtifactState = false;
-		bool LastThresholdState = false;
-		bool lastWasNonOperationa = false;
+		//bool LastArtifactState = false;
+		//bool LastThresholdState = false;
+		//bool lastWasNonOperational = false;
+
+		float GetCurrentCapacity()
+		{
+			float harvestCapacity = harvestpoistatus != null ? harvestpoistatus.poiCapacity : 0;
+			float collectCapacity = hexInventory != null ? hexInventory.TotalMass : 0;
+			switch (detectionMode)
+			{
+				case DetectionMode.DrillingOnly:
+					return harvestCapacity;
+				case DetectionMode.FloatingOnly:
+					return collectCapacity;
+				case DetectionMode.All:
+				default:
+					return harvestCapacity + collectCapacity;
+			}
+		}
 
 		void UpdateLogicState(bool force = false)
 		{
 			if (!operational.IsOperational)
 			{
-				if (!lastWasNonOperationa)
-				{
-					logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_ARTIFACT, 0);
-					logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_MASS_THRESHOLD, 0);
-					UpdateVisualState(false, force);
-					lastWasNonOperationa = true;
-				}
+				logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_ARTIFACT, 0);
+				logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_MASS_THRESHOLD, 0);
+				UpdateVisualState(false, force);
 				return;
 			}
 
-			lastWasNonOperationa = false;
+			float currentCapacity = GetCurrentCapacity();
+			bool artifactIsAvailable = artifactpoistatus != null && artifactpoistatus.HasArtifactAvailableInHexCell();
+			bool aboveMassThreshold = harvestpoistatus != null && (activateAboveThreshold
+					? currentCapacity >= threshold
+					: currentCapacity < threshold);
 
-			bool artifactIsAvailable = artifactpoistatus != null ? artifactpoistatus.CanHarvestArtifact() : false;
-			bool aboveMassThreshold = harvestpoistatus != null ?
-				activateAboveThreshold
-					? harvestpoistatus.poiCapacity >= threshold
-					: harvestpoistatus.poiCapacity < threshold
-				: false;
-
-			if (LastArtifactState != artifactIsAvailable || force)
-			{
-				LastArtifactState = artifactIsAvailable;
-				logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_ARTIFACT, this.LastArtifactState ? 1 : 0);
-			}
-			if (LastThresholdState != aboveMassThreshold || force)
-			{
-				LastThresholdState = aboveMassThreshold;
-				logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_MASS_THRESHOLD, this.LastThresholdState ? 1 : 0);
-			}
+			//if (LastArtifactState != artifactIsAvailable || force)
+			//{
+			//	LastArtifactState = artifactIsAvailable;
+			logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_ARTIFACT, artifactIsAvailable ? 1 : 0);
+			//}
+			//if (LastThresholdState != aboveMassThreshold || force)
+			//{
+			//LastThresholdState = aboveMassThreshold;
+			logicPorts.SendSignal(POICapacitySensorConfig.PORT_ID_MASS_THRESHOLD, aboveMassThreshold ? 1 : 0);
+			//}
 
 			bool ShouldBeGreen = (artifactIsAvailable && ArtifactOnly || aboveMassThreshold);
 
@@ -103,14 +140,14 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 				lastVisualState = newState;
 
 
-			Color color = newState ? GlobalAssets.Instance.colorSet.logicOn : GlobalAssets.Instance.colorSet.logicOff;
-			color.a = 1f;
+			Color color = newState ? AccessibilityUtils.LogicGood : AccessibilityUtils.LogicBad;
 			animController.SetSymbolTint("body_active", color);
 		}
 
-		void UpdateEntity(object data)
+		void UpdateEntity(object __)
 		{
-			var entity = ClusterGrid.Instance.GetVisibleEntityOfLayerAtCell(locationSelector.GetDestination(), EntityLayer.POI);
+			var location = locationSelector.GetDestination();
+			var entity = ModAssets.GetPOIEntity(location);
 			Symbol symbol = null;
 			if (entity != null)
 			{
@@ -132,6 +169,7 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 
 				artifactpoistatus = artifactcmp;
 				harvestpoistatus = harvestablecmp;
+				hexInventory = ClusterGrid.Instance.AddOrGetHexCellInventory(location);
 				symbol = UIUtils.GetSymbolFromMultiObjectAnim(entity.AnimConfigs.First().animFile, entity.AnimConfigs.First().initialAnim);
 
 			}
@@ -139,12 +177,14 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 			{
 				artifactpoistatus = null;
 				harvestpoistatus = null;
+				hexInventory = null;
 				rangeMax = 1;
 			}
 
 			if (symbol != null)
 			{
 				SgtLogger.l("replacing image");
+				SymbolController.RemoveSymbolOverride((HashedString)"ToReplace");
 				SymbolController.AddSymbolOverride((HashedString)"ToReplace", symbol);
 			}
 			else
@@ -165,6 +205,8 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 			operational.SetFlag(LogicBroadcaster.spaceVisible, HasLineOfSight());
 		}
 
+		public bool HasPOITarget() => artifactpoistatus != null || harvestpoistatus != null;
+
 		#region sidescreen
 		public float Threshold
 		{
@@ -177,7 +219,7 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 			set => this.activateAboveThreshold = value;
 		}
 
-		public float CurrentValue => harvestpoistatus != null ? harvestpoistatus.poiCapacity : 0;
+		public float CurrentValue => GetCurrentCapacity();
 
 		private float rangeMin = 0f;
 		private float rangeMax = 1f;
@@ -204,6 +246,22 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 
 		public NonLinearSlider.Range[] GetRanges => NonLinearSlider.GetDefaultRange(this.RangeMax);
 
+		public string SidescreenButtonText => detectionMode switch
+		{
+			DetectionMode.DrillingOnly => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.HARVESTABLE_ONLY,
+			DetectionMode.FloatingOnly => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.FLOATING_ONLY,
+			DetectionMode.All => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.ALL,
+			_ => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.ALL,
+		};
+
+		public string SidescreenButtonTooltip => detectionMode switch
+		{
+			DetectionMode.DrillingOnly => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.HARVESTABLE_ONLY_TOOLTIP,
+			DetectionMode.FloatingOnly => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.FLOATING_ONLY_TOOLTIP,
+			DetectionMode.All => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.ALL_TOOLTIP,
+			_ => STRINGS.BUILDINGS.PREFABS.RTB_POICAPACITYSENSOR.MODESWITCH.ALL_TOOLTIP,
+		};
+
 		public float GetRangeMinInputField() => RangeMin;
 
 		public float GetRangeMaxInputField() => RangeMax;
@@ -212,6 +270,24 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 		public string Format(float value, bool units) => GameUtil.GetFormattedMass(value, massFormat: GameUtil.MetricMassFormat.Kilogram, includeSuffix: units);
 		public float ProcessedSliderValue(float input) => input;
 		public float ProcessedInputValue(float input) => input;
+
+		public void SetButtonTextOverride(ButtonMenuTextOverride textOverride)
+		{
+		}
+
+		public bool SidescreenEnabled() => true;
+
+		public bool SidescreenButtonInteractable() => true;
+		public void OnSidescreenButtonPressed()
+		{
+			int current = (int)detectionMode;
+			current = ++current % Enum.GetNames(typeof(DetectionMode)).Length;
+			detectionMode = (DetectionMode)current;
+		}
+
+		public int HorizontalGroupID() => -1;
+
+		public int ButtonSideScreenSortOrder() => 25;
 
 		#endregion
 		#region StateMachine
@@ -265,33 +341,25 @@ namespace Rockets_TinyYetBig.NonRocketBuildings
 
 				onStates
 					.Enter((smi) => smi.master.UpdateLogicState(true))
-				 .PlayAnim("on_pre")
-				 .QueueAnim("on", true)
-				 .Update((smi, dt) =>
-				 {
-
-				 })
-				 .DefaultState(this.onStates.noPoiSelected)
-				 .TagTransition(GameTags.Operational, this.offStates.from_on, true)
-				 ;
+					.PlayAnim("on_pre")
+					.QueueAnim("on", true)
+					.DefaultState(this.onStates.noPoiSelected)
+					.TagTransition(GameTags.Operational, this.offStates.from_on, true);
 
 				onStates.noPoiSelected
-					.UpdateTransition(onStates.poiSelected, (smi, dt) => { return smi.master.artifactpoistatus != null; })
-					;
+					.UpdateTransition(onStates.poiSelected, (smi, dt) => smi.master.HasPOITarget());
 
 				onStates.poiSelected
-					.UpdateTransition(onStates.poiSelected, (smi, dt) => { return smi.master.artifactpoistatus != null; })
-
+					.Enter(smi => smi.master.operational.SetActive(true))
+					.Exit(smi => smi.master.operational.SetActive(false))
+					.UpdateTransition(onStates.noPoiSelected, (smi, dt) => !smi.master.HasPOITarget())
 					.Update((smi, dt) =>
 					{
 						smi.master.UpdateLogicState();
-					})
-					;
-
+					}, UpdateRate.SIM_1000ms);
 				offStates.from_on
 					.PlayAnim("on_pst")
-					.OnAnimQueueComplete(this.offStates)
-					;
+					.OnAnimQueueComplete(this.offStates);
 			}
 		}
 		#endregion

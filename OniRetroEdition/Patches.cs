@@ -2,6 +2,7 @@
 using OniRetroEdition.Behaviors;
 using OniRetroEdition.BuildingDefModification;
 using OniRetroEdition.Buildings;
+using OniRetroEdition.Buildings.Splitters;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,9 +10,6 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 using UtilLibs;
-using static KAnim;
-using static ResearchTypes;
-using static STRINGS.DUPLICANTS.ATTRIBUTES;
 
 namespace OniRetroEdition
 {
@@ -25,21 +23,29 @@ namespace OniRetroEdition
 		public static class GeneratedBuildings_LoadGeneratedBuildings_Patch
 		{
 
-			public static void Prefix()
+			public static void Postfix()
 			{
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Ventilation, SplitterGasRConfig.ID, GasConduitBridgeConfig.ID);
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Ventilation, SplitterGasLConfig.ID, GasConduitBridgeConfig.ID);
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Plumbing, SplitterLiquidRConfig.ID, LiquidConduitBridgeConfig.ID);
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Plumbing, SplitterLiquidLConfig.ID, LiquidConduitBridgeConfig.ID);
+
+
 				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Furniture, WallLampConfig.ID, CeilingLightConfig.ID);
 				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Food, GammaRayOvenConfig.ID, MicrobeMusherConfig.ID);
 				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Power, BatteryLargeConfig.ID, BatteryMediumConfig.ID);
-
-
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Refinement, SmelterConfig.ID, MetalRefineryConfig.ID, ordering: ModUtil.BuildingOrdering.Before);
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Refinement, MetalReclaimerConfig.ID, RockCrusherConfig.ID, ordering: ModUtil.BuildingOrdering.Before);
+				InjectionMethods.AddBuildingToPlanScreenBehindNext(GameStrings.PlanMenuCategory.Ventilation, RetroPumpConfig.ID, GasPumpConfig.ID, ordering: ModUtil.BuildingOrdering.Before);
 
 				foreach (var config in BuildingModifications.Instance.LoadedBuildingOverrides)
 				{
-
-
 					if (config.Value.buildMenuCategory != null && config.Value.buildMenuCategory.Length > 0)
 					{
 						string buildingId = config.Key;
+						if (Assets.GetBuildingDef(buildingId) == null)
+							continue;
+
 						string category = config.Value.buildMenuCategory;
 
 						if (config.Value.placedBehindBuildingId != null && config.Value.placedBehindBuildingId.Length > 0)
@@ -76,6 +82,14 @@ namespace OniRetroEdition
 				InjectionMethods.AddBuildingToTechnology(GameStrings.Technology.ColonyDevelopment.Employment, RoleStationConfig.ID);
 				InjectionMethods.AddBuildingToTechnology(GameStrings.Technology.Decor.GlassBlowing, WallLampConfig.ID);
 				InjectionMethods.AddBuildingToTechnology(GameStrings.Technology.Power.AdvancedPowerRegulation, BatteryLargeConfig.ID);
+				InjectionMethods.AddBuildingToTechnologyOfOther(RetroPumpConfig.ID, GasPumpConfig.ID);
+				InjectionMethods.AddBuildingToTechnologyOfOther(MetalReclaimerConfig.ID, RockCrusherConfig.ID);
+				InjectionMethods.AddBuildingToTechnologyOfOther(SmelterConfig.ID, MetalReclaimerConfig.ID);
+
+				InjectionMethods.AddBuildingToTechnologyOfOther(SplitterGasRConfig.ID, GasConduitBridgeConfig.ID);
+				InjectionMethods.AddBuildingToTechnologyOfOther(SplitterGasLConfig.ID, GasConduitBridgeConfig.ID);
+				InjectionMethods.AddBuildingToTechnologyOfOther(SplitterLiquidRConfig.ID, LiquidConduitBridgeConfig.ID);
+				InjectionMethods.AddBuildingToTechnologyOfOther(SplitterLiquidLConfig.ID, LiquidConduitBridgeConfig.ID);
 
 
 				foreach (var config in BuildingModifications.Instance.LoadedBuildingOverrides)
@@ -234,12 +248,12 @@ namespace OniRetroEdition
 			}
 		}
 		[HarmonyPatch(typeof(GeyserGenericConfig))]
-		[HarmonyPatch(nameof(GeyserGenericConfig.CreateGeyser), [typeof(string), typeof(string), typeof(int), typeof(int) , typeof(string ), typeof(string ), typeof(HashedString ), typeof(float ), typeof(string[] ), typeof(string[]) ])]
+		[HarmonyPatch(nameof(GeyserGenericConfig.CreateGeyser), [typeof(string), typeof(string), typeof(int), typeof(int), typeof(string), typeof(string), typeof(HashedString), typeof(float), typeof(string[]), typeof(string[])])]
 		public static class GeyserResize
 		{
-			public static void Prefix(string id, ref int width, ref int height)
+			public static void Prefix(string id, string anim, ref int width, ref int height)
 			{
-				if (id.Contains("steam") || id.Contains("hot_steam") || id.Contains("methane"))
+				if (anim.Contains("geyser_gas"))
 				{
 					width = 3;
 					height = 3;
@@ -779,7 +793,8 @@ namespace OniRetroEdition
 			public static void Postfix(WaterCubes __instance)
 			{
 				// make the liquids a little more see-through
-				__instance.material.SetFloat("_BlendScreen", 0.4f); //courtesy of aki; beached
+				__instance.material.SetFloat("_Opacity", Config.Instance.waterOpacity); //courtesy of aki; beached
+																						//__instance.material.SetFloat("_BlendScreen", 0.4f); //courtesy of aki; beached
 			}
 		}
 

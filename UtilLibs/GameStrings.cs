@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-
-namespace UtilLibs
+﻿namespace UtilLibs
 {
 	public static class GameStrings
 	{
@@ -10,6 +8,7 @@ namespace UtilLibs
 			public const string Oxygen = "Oxygen";
 			public const string Power = "Power";
 			public const string Food = "Food";
+			public const string Farming = "Farm";
 			public const string Plumbing = "Plumbing";
 			public const string Ventilation = "HVAC";
 			public const string Refinement = "Refining";
@@ -88,6 +87,13 @@ namespace UtilLibs
 			public const string Automated = "automated";
 		}
 
+		public static class SupportBuildings
+		{
+			public const string WORKSHOP = SupportBuildingBoost_WorkshopSpeed.ID;
+			public const string FORGE = SupportBuildingBoost_ForgeSpeed.ID;
+			public const string KITCHEN = SupportBuildingBoost_KitchenSpeed.ID;
+			public const string RESEARCH = SupportBuildingBoost_ResearchSpeed.ID;
+		}
 		public static class Technology
 		{
 			public static class Food
@@ -143,6 +149,7 @@ namespace UtilLibs
 
 			public static class ColonyDevelopment
 			{
+				public const string Missiles = "Missiles";
 				public const string CelestialDetection = "SkyDetectors";
 				public const string Employment = "Jobs";
 				public const string AdvancedResearch = "AdvancedResearch";
@@ -192,7 +199,7 @@ namespace UtilLibs
 				public const string AdvancedCaffeination = "PrecisionPlumbing";
 				public const string FlowRedirection = "FlowRedirection";
 				public const string LiquidDistribution = "LiquidDistribution";
-				public const string Jetpacks = "Jetpacks";
+				public const string Projectiles = "Jetpacks";
 			}
 
 			public static class Gases

@@ -2,6 +2,7 @@
 using HarmonyLib;
 using Klei;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Bson;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -54,6 +55,12 @@ namespace OniRetroEdition.BuildingDefModification
 					{
 						SgtLogger.warning("buildingID was not a valid anim, skipping");
 					}
+					string id = entry.SkinId;
+					if (SkinsAdder.Instance.IsSkinLocked(id, out string og))
+					{
+						SgtLogger.l("not adding skin "+id+" because it is a mirror skin of "+og+" and that one is locked");
+						continue;
+					}
 
 
 					if (Assets.GetAnim(entry.Anim) == null)
@@ -84,7 +91,7 @@ namespace OniRetroEdition.BuildingDefModification
 				string animFile,
 				Dictionary<string, string> workables = null)
 			{
-				set.resources.Add(new BuildingFacadeResource(id, name, description, rarity, prefabId, animFile, workables,null,null));
+				set.resources.Add(new BuildingFacadeResource(id, name, description, rarity, prefabId, animFile, workables,null,null, null));
 			}
 		}
 	}
@@ -173,6 +180,8 @@ namespace OniRetroEdition.BuildingDefModification
 		[JsonIgnore]
 		public string[] SkinIDs => newSkins.Select(item => item.SkinId).ToArray();
 
+		Dictionary<string, string> unlockableSkins = [];
+
 		public static void InitializeFolderPath()
 		{
 
@@ -197,9 +206,7 @@ namespace OniRetroEdition.BuildingDefModification
 							{ "OtherWorkableName","someWorkableAnimOverride"}
 						},
 						CopySoundFromBase = true,
-
 					}
-
 				};
 				IO_Utils.WriteToFile(tmp, BuildingConfigPath);
 			}
@@ -207,12 +214,43 @@ namespace OniRetroEdition.BuildingDefModification
 			try
 			{
 				IO_Utils.ReadFromFile(BuildingConfigPath, out Instance);
+				Instance.RegisterMirrorSkins();
 			}
 			catch (Exception e)
 			{
 				SgtLogger.error("Could not read skins file, Exception:\n" + e);
 			}
 			SgtLogger.log("Folders succesfully initialized");
+		}
+
+		void RegisterMirrorSkins()
+		{
+			RegisterUnlockableSkin("GasReservoirRetro1", "GasReservoir_lightgold");
+			RegisterUnlockableSkin("GasReservoirRetro2", "GasReservoir_peagreen");
+			RegisterUnlockableSkin("GasReservoirRetro3", "GasReservoir_lightcobalt");
+			RegisterUnlockableSkin("GasReservoirRetro4", "GasReservoir_polka_darkpurpleresin");
+			RegisterUnlockableSkin("GasReservoirRetro5", "GasReservoir_polka_darknavynookgreen");
+			RegisterUnlockableSkin("GasReservoirRetro6", "GasReservoir_blue_babytears");
+			RegisterUnlockableSkin("GasReservoirRetro7", "GasReservoir_yellow_tartar");
+			RegisterUnlockableSkin("GasReservoirRetro8", "GasReservoir_green_mush");
+			RegisterUnlockableSkin("GasReservoirRetro9", "GasReservoir_red_rose");
+			RegisterUnlockableSkin("GasReservoirRetro10", "GasReservoir_purple_brainfat");
+		}
+		void RegisterUnlockableSkin(string modSkin, string original)
+		{
+			unlockableSkins[modSkin] = original;
+		}
+
+		internal bool IsSkinLocked(string id, out string og)
+		{
+			SgtLogger.l("Checking if skin " + id + " is locked");
+			if (unlockableSkins.TryGetValue(id, out og))
+			{
+				SgtLogger.l("original skin: " + og);
+				if (PermitItems.Mappings.TryGetValue(og, out var itemInfo)) 
+					return KleiItems.GetOwnedItemCount(itemInfo.ItemType) <= 0;
+			}
+			return false;
 		}
 	}
 	internal class SkinToAdd

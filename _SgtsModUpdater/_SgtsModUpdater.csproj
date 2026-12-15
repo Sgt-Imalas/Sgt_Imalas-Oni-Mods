@@ -8,14 +8,15 @@
 		<UseWPF>true</UseWPF>
 		<DoNotBuildAsMod>true</DoNotBuildAsMod>
 		<EnableWindowsTargeting>true</EnableWindowsTargeting>
+		<IncludeGameReferences>false</IncludeGameReferences>
     <PublishSingleFile>true</PublishSingleFile>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
 	</PropertyGroup>
 
 	<ItemGroup>
 	  <PackageReference Include="FontAwesome.WPF" Version="4.7.0.9" />
-	  <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-	  <PackageReference Include="YamlDotNet" Version="16.3.0" />
+	  <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+	  <PackageReference Include="YamlDotNet" Version="18.1.0" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -38,6 +39,8 @@
 		<Reference Remove="Newtonsoft.Json" />
 		<Reference Remove="netstandard" />
 		<Reference Remove="UnityEngine.WebRequestModule" />
+		<Reference Remove="UnityEngine.SharedInternalsModule" />
+		<Reference Remove="UnityEngine.*" />
 	</ItemGroup>
 
 	<ItemGroup>

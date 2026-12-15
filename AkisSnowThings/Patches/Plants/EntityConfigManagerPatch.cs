@@ -1,11 +1,6 @@
 ﻿using AkisSnowThings.Content.Defs.Entities;
 using AkisSnowThings.Content.Defs.Plants;
 using HarmonyLib;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 
 namespace AkisSnowThings.Patches.Plants
@@ -17,7 +12,7 @@ namespace AkisSnowThings.Patches.Plants
         {
             public static void Prefix()
             {
-                CROPS.CROP_TYPES.Add(new Crop.CropVal(TreeRemainsConfig.ID, EvergreenTreeConfig.GROWTH_TIME, EvergreenTreeConfig.HARVEST_MASS));
+                CROPS.CROP_TYPES.Add(EvergreenTreeConfig.HARVEST);
             }
         }
     }

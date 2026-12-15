@@ -1,22 +1,41 @@
 ﻿using Rockets_TinyYetBig.Behaviours;
+using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations.BuildingConfigInterfaces;
 using System.Collections.Generic;
 using TUNING;
 using UnityEngine;
 
 namespace Rockets_TinyYetBig.Buildings.Nosecones
 {
-	class NoseConeHEPHarvestConfig : IBuildingConfig
+	class NoseConeHEPHarvestConfig : IBuildingConfig, IHasConfigurableStorageCapacity, IHasOtherConfigurables
 	{
 		public override string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
 		public const string ID = "RYB_NoseConeHEPHarvest";
 
+		static float _storageCapacity = 6_000;
+		public static float StorageCapacity => _storageCapacity;
+		public float GetStorageCapacity() => _storageCapacity;
+		public string GetStorageLabel() => null;
+		public void SetStorageCapacity(float mass) => _storageCapacity = mass;
+		public Tuple<int, int> GetLimitsStorage() => new(1_000, 20_000);
+		public string StorageUnitLabel() => global::STRINGS.UI.UNITSUFFIXES.HIGHENERGYPARTICLES.PARTRICLES;
+		public string GetStorageTooltip() => STRINGS.OPTIONS_ROCKETRYEXPANDED.LASERDRILLCONECAPACITY.TOOLTIP;
+
+		public List<string> OtherConfigLabels()
+		{
+			return [
+				STRINGS.OPTIONS_ROCKETRYEXPANDED.LASERDRILLCONESPEED.TITLE,
+				STRINGS.OPTIONS_ROCKETRYEXPANDED.PILOTSKILLAFFECTSDRILLSPEED.TITLE,
+				];
+		}
+
+
 		public override BuildingDef CreateBuildingDef()
 		{
-			float[] hollowTieR2 = new[] { 800f, 400f };
+			float[] hollowTieR2 = new[] { 800f, 8f };
 			string[] construction_materials = new string[2]
 			{
 				"Steel",
-				"Plastic"
+				MATERIALS.GASKET
 			};
 			EffectorValues tieR2 = NOISE_POLLUTION.NOISY.TIER2;
 			EffectorValues none = BUILDINGS.DECOR.NONE;
@@ -54,19 +73,18 @@ namespace Rockets_TinyYetBig.Buildings.Nosecones
 		{
 			BuildingConfigManager.Instance.IgnoreDefaultKComponent(typeof(RequiresFoundation), prefab_tag);
 			go.AddOrGet<LoopingSounds>();
-			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
-			go.GetComponent<KPrefabID>().AddTag(GameTags.NoseRocketModule);
-			go.GetComponent<KPrefabID>().AddTag(TagManager.Create(NoseconeHarvestConfig.ID));
+			go.TryGetComponent<KPrefabID>(out var id);
+			id.AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
+			id.AddTag(GameTags.NoseRocketModule);
+			id.AddTag(ModAssets.Tags.SpaceHarvestModule);
+			id.AddTag(TagManager.Create(NoseconeHarvestConfig.ID));
 
 			HighEnergyParticleStorage energyParticleStorage = go.AddOrGet<HighEnergyParticleStorage>();
-			energyParticleStorage.capacity = Config.Instance.LaserDrillconeCapacity;
+			energyParticleStorage.capacity = _storageCapacity;
 			energyParticleStorage.autoStore = true;
 			energyParticleStorage.PORT_ID = ID;
 			energyParticleStorage.showCapacityStatusItem = true;
 			energyParticleStorage.showCapacityAsMainStatus = true;
-
-
-
 		}
 
 		public override void DoPostConfigureComplete(GameObject go)
@@ -74,7 +92,8 @@ namespace Rockets_TinyYetBig.Buildings.Nosecones
 			BuildingTemplates.ExtendBuildingToRocketModuleCluster(go, null, ROCKETRY.BURDEN.MINOR);
 			go.GetComponent<ReorderableBuilding>().buildConditions.Add(new TopOnly());
 			go.AddOrGet<ExtendedClusterModuleAnimator>();
-			go.AddOrGetDef<NoseConeHEPHarvest.Def>().harvestSpeed = Config.Instance.LaserDrillconeSpeed;
+			//go.AddOrGet<ResourceHarvestModuleHEPInjector>();
+			go.AddOrGetDef<ResourceHarvestModuleHEP.Def>().harvestSpeed = Config.Instance.LaserDrillconeSpeed;
 		}
 	}
 }

@@ -1,10 +1,4 @@
-﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using TUNING;
+﻿using TUNING;
 using UnityEngine;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineering
@@ -15,7 +9,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineer
 
 		public override void ConfigureBuildingTemplate(GameObject go, Tag prefab_tag)
 		{
-			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.LightSource, false);
+			go.GetComponent<KPrefabID>().AddTag(GameTags.LightSource, false);
 		}
 
 		public override BuildingDef CreateBuildingDef()
@@ -45,7 +39,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineer
 			light2D.Offset = LIGHT2D.WALLLIGHT_OFFSET;
 			light2D.shape = LightShape.Circle;
 			light2D.drawOverlay = true;
-			go.AddOrGet<LEDTint>();
+			//go.AddOrGet<LEDTint>();
 			go.AddOrGetDef<LightController.Def>();
 		}
 

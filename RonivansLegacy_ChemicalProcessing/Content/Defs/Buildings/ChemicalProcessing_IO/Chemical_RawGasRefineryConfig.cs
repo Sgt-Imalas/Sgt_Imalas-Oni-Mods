@@ -1,12 +1,7 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
+using RonivansLegacy_ChemicalProcessing;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -23,12 +18,6 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		public static string ID = "Chemical_RawGasRefinery";
 
 		//--[ Identification and DLC stuff ]-----------------------------------
-		private void ConfigureRecipes() { }
-		public static readonly List<Storage.StoredItemModifier> GasRefineryStoredItemModifiers = [
-				Storage.StoredItemModifier.Hide,
-				Storage.StoredItemModifier.Seal,
-				Storage.StoredItemModifier.Insulate,
-			];
 
 		//--[ Special Settings ]-----------------------------------------------
 		private static readonly PortDisplayInput steamGasInputPort = new PortDisplayInput(ConduitType.Gas, new CellOffset(2, 1), null, new Color32(167, 180, 201, 255));  //Steam Input
@@ -44,7 +33,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			string[] ingredient_types = ["RefinedMetal", SimHashes.Steel.ToString()];
 
 			EffectorValues tier = NOISE_POLLUTION.NOISY.TIER6;
-			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 4, 5, "rawgas_refinery_kanim", 100, 30f, ingredient_mass, ingredient_types, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, tier);
+			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 4, 5, "rawgas_refinery_kanim", 100, 30f, ingredient_mass, ingredient_types, 800f, BuildLocationRule.OnFloorOrBuildingAttachPoint, BUILDINGS.DECOR.PENALTY.TIER2, tier);
 			buildingDef.Overheatable = false;
 			buildingDef.RequiresPowerInput = true;
 			buildingDef.EnergyConsumptionWhenActive = 420f;
@@ -56,18 +45,22 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			buildingDef.UtilityInputOffset = new CellOffset(2, 0);
 			buildingDef.OutputConduitType = ConduitType.Gas;
 			buildingDef.UtilityOutputOffset = new CellOffset(-1, 3);
+			buildingDef.attachablePosition = new CellOffset(0, 0);
+			buildingDef.AttachmentSlotTag = ModAssets.Tags.AIO_StackableMachine;
 			SoundUtils.CopySoundsToAnim("rawgas_refinery_kanim", "generatormethane_kanim");
 			return buildingDef;
 		}
 
 		public override void ConfigureBuildingTemplate(GameObject go, Tag prefab_tag)
 		{
+			ModAssets.AddMachineAttachmentPort(go);
+
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
 			go.AddOrGet<BuildingComplete>().isManuallyOperated = false;
 
 			Storage standardStorage = go.AddOrGet<Storage>();
 			standardStorage.capacityKg = 500f;
-			standardStorage.SetDefaultStoredItemModifiers(GasRefineryStoredItemModifiers);
+			standardStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			standardStorage.showInUI = true;
 
 			ConduitConsumer rawGasInput = go.AddOrGet<ConduitConsumer>();
@@ -99,7 +92,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			//--------------------------------------------------------------------
 
 			Storage outputStorage = go.AddOrGet<Storage>();
-			outputStorage.SetDefaultStoredItemModifiers(GasRefineryStoredItemModifiers);
+			outputStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			outputStorage.showInUI = true;
 
 			ConduitDispenser petrolOutput = go.AddOrGet<ConduitDispenser>();

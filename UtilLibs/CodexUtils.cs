@@ -3,13 +3,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using UnityEngine;
 
 namespace UtilLibs
 {
 	public static class CodexUtils
 	{
+		public static void HideFromCodex(GameObject go)
+		{
+			go.AddTag(GameTags.HideFromCodex);
+			go.AddTag(GameTags.DeprecatedContent);
+			go.AddTag(GameTags.HideFromSpawnTool);
+		}
 		public static void PostProcess(List<CodexEntry> resultList)
 		{
 			foreach (CodexEntry codexEntry in resultList)
@@ -37,7 +42,7 @@ namespace UtilLibs
 			}
 			catch (Exception ex)
 			{
-				Debug.LogWarning((object)ex);
+				Debug.LogWarning(ex);
 			}
 			if (yamlFiles == null || !yamlFiles.Any()) return;
 
@@ -69,7 +74,7 @@ namespace UtilLibs
 					}
 					catch (Exception ex)
 					{
-						DebugUtil.DevLogErrorFormat("CodexCache.CollectEntries failed to load [{0}]: {1}", (object)codexFile, (object)ex.ToString());
+						DebugUtil.DevLogErrorFormat("CodexCache.CollectEntries failed to load [{0}]: {1}", codexFile, ex.ToString());
 					}
 				}
 			}

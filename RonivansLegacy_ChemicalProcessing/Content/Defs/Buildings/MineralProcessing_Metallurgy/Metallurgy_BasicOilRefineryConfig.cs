@@ -1,11 +1,7 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
+using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -22,8 +18,6 @@ namespace Metallurgy.Buildings
 		//--[ Base Information ]-----------------------------------------------
 		public static string ID = "Metallurgy_BasicOilRefinery";
 
-		//--[ Identification and DLC stuff ]-----------------------------------
-		public static readonly List<Storage.StoredItemModifier> BasicRefineryStoredItemModifiers;
 
 		//--[ Special Settings ]-----------------------------------------------
 		private static readonly PortDisplayOutput CarbonDioxideGasOutputPort = new PortDisplayOutput(ConduitType.Gas, new CellOffset(0, 0));
@@ -36,12 +30,6 @@ namespace Metallurgy.Buildings
 
 			Color? methanePortColor = new Color32(255, 114, 33, 255);
 			methaneGasOutputPort = new PortDisplayOutput(ConduitType.Gas, new CellOffset(0, 1), null, methanePortColor);
-
-			List<Storage.StoredItemModifier> list1 = new List<Storage.StoredItemModifier>();
-			list1.Add(Storage.StoredItemModifier.Hide);
-			list1.Add(Storage.StoredItemModifier.Seal);
-			list1.Add(Storage.StoredItemModifier.Insulate);
-			BasicRefineryStoredItemModifiers = list1;
 		}
 
 		//--[ Building Definitions ]---------------------------------------------
@@ -69,7 +57,7 @@ namespace Metallurgy.Buildings
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
 			Storage storage = BuildingTemplates.CreateDefaultStorage(go, false);
 			storage.capacityKg = 4000f;
-			storage.SetDefaultStoredItemModifiers(BasicRefineryStoredItemModifiers);
+			storage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			go.AddOrGet<ElementConversionBuilding>();
 			Prioritizable.AddRef(go);
 
@@ -78,9 +66,11 @@ namespace Metallurgy.Buildings
 			coalFetch.RequestedItemTag = SimHashes.Carbon.CreateTag();
 			coalFetch.capacity = 500f;
 			coalFetch.refillMass = 100f;
-			coalFetch.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
+			coalFetch.choreTypeIDHash = Db.Get().ChoreTypes.PowerFetch.IdHash;
 
-			go.AddOrGet<SolidDeliverySelection>().Options = [SimHashes.Carbon.CreateTag(), SimHashes.Peat.CreateTag()];
+			var o = go.AddOrGet<SolidDeliverySelection>();
+			o.Options = [.. RefinementRecipeHelper.GetCombustibleSolids().Select(sh => sh.CreateTag())];
+			o.AnyTag = GameTags.CombustibleSolid;
 
 			ConduitConsumer crudeOilInput = go.AddComponent<ConduitConsumer>();
 			crudeOilInput.capacityTag = SimHashes.CrudeOil.CreateTag();
@@ -116,7 +106,7 @@ namespace Metallurgy.Buildings
 
 			PipedOptionalExhaust exhaustCO2 = go.AddComponent<PipedOptionalExhaust>();
 			exhaustCO2.dispenser = co2Output;
-			exhaustCO2.elementTag = SimHashes.CarbonDioxide.CreateTag();
+			exhaustCO2.elementTags = [SimHashes.CarbonDioxide.CreateTag()];
 			exhaustCO2.capacity = 10f;
 
 			PipedConduitDispenser methaneOutput = go.AddComponent<PipedConduitDispenser>();
@@ -129,7 +119,7 @@ namespace Metallurgy.Buildings
 
 			PipedOptionalExhaust exhaustMethane = go.AddComponent<PipedOptionalExhaust>();
 			exhaustMethane.dispenser = methaneOutput;
-			exhaustMethane.elementTag = SimHashes.Methane.CreateTag();
+			exhaustMethane.elementTags = [SimHashes.Methane.CreateTag()];
 			exhaustMethane.capacity = 10f;
 
 			Prioritizable.AddRef(go);

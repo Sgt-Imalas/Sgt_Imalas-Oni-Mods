@@ -1,14 +1,19 @@
-﻿using TUNING;
+﻿using Rockets_TinyYetBig.Content.ModDb;
+using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations.BuildingConfigInterfaces;
+using Rockets_TinyYetBig.Content.Scripts.Buildings.RocketModules;
+using System.Collections.Generic;
+using TUNING;
 using UnityEngine;
 
 namespace Rockets_TinyYetBig.Buildings.CargoBays
 {
-	public class GasCargoBayClusterLargeConfig : IBuildingConfig
+	public class GasCargoBayClusterLargeConfig : IBuildingConfig, IHasOtherConfigurables
 	{
 		public const string ID = "RTB_GasCargoBayClusterLarge";
 		public static float CAPACITY => !Config.Instance.RebalancedCargoCapacity ? CAPACITY_OFF : CAPACITY_ON;
 		public static float CAPACITY_OFF => 30000f;
 		public static float CAPACITY_ON => Config.Instance.GasCargoBayKgPerUnit * Config.Instance.CollossalCargoBayUnits;
+		public List<string> OtherConfigLabels() => ConfigLabelHelper.GetLargeCargobayDescriptors(CargoBay.CargoType.Gasses);
 
 		public override string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
 
@@ -55,7 +60,7 @@ namespace Rockets_TinyYetBig.Buildings.CargoBays
 			buildingDef.CanMove = true;
 			buildingDef.Cancellable = false;
 			buildingDef.ShowInBuildMenu = false;
-			ModAssets.AddCargoBayLogicPorts(buildingDef);
+			CustomCargoBayDB.AddCargoBayLogicPorts(buildingDef);
 			return buildingDef;
 		}
 
@@ -73,9 +78,11 @@ namespace Rockets_TinyYetBig.Buildings.CargoBays
 		public override void DoPostConfigureComplete(GameObject go)
 		{
 			go = BuildingTemplates.ExtendBuildingToClusterCargoBay(go, CAPACITY, STORAGEFILTERS.GASES, CargoBay.CargoType.Gasses);
+
 			BuildingTemplates.ExtendBuildingToRocketModuleCluster(go, (string)null, ROCKETRY.BURDEN.MEGA);
 
 			go.AddOrGet<CargoBayStatusMonitor>();
+			go.AddOrGet<CargoBayCollectionFilter>();
 		}
 	}
 }

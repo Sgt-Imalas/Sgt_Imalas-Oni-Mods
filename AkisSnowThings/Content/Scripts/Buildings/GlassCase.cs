@@ -1,9 +1,5 @@
 ﻿using KSerialization;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UtilLibs;
 
 namespace AkisSnowThings.Content.Scripts.Buildings
@@ -44,7 +40,9 @@ namespace AkisSnowThings.Content.Scripts.Buildings
 		private void UpdateSealables(Action<GlassCaseSealable> fn)
 		{
 			var pooledList = ListPool<ScenePartitionerEntry, GameScenePartitioner>.Allocate();
-			GameScenePartitioner.Instance.GatherEntries(building.GetExtents(), GameScenePartitioner.Instance.completeBuildings, pooledList);
+			var extends = building.GetExtents();
+
+			GameScenePartitioner.Instance.GatherEntries(extends.x,extends.y,extends.width,extends.height, GameScenePartitioner.Instance.completeBuildings, pooledList);
 
 			foreach (var scenePartitionerEntry in pooledList)
 			{
@@ -53,6 +51,7 @@ namespace AkisSnowThings.Content.Scripts.Buildings
 					fn(sealable);
 				}
 			}
+			pooledList.Recycle();
 		}
 
 		public void UpdateAnimation(bool rotated)

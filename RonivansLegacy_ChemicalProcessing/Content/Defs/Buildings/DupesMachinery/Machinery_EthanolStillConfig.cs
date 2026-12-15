@@ -1,11 +1,4 @@
-﻿using RonivansLegacy_ChemicalProcessing;
-using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -47,14 +40,14 @@ namespace Dupes_Machinery.Ethanol_Still
 			ykg.RequestedItemTag = SimHashes.Sucrose.CreateTag();
 			ykg.capacity = 500f;
 			ykg.refillMass = 200f;
-			ykg.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
+			ykg.choreTypeIDHash = Db.Get().ChoreTypes.MachineFetch.IdHash;
 
 			ManualDeliveryKG ykg2 = go.AddComponent<ManualDeliveryKG>();
 			ykg2.SetStorage(storage);
 			ykg2.RequestedItemTag = SimHashes.SlimeMold.CreateTag();
 			ykg2.capacity = 200f;
 			ykg2.refillMass = 50f;
-			ykg2.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
+			ykg2.choreTypeIDHash = Db.Get().ChoreTypes.MachineFetch.IdHash;
 
 			ConduitConsumer consumer = go.AddOrGet<ConduitConsumer>();
 			consumer.conduitType = ConduitType.Liquid;
@@ -72,7 +65,7 @@ namespace Dupes_Machinery.Ethanol_Still
 		public override BuildingDef CreateBuildingDef()
 		{
 			EffectorValues noise = NOISE_POLLUTION.NOISY.TIER3;
-			BuildingDef def = BuildingTemplates.CreateBuildingDef("EthanolStill", 4, 5, "ethanol_still_kanim", 100, 30f, BUILDINGS.CONSTRUCTION_MASS_KG.TIER4, MATERIALS.REFINED_METALS, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, noise, 0.2f);
+			BuildingDef def = BuildingTemplates.CreateBuildingDef(ID, 4, 5, "ethanol_still_kanim", 100, 30f, BUILDINGS.CONSTRUCTION_MASS_KG.TIER4, MATERIALS.REFINED_METALS, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, noise, 0.2f);
 			def.RequiresPowerInput = true;
 			def.EnergyConsumptionWhenActive = 120f;
 			def.ExhaustKilowattsWhenActive = 21f;

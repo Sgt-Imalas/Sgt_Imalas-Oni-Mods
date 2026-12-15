@@ -1,4 +1,5 @@
 ﻿using KSerialization;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace RotatableRadboltStorage
@@ -19,20 +20,23 @@ namespace RotatableRadboltStorage
 		private HighEnergyParticleStorage targetHEPStorage;
 		public float PercentFull => targetHEPStorage.Particles / targetHEPStorage.capacity;
 
-		private static readonly EventSystem.IntraObjectHandler<HEPStorageThreshold> OnCopySettingsDelegate = new((component, data) => component.OnCopySettings(data));
-		private static readonly EventSystem.IntraObjectHandler<HEPStorageThreshold> UpdateLogicCircuitDelegate = new((component, data) => component.UpdateLogicCircuit(data));
+
+		[MyCmpAdd]
+		CopyBuildingSettings settings;
+
+		private static readonly System.Action<object,object> OnCopySettingsDelegate = new((component, data) => (component as HEPStorageThreshold).OnCopySettings(data));
+		private static readonly System.Action<object,object> UpdateLogicCircuitDelegate = new((component, data) => (component as HEPStorageThreshold).UpdateLogicCircuit(null));
 
 		public override void OnSpawn()
 		{
 			base.OnSpawn();
-			this.Subscribe((int)GameHashes.CopySettings, OnCopySettingsDelegate);
-			this.Subscribe((int)GameHashes.OperationalChanged, UpdateLogicCircuitDelegate);
+			this.Sub((int)GameHashes.CopySettings, OnCopySettingsDelegate);
+			this.Sub((int)GameHashes.OperationalChanged, UpdateLogicCircuitDelegate);
 
 		}
 		public override void OnCleanUp()
 		{
-			this.Unsubscribe((int)GameHashes.CopySettings, OnCopySettingsDelegate);
-			this.Unsubscribe((int)GameHashes.OperationalChanged, UpdateLogicCircuitDelegate);
+			this.UnsubAll();
 			base.OnCleanUp();
 		}
 
@@ -42,13 +46,15 @@ namespace RotatableRadboltStorage
 		}
 		private void OnCopySettings(object data)
 		{
-			HEPStorageThreshold component = ((GameObject)data).GetComponent<HEPStorageThreshold>();
-			if (!(component != null))
+			if (data is not GameObject go)
 				return;
+			if (!go.TryGetComponent<HEPStorageThreshold>(out var component))
+				return;
+
 			this.ActivateValue = component.ActivateValue;
 			this.DeactivateValue = component.DeactivateValue;
 		}
-		private void UpdateLogicCircuit(object data)
+		private void UpdateLogicCircuit(object _)
 		{
 			float num = Mathf.RoundToInt(this.PercentFull * 100f);
 			if (this.activated)
@@ -84,6 +90,33 @@ namespace RotatableRadboltStorage
 				this.UpdateLogicCircuit(null);
 			}
 		}
+		public static void Blueprints_SetData(GameObject source, JObject data)
+		{
+			if (source.TryGetComponent<HEPStorageThreshold>(out var behavior))
+			{
+				var t1 = data.GetValue("ActivateValue");
+				var t2 = data.GetValue("DeactivateValue");
+				if (t1 == null || t2 == null)
+					return;
+				var _ActivateValue = t1.Value<float>();
+				var _DeactivateValue = t2.Value<float>();
+
+				behavior.ActivateValue = _ActivateValue;
+				behavior.DeactivateValue = _DeactivateValue;
+			}
+		}
+		public static JObject Blueprints_GetData(GameObject source)
+		{
+			if (source.TryGetComponent<HEPStorageThreshold>(out var behavior))
+			{
+				return new JObject()
+				{
+					{ "ActivateValue", behavior.ActivateValue},
+					{ "DeactivateValue", behavior.DeactivateValue},
+				};
+			}
+			return null;
+		}
 
 		public float MinValue => 0.0f;
 
@@ -91,14 +124,14 @@ namespace RotatableRadboltStorage
 
 		public bool UseWholeNumbers => true;
 
-		public string ActivateTooltip => STRINGS.BUILDINGS.PREFABS.BATTERYSMART.DEACTIVATE_TOOLTIP;
+		public string ActivateTooltip => STRINGS.BUILDINGS.PREFABS.SMARTRESERVOIR.DEACTIVATE_TOOLTIP;
 
-		public string DeactivateTooltip => STRINGS.BUILDINGS.PREFABS.BATTERYSMART.ACTIVATE_TOOLTIP;
+		public string DeactivateTooltip => STRINGS.BUILDINGS.PREFABS.SMARTRESERVOIR.ACTIVATE_TOOLTIP;
 
-		public string ActivationRangeTitleText => STRINGS.BUILDINGS.PREFABS.BATTERYSMART.SIDESCREEN_TITLE;
+		public string ActivationRangeTitleText => STRINGS.BUILDINGS.PREFABS.SMARTRESERVOIR.SIDESCREEN_TITLE;
 
-		public string ActivateSliderLabelText => STRINGS.BUILDINGS.PREFABS.BATTERYSMART.SIDESCREEN_DEACTIVATE;
+		public string ActivateSliderLabelText => STRINGS.BUILDINGS.PREFABS.SMARTRESERVOIR.SIDESCREEN_DEACTIVATE;
 
-		public string DeactivateSliderLabelText => STRINGS.BUILDINGS.PREFABS.BATTERYSMART.SIDESCREEN_ACTIVATE;
+		public string DeactivateSliderLabelText => STRINGS.BUILDINGS.PREFABS.SMARTRESERVOIR.SIDESCREEN_ACTIVATE;
 	}
 }

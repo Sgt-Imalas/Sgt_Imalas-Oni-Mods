@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using UnityEngine;
-using UtilLibs;
 using static Descriptor;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts.Descriptors
@@ -35,11 +30,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts.Descriptors
 			}
 			return text;
 		}
-		public List<Descriptor> GetDescriptors(GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
-			return [new(
+			descriptors.Add(new(
 				FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.NAME, CachedWattage), 
-				FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.TOOLTIP, CachedWattage, CachedMaxWattage),DescriptorType.Requirement)];
+				FormatDescriptor(global::STRINGS.BUILDING.STATUSITEMS.FRIDGESTEADY.TOOLTIP, CachedWattage, CachedMaxWattage),DescriptorType.Requirement));
 		}
 	}
 }

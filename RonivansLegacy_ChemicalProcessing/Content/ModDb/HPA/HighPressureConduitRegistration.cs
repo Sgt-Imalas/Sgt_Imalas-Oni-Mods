@@ -1,9 +1,8 @@
-﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb.HPA;
+﻿using PeterHan.PLib.Core;
+using RonivansLegacy_ChemicalProcessing.Content.ModDb.HPA;
+using RonivansLegacy_ChemicalProcessing.Content.ModDb.ModIntegrations;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using UtilLibs;
 
@@ -11,18 +10,42 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
 	class HighPressureConduitRegistration
 	{
+		/// <summary>
+		/// ModIntegration:
+		/// if your mod modifies the base capacity of conduits,
+		/// please put these modified values into PRegistry under the respective key,
+		/// that way this mod can adjust its conduit patches for high capacity piping:
+		/// 
+		/// example:
+		/// PRegistry.PutData("ConduitCapacity_Gas", yourGasCapacity);
+		/// </summary>
+		public static readonly string
+			PRegistryCache_ConduitCapacity_Solid = "ConduitCapacity_Solid",
+			PRegistryCache_ConduitCapacity_Liquid = "ConduitCapacity_Liquid",
+			PRegistryCache_ConduitCapacity_Gas = "ConduitCapacity_Gas";
+
+
+
 		//cache this to avoid calling config.instance each time
 		private static bool _usingInsulatedSolidRails;
 		private static bool _capInit = false;
+		private static float _gasMult = -1, _liquidMult = -1, _solidMult = -1, _logisticMult = -1;
 		private static float _gasCap_hp = -1, _liquidCap_hp = -1, _solidCap_hp = -1, _solidCap_logistic = -1;
 		private static float _gasCap_reg = -1, _liquidCap_reg = -1, _solidCap_reg = -1;
-		private static Color32 _gasFlowOverlay = new Color32(169, 209, 251, 0), _gasFlowTint = new Color32(176, 176, 176, 255),
+		private static Color32
+			_gasFlowOverlay = new Color32(169, 209, 251, 0), _gasFlowTint = new Color32(176, 176, 176, 255),
+			_gasFlowRadiantOverlay = _gasFlowOverlay, _gasFlowRadiantTint = new Color32(178, 163, 115, 255),
 			_liquidFlowOverlay = new Color32(92, 144, 121, 0), _liquidFlowTint = new Color32(92, 144, 121, 255),
+			_liquidFlowRadiantOverlay = new Color32(182, 203, 146, 0), _liquidRadiantFlowTint = new Color32(154, 107, 66, 255),
 			_solidOverlayTint = new(166, 175, 230, 0), _logisticOverlayTint = new(152, 193, 150, 0);
 
 		public static float SolidCap_HP => _solidCap_hp;
 		public static float SolidCap_Logistic => _solidCap_logistic;
 		public static float SolidCap_Regular => _solidCap_reg;
+
+		public static float GasCap_HP => _gasCap_hp;
+		public static float LiquidCap_HP => _liquidCap_hp;
+
 
 		public static HashSet<int>
 			ValveOutputs_Liquid = [],
@@ -61,20 +84,80 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			ClearEverything();
 			InitCache();
 		}
-		private static void InitCache()
-		{
-			if (!_capInit)
-			{
-				_capInit = true;
-				_gasCap_hp = Config.Instance.HPA_Capacity_Gas;
-				_liquidCap_hp = Config.Instance.HPA_Capacity_Liquid;
-				_solidCap_hp = Config.Instance.HPA_Capacity_Solid;
-				_solidCap_logistic = Config.Instance.Logistic_Rail_Capacity;
 
+		static void TryGetCachedPRegistryConduitValues()
+		{
+			float solid = PRegistry.GetData<float>(PRegistryCache_ConduitCapacity_Solid);
+			if (solid != default)
+			{
+				SgtLogger.l("Found PRegistry cached value for SolidConduit: " + solid);
+				_solidCap_reg = solid;
+			}
+			float liquid = PRegistry.GetData<float>(PRegistryCache_ConduitCapacity_Liquid);
+			if (liquid != default)
+			{
+				SgtLogger.l("Found PRegistry cached value for LiquidConduit: " + liquid);
+				_liquidCap_reg = liquid;
+			}
+			float gas = PRegistry.GetData<float>(PRegistryCache_ConduitCapacity_Gas);
+			if (gas != default)
+			{
+				SgtLogger.l("Found PRegistry cached value for GasConduit: " + gas);
+				_gasCap_reg = gas;
+			}
+		}
+
+		public static void InitCache(bool force = false)
+		{
+			if (!_capInit || force)
+			{
+				if (force)
+					SgtLogger.l("Re-Initializing PipeCapacity Cache");
+				else
+					SgtLogger.l("Initializing PipeCapacity Cache");
+
+				_capInit = true;
+
+				///loading vanilla values
 				_gasCap_reg = ConduitFlow.MAX_GAS_MASS;
 				_liquidCap_reg = ConduitFlow.MAX_LIQUID_MASS;
 				_solidCap_reg = SolidConduitFlow.MAX_SOLID_MASS;
+
+				_gasMult = Config.Instance.HPA_Capacity_Gas_Multiplier;
+				_liquidMult = Config.Instance.HPA_Capacity_Liquid_Multiplier;
+				_solidMult = Config.Instance.HPA_Capacity_Solid_Multiplier;
+				_logisticMult = Config.Instance.Logistic_Rail_Capacity_Multiplier;
+
 				_usingInsulatedSolidRails = Config.Instance.HPA_Rails_Insulation_Mod_Enabled;
+
+				///Checking if CustomizeBuilding is installed and if it adds custom values
+				if (CustomizeBuildings.TryGetModifiedConduitValues(out float solid, out float liquid, out float gas))
+				{
+					_solidCap_reg = solid;
+					_liquidCap_reg = liquid;
+					_gasCap_reg = gas;
+				}
+				TryGetCachedPRegistryConduitValues();
+				///logistic rails total capacity
+				_solidCap_logistic = _logisticMult * _solidCap_reg;
+
+				///High pressure conduits total capacity
+				_gasCap_hp = _gasMult * _gasCap_reg;
+				_liquidCap_hp = _liquidMult * _liquidCap_reg;
+				_solidCap_hp = _solidMult * _solidCap_reg;
+
+				SgtLogger.l($"Pipe Capacity Values cached:" +
+					$"\nLogistic Rails: capacity: {_solidCap_logistic}, multiplier: {_logisticMult}" +
+					$"\nRegular Conduits:" +
+					$"\n- Solid: capacity: {_solidCap_reg}" +
+					$"\n- Liquid: capacity: {_liquidCap_reg}" +
+					$"\n- Gas: capacity: {_gasCap_reg}" +
+					$"\nHigh Pressure Conduits:" +
+					$"\n- Solid: capacity: {_solidCap_hp}, multiplier: {_solidMult}" +
+					$"\n- Liquid: capacity: {_liquidCap_hp}, multiplier: {_liquidMult}" +
+					$"\n- Gas: capacity: {_gasCap_hp}, multiplier: {_gasMult}");
+
+				HighPressureConduitEventHandler.RefreshDamageSetting();
 			}
 		}
 
@@ -183,21 +266,21 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		{
 			if (currentConduitType == ConduitType.Gas)
 			{
-				return (_gasCap_hp / _gasCap_reg);
+				return _gasMult;
 			}
 			else if (currentConduitType == ConduitType.Liquid)
 			{
-				return (_liquidCap_hp / _liquidCap_reg);
+				return _liquidMult;
 			}
 			else if (currentConduitType == ConduitType.Solid)
 			{
-				return (_solidCap_hp / _solidCap_reg);
+				return _solidMult;
 			}
 			return 1;
 		}
 		public static float GetLogisticConduitMultiplier()
 		{
-			return _solidCap_logistic / _solidCap_reg;
+			return _logisticMult;
 		}
 
 		public static float GetMaxConduitCapacityAt(int cell, ConduitType type, bool isBridge = false)
@@ -246,24 +329,27 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			throw new NotImplementedException("Tried getting invalid conduit type");
 		}
 
-		public static bool TryGetOutputHPACapacityAt(int cell, ConduitType type, out float capacity, bool bridge = false)
+		public static bool TryGetOutputHPACapacityAt(int cell, ConduitType type, out float capacity, bool bridge = false, bool ignoreValves = true)
 		{
-			switch (type)
+			if (!ignoreValves)
 			{
-				case ConduitType.Gas:
-					if(ValveOutputs_Gas.Contains(cell))
-					{
-						capacity = CachedRegularConduitCapacity(type);
-						return false;
-					}
-					break;
-				case ConduitType.Liquid:
-					if (ValveOutputs_Liquid.Contains(cell))
-					{
-						capacity = CachedRegularConduitCapacity(type);
-						return false;
-					}
-					break;
+				switch (type)
+				{
+					case ConduitType.Gas:
+						if (ValveOutputs_Gas.Contains(cell))
+						{
+							capacity = CachedRegularConduitCapacity(type);
+							return false;
+						}
+						break;
+					case ConduitType.Liquid:
+						if (ValveOutputs_Liquid.Contains(cell))
+						{
+							capacity = CachedRegularConduitCapacity(type);
+							return false;
+						}
+						break;
+				}
 			}
 
 			capacity = CachedHPAConduitCapacity(type);
@@ -304,35 +390,41 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			}
 		}
 
-
-
-		public static bool HasHighPressureConduitAt(int cell, ConduitType type, bool showContents, out Color32 tint)
+		public static bool HasTintableHighPressureConduitAt(int cell, ConduitType type, bool showContents, bool isRadiant, out Color32 tint)
 		{
 			if (HasHighPressureConduitAt(cell, type, false))
 			{
-				tint = GetColorForConduitType(type, showContents);
+				tint = GetColorForConduitType(type, showContents, radiant: isRadiant);
 				return true;
 			}
 			tint = Color.white;
 			return false;
 		}
-		public static Color32 GetColorForConduitType(ConduitType conduitType, bool overlay, bool lowCap = false)
+		public static Color32 GetColorForConduitType(ConduitType conduitType, bool overlay, bool lowCap = false, bool radiant = false)
 		{
 			if (conduitType == ConduitType.Gas)
-				return overlay ? _gasFlowOverlay : _gasFlowTint;
+				if (radiant)
+					return overlay ? _gasFlowRadiantOverlay : _gasFlowRadiantTint;
+				else
+					return overlay ? _gasFlowOverlay : _gasFlowTint;
 			else if (conduitType == ConduitType.Liquid)
-				return overlay ? _liquidFlowOverlay : _liquidFlowTint;
+				if (radiant)
+					return overlay ? _liquidFlowRadiantOverlay : _liquidRadiantFlowTint;
+				else
+					return overlay ? _liquidFlowOverlay : _liquidFlowTint;
 			else if (conduitType == ConduitType.Solid)
 				return lowCap ? _logisticOverlayTint : _solidOverlayTint;
 			return Color.white;
 		}
 
 
-		public static void RegisterConduit(GameObject conduit)
+		public static void RegisterConduit(GameObject conduit, ObjectLayer layer = ObjectLayer.NumLayers)
 		{
 			if (conduit.TryGetComponent<Building>(out var buildingComplete))
 			{
-				switch (buildingComplete.Def.ObjectLayer)
+				if (layer == ObjectLayer.NumLayers)
+					layer = buildingComplete.Def.ObjectLayer;
+				switch (layer)
 				{
 					case ObjectLayer.SolidConduit:
 						All_Solid.Add(buildingComplete.NaturalBuildingCell());
@@ -358,11 +450,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 				}
 			}
 		}
-		public static void UnregisterConduit(GameObject conduit)
+		public static void UnregisterConduit(GameObject conduit, ObjectLayer layer = ObjectLayer.NumLayers)
 		{
 			if (conduit.TryGetComponent<Building>(out var buildingComplete))
 			{
-				switch (buildingComplete.Def.ObjectLayer)
+				if (layer == ObjectLayer.NumLayers)
+					layer = buildingComplete.Def.ObjectLayer;
+				switch (layer)
 				{
 					case ObjectLayer.SolidConduit:
 						All_Solid.Remove(buildingComplete.NaturalBuildingCell());
@@ -388,79 +482,89 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 				}
 			}
 		}
-		public static void UnregisterHighPressureConduit(HighPressureConduit conduit)
+		public static void UnregisterHighPressureConduit(GameObject conduitGO, ObjectLayer layer = ObjectLayer.NumLayers)
 		{
-			AllHighPressureConduitGOHandles.Remove(conduit.gameObject.GetInstanceID());
-			switch (conduit.buildingComplete.Def.ObjectLayer)
+			if (conduitGO.TryGetComponent<Building>(out var buildingComplete))
 			{
-				case ObjectLayer.SolidConduit:
-					HPA_Solid.Remove(conduit.buildingComplete.NaturalBuildingCell());
-					break;
-				case ObjectLayer.SolidConduitConnection:
-					HPA_SolidBridge.Remove(conduit.buildingComplete.GetUtilityInputCell());
-					HPA_SolidBridge.Remove(conduit.buildingComplete.GetUtilityOutputCell());
-					break;
-				case ObjectLayer.LiquidConduit:
-					HPA_Liquid.Remove(conduit.buildingComplete.NaturalBuildingCell());
-					break;
-				case ObjectLayer.LiquidConduitConnection:
-					HPA_LiquidBridge.Remove(conduit.buildingComplete.GetUtilityInputCell());
-					HPA_LiquidBridge.Remove(conduit.buildingComplete.GetUtilityOutputCell());
-					break;
-				case ObjectLayer.GasConduit:
-					HPA_Gas.Remove(conduit.buildingComplete.NaturalBuildingCell());
-					break;
-				case ObjectLayer.GasConduitConnection:
-					HPA_GasBridge.Remove(conduit.buildingComplete.GetUtilityInputCell());
-					HPA_GasBridge.Remove(conduit.buildingComplete.GetUtilityOutputCell());
-					break;
-			}
-			if (conduit.InsulateSolidContents)
-			{
-				//AllInsulatedSolidConduitGOHandles.Remove(conduit.gameObject.GetInstanceID());
-				AllInsulatedSolidConduitCells.Remove(conduit.NaturalBuildingCell());
-			}
-			UnregisterConduit(conduit.gameObject);
-		}
-		public static void RegisterHighPressureConduit(HighPressureConduit conduit)
-		{
-			AllHighPressureConduitGOHandles.Add(conduit.gameObject.GetInstanceID());
+				if (layer == ObjectLayer.NumLayers)
+					layer = buildingComplete.Def.ObjectLayer;
 
-			switch (conduit.buildingComplete.Def.ObjectLayer)
-			{
-				case ObjectLayer.SolidConduit:
-					HPA_Solid.Add(conduit.buildingComplete.NaturalBuildingCell());
-					break;
-				case ObjectLayer.SolidConduitConnection:
-					HPA_SolidBridge.Add(conduit.buildingComplete.GetUtilityInputCell());
-					HPA_SolidBridge.Add(conduit.buildingComplete.GetUtilityOutputCell());
-					break;
-				case ObjectLayer.LiquidConduit:
-					HPA_Liquid.Add(conduit.buildingComplete.NaturalBuildingCell());
-					break;
-				case ObjectLayer.LiquidConduitConnection:
-					HPA_LiquidBridge.Add(conduit.buildingComplete.GetUtilityInputCell());
-					HPA_LiquidBridge.Add(conduit.buildingComplete.GetUtilityOutputCell());
-					break;
-				case ObjectLayer.GasConduit:
-					HPA_Gas.Add(conduit.buildingComplete.NaturalBuildingCell());
-					break;
-				case ObjectLayer.GasConduitConnection:
-					HPA_GasBridge.Add(conduit.buildingComplete.GetUtilityInputCell());
-					HPA_GasBridge.Add(conduit.buildingComplete.GetUtilityOutputCell());
-					break;
+				AllHighPressureConduitGOHandles.Remove(conduitGO.GetInstanceID());
+				switch (layer)
+				{
+					case ObjectLayer.SolidConduit:
+						HPA_Solid.Remove(buildingComplete.NaturalBuildingCell());
+						break;
+					case ObjectLayer.SolidConduitConnection:
+						HPA_SolidBridge.Remove(buildingComplete.GetUtilityInputCell());
+						HPA_SolidBridge.Remove(buildingComplete.GetUtilityOutputCell());
+						break;
+					case ObjectLayer.LiquidConduit:
+						HPA_Liquid.Remove(buildingComplete.NaturalBuildingCell());
+						break;
+					case ObjectLayer.LiquidConduitConnection:
+						HPA_LiquidBridge.Remove(buildingComplete.GetUtilityInputCell());
+						HPA_LiquidBridge.Remove(buildingComplete.GetUtilityOutputCell());
+						break;
+					case ObjectLayer.GasConduit:
+						HPA_Gas.Remove(buildingComplete.NaturalBuildingCell());
+						break;
+					case ObjectLayer.GasConduitConnection:
+						HPA_GasBridge.Remove(buildingComplete.GetUtilityInputCell());
+						HPA_GasBridge.Remove(buildingComplete.GetUtilityOutputCell());
+						break;
+				}
+				if (conduitGO.TryGetComponent<HighPressureConduit>(out var hpc) && hpc.InsulateSolidContents)
+				{
+					//AllInsulatedSolidConduitGOHandles.Remove(conduit.gameObject.GetInstanceID());
+					AllInsulatedSolidConduitCells.Remove(buildingComplete.NaturalBuildingCell());
+				}
 			}
-			if (conduit.InsulateSolidContents)
+			UnregisterConduit(conduitGO, layer);
+		}
+		public static void RegisterHighPressureConduit(GameObject conduitGO, ObjectLayer layer = ObjectLayer.NumLayers)
+		{
+			AllHighPressureConduitGOHandles.Add(conduitGO.gameObject.GetInstanceID());
+			if (conduitGO.TryGetComponent<Building>(out var buildingComplete))
 			{
-				AllInsulatedSolidConduitCells.Add(conduit.buildingComplete.PlacementCells.Min());
-				//AllInsulatedSolidConduitGOHandles.Add(conduit.gameObject.GetInstanceID());
+				if (layer == ObjectLayer.NumLayers)
+					layer = buildingComplete.Def.ObjectLayer;
+				switch (layer)
+				{
+					case ObjectLayer.SolidConduit:
+						HPA_Solid.Add(buildingComplete.NaturalBuildingCell());
+						break;
+					case ObjectLayer.SolidConduitConnection:
+						HPA_SolidBridge.Add(buildingComplete.GetUtilityInputCell());
+						HPA_SolidBridge.Add(buildingComplete.GetUtilityOutputCell());
+						break;
+					case ObjectLayer.LiquidConduit:
+						HPA_Liquid.Add(buildingComplete.NaturalBuildingCell());
+						break;
+					case ObjectLayer.LiquidConduitConnection:
+						HPA_LiquidBridge.Add(buildingComplete.GetUtilityInputCell());
+						HPA_LiquidBridge.Add(buildingComplete.GetUtilityOutputCell());
+						break;
+					case ObjectLayer.GasConduit:
+						HPA_Gas.Add(buildingComplete.NaturalBuildingCell());
+						break;
+					case ObjectLayer.GasConduitConnection:
+						HPA_GasBridge.Add(buildingComplete.GetUtilityInputCell());
+						HPA_GasBridge.Add(buildingComplete.GetUtilityOutputCell());
+						break;
+				}
+				if (conduitGO.TryGetComponent<HighPressureConduit>(out var hpc) && hpc.InsulateSolidContents)
+				{
+					AllInsulatedSolidConduitCells.Add(buildingComplete.NaturalBuildingCell());
+					//AllInsulatedSolidConduitGOHandles.Add(conduit.gameObject.GetInstanceID());
+				}
 			}
-			RegisterConduit(conduit.gameObject);
+			RegisterConduit(conduitGO, layer);
 		}
 
 		public static void RegisterDecompressionValve(HPA_DecompressionOutput valve)
 		{
-			switch(valve.ConduitDispenser.conduitType)
+			switch (valve.ConduitDispenser.conduitType)
 			{
 				case ConduitType.Gas:
 					ValveOutputs_Gas.Add(valve.building.GetUtilityOutputCell());
@@ -489,27 +593,25 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			}
 		}
 
-		public static void RegisterDynamicSolidConduitDispenser(HPA_DynamicSolidConduitDispenser solidConduitDispenser)
+		public static void RegisterDynamicSolidConduitDispenser(GameObject solidConduitDispenserGO)
 		{
-			SgtLogger.l("RegisterDynamicSolidConduitDispenser: Registering " + solidConduitDispenser.name + " at cell " + solidConduitDispenser.transform.position + " with instance id " + solidConduitDispenser.gameObject.GetInstanceID());
-			DynamicSolidConduitDispenserHandles.Add(solidConduitDispenser.gameObject.GetInstanceID());
+			SgtLogger.l("RegisterDynamicSolidConduitDispenser: Registering " + solidConduitDispenserGO.name + " at cell " + solidConduitDispenserGO.transform.position + " with instance id " + solidConduitDispenserGO.GetInstanceID());
+			DynamicSolidConduitDispenserHandles.Add(solidConduitDispenserGO.GetInstanceID());
 		}
 
-		public static void UnregisterDynamicSolidConduitDispenser(HPA_DynamicSolidConduitDispenser solidConduitDispenser)
+		public static void UnregisterDynamicSolidConduitDispenser(GameObject solidConduitDispenserGO)
 		{
-			SgtLogger.l("Unregistering " + solidConduitDispenser.name + " at cell " + solidConduitDispenser.transform.position + " with instance id " + solidConduitDispenser.gameObject.GetInstanceID());
-			DynamicSolidConduitDispenserHandles.Remove(solidConduitDispenser.gameObject.GetInstanceID());
+			SgtLogger.l("Unregistering " + solidConduitDispenserGO.name + " at cell " + solidConduitDispenserGO.transform.position + " with instance id " + solidConduitDispenserGO.GetInstanceID());
+			DynamicSolidConduitDispenserHandles.Remove(solidConduitDispenserGO.GetInstanceID());
 		}
 		public static bool IsDynamicSolidConduitDispenser(SolidConduitDispenser dispenser)
 		{
 			if (dispenser == null || dispenser.gameObject == null)
 				return false;
-			SgtLogger.l(dispenser.gameObject.name + " -> " + dispenser.gameObject.GetInstanceID());
-
 			return DynamicSolidConduitDispenserHandles.Contains(dispenser.gameObject.GetInstanceID());
 		}
 
-		static Dictionary<Pickupable,SimTemperatureTransfer> _cachedPickupables = new(2048);
+		static Dictionary<Pickupable, SimTemperatureTransfer> _cachedPickupables = new(2048);
 
 		internal static Pickupable SetInsulatedState(Pickupable pickupable, bool sealAndInsulate)
 		{
@@ -541,11 +643,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		}
 		internal static void RegisterPickupable(Pickupable instance)
 		{
-			if(!_usingInsulatedSolidRails || instance == null || instance.gameObject == null || instance.deleteOffGrid)
+			if (!_usingInsulatedSolidRails || instance == null || instance.gameObject == null || instance.deleteOffGrid)
 				return;
 			if (_cachedPickupables.ContainsKey(instance))
 				return;
-			if (instance.TryGetComponent<SimTemperatureTransfer>(out var _tempTransfer) )
+			if (instance.TryGetComponent<SimTemperatureTransfer>(out var _tempTransfer))
 			{
 				_cachedPickupables[instance] = _tempTransfer;
 			}
@@ -561,8 +663,17 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		}
 		public static Pickupable DumpItem(Pickupable pickupable, float mass, float targetMass, int dumpCell, GameObject target)
 		{
+			if (pickupable == null)
+				return pickupable;
 			float amountToDump = (mass - targetMass);
+
+			if (Mathf.Approximately(amountToDump, 0) || amountToDump < 0)
+				return pickupable;
+
 			var droppedExcess = pickupable.Take(amountToDump);
+			if (droppedExcess.IsNullOrDestroyed() || droppedExcess.gameObject == null || droppedExcess.transform == null)
+				return pickupable;
+
 			///drop excess mass
 			SolidConduit.GetFlowManager().DumpPickupable(droppedExcess);
 			droppedExcess.transform.SetPosition(Grid.CellToPosCCC(dumpCell, Grid.SceneLayer.Ore));

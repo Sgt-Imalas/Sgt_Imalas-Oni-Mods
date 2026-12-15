@@ -1,15 +1,13 @@
 ﻿using HarmonyLib;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb.HPA;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using UtilLibs;
+using UtilLibs.ModAPIClasses;
 
 namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 {
@@ -17,7 +15,9 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 	{
 		private static readonly FieldInfo maxMass = AccessTools.Field(typeof(ConduitFlow), nameof(ConduitFlow.MaxMass));
 		private static readonly MethodInfo conduitContentsAddMass = AccessTools.Method(typeof(ConduitFlow.ConduitContents), nameof(ConduitFlow.ConduitContents.AddMass));
-		private static readonly MethodInfo replaceMaxMassAtCell = AccessTools.Method(typeof(ConduitFlow_Patches), nameof(ReplaceMaxMassAtCell));
+		private static readonly MethodInfo replaceMaxMassAtCell_ConduitUpdate = AccessTools.Method(typeof(ConduitFlow_Patches), nameof(ReplaceMaxMassAtCell));
+		private static readonly MethodInfo replaceMaxMassAtCell_AddElement = AccessTools.Method(typeof(ConduitFlow_Patches), nameof(ReplaceMaxMassAtCell_AddElement));
+
 		private static readonly MethodInfo doOverpressureDamageAtCell = AccessTools.Method(typeof(ConduitFlow_Patches), nameof(DoOverpressureDamageAtCell));
 
 		///Modify MaxMass if needed for pressurized pipes when determining if the conduit is full.
@@ -73,18 +73,22 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 		{
 			[HarmonyPrepare]
 			public static bool Prepare() => Config.Instance.HighPressureApplications_Enabled;
-			public static IEnumerable<CodeInstruction> Transpiler(ILGenerator _, IEnumerable<CodeInstruction> orig)
+			public static IEnumerable<CodeInstruction> Transpiler(ILGenerator generator, MethodBase original, IEnumerable<CodeInstruction> orig)
 			{
 				var codes = orig.ToList();
-
+				int locIndex = 13;
 				//variable: int cell2; index 13;
 				///int cell2 = this.soaInfo.GetCell(conduitFromDirection.idx);
 				///Debug.Assert(cell2 != -1);
 				///ConduitFlow.ConduitContents contents1 = this.grid[cell2].contents;
+				///
 
+				if (TranspilerHelper.GetLocIndexOfFirst<ConduitFlow.ConduitContents>(original, out int contentIndex))
+					locIndex = contentIndex - 1;
 
+				SgtLogger.l("ConduitFlow_UpdateConduit_Patch LocIndex: " + locIndex);
 				//This variable is used for the patch to determine the cell of the conduit being updated. The cell is then used in determining what its MaxMass (max capacity) should be
-				CodeInstruction getCellInstruction = new CodeInstruction(OpCodes.Ldloc_S, 13);
+				CodeInstruction getCellInstruction = new CodeInstruction(OpCodes.Ldloc_S, locIndex);
 				foreach (CodeInstruction code in orig)
 				{
 					foreach (CodeInstruction result in HandleMaxCapacityAndPressureDamage(code, getCellInstruction, true))
@@ -100,6 +104,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 		{
 			[HarmonyPrepare]
 			public static bool Prepare() => Config.Instance.HighPressureApplications_Enabled;
+			[HarmonyPriority(Priority.LowerThanNormal)]
 			public static IEnumerable<CodeInstruction> Transpiler(ILGenerator _, IEnumerable<CodeInstruction> orig)
 			{
 				CodeInstruction getCellInstruction = new CodeInstruction(OpCodes.Ldarg_1); //int cell_idx : The first argument of the method being called (Ldarg_0 is the instance (this) reference)
@@ -124,7 +129,10 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 				yield return original; //old amount on stack
 				yield return new CodeInstruction(OpCodes.Ldarg_0); //injecting conduitflow instance
 				yield return getCellInstruction; //injecting cell
-				yield return new CodeInstruction(OpCodes.Call, replaceMaxMassAtCell); //consume the three, returing a potentially changed max amount
+												 //consume the three, returning a potentially changed max amount. call different method for AddElement to look if its a reduction valve
+				yield return isUpdateConduit
+					? new CodeInstruction(OpCodes.Call, replaceMaxMassAtCell_ConduitUpdate)
+					: new CodeInstruction(OpCodes.Call, replaceMaxMassAtCell_AddElement);
 			}
 
 			///During the UpdateConduit method, the ConduitContents.AddMass method is called to move the contents from one pipe to the next.
@@ -139,12 +147,20 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 			}
 			else
 				yield return original;
+
 		}
 
 		///Replace max mass check if the conduit is HighPressure
 		private static float ReplaceMaxMassAtCell(float standardMax, ConduitFlow conduitFlow, int cell_idx)
 		{
-			if(!HighPressureConduitRegistration.TryGetOutputHPACapacityAt(cell_idx, conduitFlow.conduitType, out float increasedCap))
+			if (!HighPressureConduitRegistration.TryGetOutputHPACapacityAt(cell_idx, conduitFlow.conduitType, out float increasedCap))
+				return standardMax;
+			return increasedCap;
+		}
+		///Replace max mass check if the conduit is HighPressure
+		private static float ReplaceMaxMassAtCell_AddElement(float standardMax, ConduitFlow conduitFlow, int cell_idx)
+		{
+			if (!HighPressureConduitRegistration.TryGetOutputHPACapacityAt(cell_idx, conduitFlow.conduitType, out float increasedCap, ignoreValves: false))
 				return standardMax;
 			return increasedCap;
 		}
@@ -154,7 +170,35 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 		private static void DoOverpressureDamageAtCell(ConduitFlow conduitFlow, ConduitFlow.GridNode sender, int cell_idx)
 		{
 			///if the conduit is not high pressure, this check fails, therefore it should receive damage
-			HighPressureConduitEventHandler.PressureDamageHandling(cell_idx,conduitFlow.conduitType, sender.contents.mass, HighPressureConduitRegistration.GetMaxConduitCapacityAt(cell_idx, conduitFlow.conduitType));
-		}		
+			HighPressureConduitEventHandler.PressureDamageHandling(cell_idx, conduitFlow.conduitType, sender.contents.mass, HighPressureConduitRegistration.GetMaxConduitCapacityAt(cell_idx, conduitFlow.conduitType));
+		}
+
+		static bool HighPressurePipeCanTakeTransitionDamage(ConduitFlow __instance, int conduit_idx)
+		{
+			GameObject conduitGo = __instance.soaInfo.GetConduitGO(conduit_idx);
+			if (conduitGo == null)
+				return true;
+			if (!HighPressureConduitRegistration.TryGetHPACapacityAt(__instance.soaInfo.GetCell(conduit_idx), __instance.conduitType, out float maxCapacity))
+				return true;
+
+
+			if (__instance.soaInfo.GetConduit(conduit_idx).GetContents(__instance).mass <= maxCapacity * ConduitFlow.PERCENT_MAX_MASS_FOR_STATE_CHANGE_DAMAGE)
+				return false;
+
+			return true;
+		}
+
+
+		[HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.FreezeConduitContents))]
+		public class ConduitFlow_FreezeConduitContents_Patch
+		{
+			public static bool Prefix(ConduitFlow __instance, int conduit_idx) => HighPressurePipeCanTakeTransitionDamage(__instance, conduit_idx);
+		}
+
+		[HarmonyPatch(typeof(ConduitFlow), nameof(ConduitFlow.MeltConduitContents))]
+		public class ConduitFlow_MeltConduitContents_Patch
+		{
+			public static void Prefix(ConduitFlow __instance, int conduit_idx) => HighPressurePipeCanTakeTransitionDamage(__instance, conduit_idx);
+		}
 	}
 }

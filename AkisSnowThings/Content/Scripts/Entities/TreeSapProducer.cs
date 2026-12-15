@@ -1,11 +1,6 @@
 ﻿using AkisSnowThings.Content.Defs.Plants;
 using AkisSnowThings.Content.Scripts.Elements;
 using Klei.AI;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UtilLibs;
 
 namespace AkisSnowThings.Content.Scripts.Entities
@@ -33,9 +28,9 @@ namespace AkisSnowThings.Content.Scripts.Entities
 		{
 			base.OnSpawn();
 			growth = this.GetComponent<Growing>();
-			GameScheduler.Instance.ScheduleNextFrame("logging tree", (_) =>
+			GameScheduler.Instance.ScheduleNextGameTick("logging tree", (_) =>
 			{
-				foreach (var modifier in plantModifiers.GetAmounts())
+				foreach (var modifier in plantModifiers.GetAmounts().ModifierList)
 					SgtLogger.l("Modifier: " + modifier.amount.Name + ": " + modifier.value);
 				foreach (var attribute in plantModifiers.GetAttributes())
 				{
@@ -78,7 +73,7 @@ namespace AkisSnowThings.Content.Scripts.Entities
 			if (plantModifiers != null)
 			{
 				var db = Db.Get();
-				float totalWoodYield = plantModifiers.GetPreModifiedAttributeValue(db.PlantAttributes.YieldAmount);
+				float totalWoodYield = plantModifiers.GetPreModifiedAttributeValue(db.PlantAttributes.YieldFactor);
 
 				float yieldModifier =  totalWoodYield / EvergreenTreeConfig.HARVEST_MASS;
 				//SgtLogger.l("yield modifier: "+yieldModifier);

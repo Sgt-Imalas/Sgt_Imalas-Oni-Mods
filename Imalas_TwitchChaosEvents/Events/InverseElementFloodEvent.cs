@@ -36,7 +36,7 @@ namespace Imalas_TwitchChaosEvents.Events
 
 				GameScheduler.Instance.Schedule("creeper rain cheese protection toast", 5f, _ =>
 				{
-					ToastManager.InstantiateToastWithPosTarget(
+					ToastHelper.InstantiateToastWithPosTarget(
 					STRINGS.CHAOSEVENTS.SPACECHEESEDETECTED.TOAST,
 					string.Format(STRINGS.CHAOSEVENTS.SPACECHEESEDETECTED.TOASTTEXT, EventName, dupe), Grid.CellToPos(NEWcell));
 				});
@@ -76,11 +76,13 @@ namespace Imalas_TwitchChaosEvents.Events
 
 			if (!ChaosTwitch_SaveGameStorage.Instance.InvertedWaterGotSpawned)
 			{
-				toastText += "\n\n" + string.Format(STRINGS.CHAOSEVENTS.INVERSEELEMENT.NEW_BUILDINGS,"2");
+				toastText += "\n\n" + string.Format(STRINGS.CHAOSEVENTS.INVERSEELEMENT.NEW_BUILDINGS,"2") ;
+				toastText += "\n - " + STRINGS.BUILDINGS.PREFABS.ITCE_ELECTROLYZERINVERTED.NAME;
+				toastText += "\n - " + STRINGS.BUILDINGS.PREFABS.ITCE_WATERPURIFIERINVERTED.NAME;
 			}
 
 
-			ToastManager.InstantiateToastWithPosTarget(
+			ToastHelper.InstantiateToastWithPosTarget(
 				STRINGS.CHAOSEVENTS.INVERSEELEMENT.TOAST,
 				toastText,
 				Grid.CellToPos(nearestCell)

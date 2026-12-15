@@ -1,13 +1,9 @@
 ﻿using HarmonyLib;
-using Mono.Cecil.Cil;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using UtilLibs;
 using static ConduitFlowVisualizer;
@@ -17,7 +13,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 	class ConduitFlowVisualizer_Patches
 	{
 		/// <summary>
-		/// This patch overrides the colored border of the blobs to the custom overlay colors of the HPA conduits
+		/// This patch overrides the colored border of the color blobs to the custom overlay colors of the HPA conduits
 		/// </summary>
 		[HarmonyPatch(typeof(ConduitFlowVisualizer), nameof(ConduitFlowVisualizer.GetCellTintColour))]
 		public class ConduitFlowVisualizer_GetCellTintColour_Patch
@@ -26,7 +22,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 			public static bool Prepare() => Config.Instance.HighPressureApplications_Enabled;
 			public static bool Prefix(ConduitFlowVisualizer __instance, int cell, ref Color32 __result)
 			{
-				if (HighPressureConduitRegistration.HasHighPressureConduitAt(cell, __instance.flowManager.conduitType, __instance.showContents, out var changedTint))
+				if (HighPressureConduitRegistration.HasTintableHighPressureConduitAt(cell, __instance.flowManager.conduitType, __instance.showContents, __instance.radiantCells.Contains(cell), out var changedTint))
 				{
 					__result = changedTint;
 					return false;
@@ -34,63 +30,6 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 				return true;
 			}
 		}
-
-		/// <summary>
-		/// this patch overrides the tinting color the high pressure conduits receive in their respective conduit overlays
-		/// </summary>
-        [HarmonyPatch(typeof(OverlayModes.ConduitMode), nameof(OverlayModes.ConduitMode.Update))]
-        public class OverlayModes_ConduitMode_Update_Patch
-		{
-			[HarmonyPrepare]
-			public static bool Prepare() => Config.Instance.HighPressureApplications_Enabled;
-			static HashedString ViewMode;
-            public static void Prefix(OverlayModes.ConduitMode __instance)
-            {
-				ViewMode = __instance.ViewMode();
-            }
-
-            public static IEnumerable<CodeInstruction> Transpiler(ILGenerator _, IEnumerable<CodeInstruction> orig)
-            {
-                var Colorset_GetColorByName = AccessTools.Method(typeof(ColorSet),nameof(ColorSet.GetColorByName));
-                var ReplaceConduitColor = AccessTools.Method(typeof(OverlayModes_ConduitMode_Update_Patch),nameof(ReplaceHPConduitColor));
-
-				var GetColorByName = AccessTools.Method(typeof(ColorSet), nameof(ColorSet.GetColorByName));
-				//var set_TintColour = AccessTools.PropertySetter(typeof(KAnimControllerBase), nameof(KAnimControllerBase.TintColour));
-
-				var codes = orig.ToList();
-
-				// SaveLoadRoot layerTarget;
-				int layerTargetIdx = 12;
-				foreach (CodeInstruction original in orig)
-				{
-					if (original.Calls(GetColorByName))
-					{
-						yield return original; //puts the color on the stack
-						yield return new CodeInstruction(OpCodes.Ldloc_S, layerTargetIdx); //current layer target 
-						yield return new CodeInstruction(OpCodes.Call, ReplaceConduitColor); //ReplaceHPConduitColor
-					}
-					else
-						yield return original;
-				}
-			}
-
-			private static Color32 ReplaceHPConduitColor(Color32 oldColor, SaveLoadRoot currentItem)
-            {
-				if (HighPressureConduitRegistration.IsHighPressureConduit(currentItem.gameObject.GetInstanceID()))
-				{
-					if (ViewMode == OverlayModes.LiquidConduits.ID)
-					{
-						return HighPressureConduitRegistration.GetColorForConduitType(ConduitType.Liquid, true);
-					}
-					else if (ViewMode == OverlayModes.GasConduits.ID)
-					{
-						return HighPressureConduitRegistration.GetColorForConduitType(ConduitType.Gas, true);
-					}
-				}
-				return oldColor;
-            }
-
-        }
 
 		/// <summary>
 		/// This transpiler adjusts the blob filled state on high pressure pipes
@@ -103,7 +42,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 			public static bool Prepare() => Config.Instance.HighPressureApplications_Enabled;
 
 			static ConduitType CurrentConduitType;
-			public static void Prefix(RenderMeshContext shared_data)
+			public static void Prefix(ref RenderMeshContext shared_data)
 			{
 				CurrentConduitType = shared_data.outer.flowManager.conduitType;
 			}

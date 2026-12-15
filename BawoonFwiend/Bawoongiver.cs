@@ -87,7 +87,7 @@ namespace BawoonFwiend
 			ConduitConsumer.forceAlwaysSatisfied = UseManualDelivery;
 			ConduitConsumer.satisfied = UseManualDelivery;
 
-			requireInput.CheckRequirements(true);
+			requireInput.CheckRequirements();
 			//requireInput.SetRequirements(true, !UseManualDelivery);
 			//requireInput.requireConduitHasMass = !UseManualDelivery;
 
@@ -299,7 +299,7 @@ namespace BawoonFwiend
 			if (ModEnabled == false)
 			{
 				var allskins = EnabledBalloonSkins.Keys.ToList();
-				for (int i = EnabledBalloonSkins.Count - 1; i > 0; --i)
+				for (int i = EnabledBalloonSkins.Count - 1; i >= 0; --i)
 				{
 					var skin = allskins[i];
 					if (skin.modID == modID)
@@ -394,16 +394,13 @@ namespace BawoonFwiend
 		//}
 
 
-		List<Descriptor> IGameObjectEffectDescriptor.GetDescriptors(
-		  GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
-			List<Descriptor> descs = new List<Descriptor>();
 			Descriptor descriptor = new Descriptor();
 			descriptor.SetupDescriptor((string)global::STRINGS.UI.BUILDINGEFFECTS.RECREATION, (string)global::STRINGS.UI.BUILDINGEFFECTS.TOOLTIPS.RECREATION);
-			descs.Add(descriptor);
+			descriptors.Add(descriptor);
 			//Effect.AddModifierDescriptions(this.gameObject, descs, "Balloonfriend", true);
-			this.AddRequirementDesc(descs, ModAssets.Tags.BalloonGas, Config.Instance.GasMass);
-			return descs;
+			this.AddRequirementDesc(descriptors, ModAssets.Tags.BalloonGas, Config.Instance.GasMass);
 		}
 
 		public class States :

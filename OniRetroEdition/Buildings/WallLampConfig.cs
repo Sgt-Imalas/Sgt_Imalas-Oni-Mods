@@ -1,5 +1,7 @@
-﻿using TUNING;
+﻿using HarmonyLib;
+using TUNING;
 using UnityEngine;
+using UtilLibs;
 
 namespace OniRetroEdition.Buildings
 {
@@ -13,7 +15,7 @@ namespace OniRetroEdition.Buildings
 			string[] buildingResources =
 				{
 				MATERIALS.REFINED_METAL,
-				MATERIALS.TRANSPARENT
+				MATERIALS.ALL_GLASSES
 			};
 			EffectorValues none = NOISE_POLLUTION.NONE;
 			EffectorValues tieR1_2 = BUILDINGS.DECOR.BONUS.TIER0;
@@ -41,7 +43,7 @@ namespace OniRetroEdition.Buildings
 		public override void ConfigureBuildingTemplate(GameObject go, Tag prefab_tag)
 		{
 			BuildingConfigManager.Instance.IgnoreDefaultKComponent(typeof(RequiresFoundation), prefab_tag);
-			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.LightSource);
+			go.GetComponent<KPrefabID>().AddTag(GameTags.LightSource); 
 		}
 
 		public override void DoPostConfigureComplete(GameObject go)
@@ -60,6 +62,12 @@ namespace OniRetroEdition.Buildings
 			light2D.shape = LightShape.Circle;
 			light2D.drawOverlay = true;
 			go.AddOrGetDef<LightController.Def>();
+
+			var lumaFlies = go.TryAddOrGetModComponent("VFNT_LumaFlies");
+			if (lumaFlies != null)
+			{
+				Traverse.Create(lumaFlies).Field("FlyOffset").SetValue(new Vector3(0, -0.5f));
+			}
 		}
 	}
 }

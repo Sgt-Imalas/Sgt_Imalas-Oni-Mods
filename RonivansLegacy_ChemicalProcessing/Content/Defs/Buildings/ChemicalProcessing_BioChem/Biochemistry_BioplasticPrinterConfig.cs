@@ -1,12 +1,8 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing;
+using RonivansLegacy_ChemicalProcessing.Content.Defs.Entities.Gaskets;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -20,17 +16,11 @@ namespace Biochemistry.Buildings
 	public class Biochemistry_BioplasticPrinterConfig : IBuildingConfig
 	{
 		public static string ID = "Biochemistry_BioplasticPrinter";
-
-
-		private static readonly List<Storage.StoredItemModifier> BioRefineryStoredItemModifiers = [
-				Storage.StoredItemModifier.Hide,
-				Storage.StoredItemModifier.Preserve,
-				Storage.StoredItemModifier.Insulate,
-				Storage.StoredItemModifier.Seal,
-			];
+		public static readonly float EMITMASS = 30f;
 
 		private static readonly PortDisplayInput co2GasInputPort = new PortDisplayInput(ConduitType.Gas, new CellOffset(1, 0), null, new Color32(186, 186, 186, 255));
 
+		private static readonly PortDisplayOutput pWaterOutputPort = new PortDisplayOutput(ConduitType.Liquid, new CellOffset(1, 0));
 
 		public override BuildingDef CreateBuildingDef()
 		{
@@ -44,30 +34,36 @@ namespace Biochemistry.Buildings
 			buildingDef.AudioCategory = "HollowMetal";
 			buildingDef.InputConduitType = ConduitType.Liquid;
 			buildingDef.UtilityInputOffset = new CellOffset(2, 0);
+			buildingDef.PermittedRotations = PermittedRotations.FlipH;
 			SoundUtils.CopySoundsToAnim("bioplastic_printer_kanim", "plasticrefinery_kanim");
 			return buildingDef;
 		}
 
+		static float MushbarConsumption = 1 / (5f * 600f);
 		public override void ConfigureBuildingTemplate(GameObject go, Tag prefab_tag)
 		{
+			Tag oil = SimHashes.PhytoOil.CreateTag();
+
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
-			Polymerizer polymerizer = go.AddOrGet<Polymerizer>();
-			polymerizer.emitMass = 30f;
-			polymerizer.emitTag = GameTagExtensions.Create(ModElements.BioPlastic_Solid);
+			CustomPolymerizer polymerizer = go.AddOrGet<CustomPolymerizer>();
+			polymerizer.OilElementTag = oil;
+			polymerizer.emitMass = EMITMASS;
+			polymerizer.emitTag = ModElements.BioPlastic_Solid.Tag;
 			polymerizer.emitOffset = new Vector3(0f, 1f, 0f);
 
 			Storage storage = BuildingTemplates.CreateDefaultStorage(go, false);
-			storage.SetDefaultStoredItemModifiers(BioRefineryStoredItemModifiers);
+			storage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
 			storage.capacityKg = 300f;
 			//storage.showCapacityStatusItem = true;
 			//storage.showCapacityAsMainStatus = true;
 			//storage.showDescriptor = true;
 
+
 			ConduitConsumer vegOilInput = go.AddOrGet<ConduitConsumer>();
 			vegOilInput.conduitType = ConduitType.Liquid;
 			vegOilInput.consumptionRate = 10f;
 			vegOilInput.capacityKG = 50f;
-			vegOilInput.capacityTag = ModElements.VegetableOil_Liquid.Tag;
+			vegOilInput.capacityTag = oil;
 			vegOilInput.forceAlwaysSatisfied = true;
 			vegOilInput.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 
@@ -80,29 +76,62 @@ namespace Biochemistry.Buildings
 			ethanolInput.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 			ethanolInput.AssignPort(co2GasInputPort);
 
+
+			PipedConduitDispenser pWaterDispenser = go.AddComponent<PipedConduitDispenser>();
+			pWaterDispenser.elementFilter = [SimHashes.DirtyWater];
+			pWaterDispenser.AssignPort(pWaterOutputPort);
+			pWaterDispenser.alwaysDispense = true;
+			//pWaterDispenser.SkipSetOperational = true;
+
+
 			ManualDeliveryKG mushbar_delivery = go.AddOrGet<ManualDeliveryKG>();
 			mushbar_delivery.RequestedItemTag = MushBarConfig.ID.ToTag();
 			mushbar_delivery.SetStorage(storage);
-			mushbar_delivery.capacity = 5f;
-			mushbar_delivery.refillMass = 2f;
-			mushbar_delivery.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
-
+			mushbar_delivery.capacity = 4f;
+			mushbar_delivery.refillMass = 1f;
+			mushbar_delivery.choreTypeIDHash = Db.Get().ChoreTypes.MachineFetch.IdHash;
 			ElementConverter elementConverter = go.AddOrGet<ElementConverter>();
 			elementConverter.consumedElements =
 			[
-			new ElementConverter.ConsumedElement(ModElements.VegetableOil_Liquid.Tag, 0.40f, true),
+			new ElementConverter.ConsumedElement(oil, 0.90f, true),
 			new ElementConverter.ConsumedElement(SimHashes.CarbonDioxide.CreateTag(), 0.10f, true),
-			new ElementConverter.ConsumedElement(MushBarConfig.ID.ToTag(), 0.002f, true)
+			new ElementConverter.ConsumedElement(MushBarConfig.ID.ToTag(), MushbarConsumption, true)
 			];
 			elementConverter.outputElements =
 			[
-			new ElementConverter.OutputElement(0.50f, ModElements.BioPlastic_Solid, 296.15f, false, true, 0f, 0.5f, 1f, byte.MaxValue, 0, true)
+			new ElementConverter.OutputElement(0.50f, ModElements.BioPlastic_Solid, 296.15f, false, true, 0f, 0.5f),
+			new ElementConverter.OutputElement(0.40f, SimHashes.DirtyWater, UtilMethods.GetKelvinFromC(10), true, true, 0f, 0.5f)
 			];
+			var selector = go.AddOrGet<BioplasticPrinterSelector>();
 
-			ElementDropper elementDropper = go.AddComponent<ElementDropper>();
-			elementDropper.emitMass = 25f;
-			elementDropper.emitTag = ModElements.BioPlastic_Solid.Tag;
-			elementDropper.emitOffset = new Vector3(0f, 1f, 0f);
+			float timeToCraft = 50 / 0.5f;
+			ManualCodexConversionRegistry.AddConversion(
+				ModElements.BioPlastic_Solid.Tag, 50f / timeToCraft,
+				ID, 0,
+				BioPlasticGasketConfig.ID, 1 / timeToCraft,
+				RonivansLegacy_ChemicalProcessing.STRINGS.BUILDINGS.PREFABS.BIOCHEMISTRY_BIOPLASTICPRINTER.NAME
+				, inputCustomFormating: (tag, amount, continuous) => GameUtil.GetFormattedMass(amount, GameUtil.TimeSlice.PerCycle)
+				, outputCustomFormating: (tag, amount, continuous) => GameUtil.GetFormattedMass(amount, GameUtil.TimeSlice.PerCycle));
+
+			//RecipeBuilder.Create(ID, timeToCraft)
+			//	.Input(oil, timeToCraft * 0.9f)
+			//	.Input(SimHashes.CarbonDioxide, timeToCraft * 0.9f)
+			//	.Input(MushBarConfig.ID.ToTag(), timeToCraft * MushbarConsumption)
+			//	.Output(BioPlasticGasketConfig.ID, 1)
+			//	.Output(SimHashes.DirtyWater, timeToCraft * 0.40f)
+			//	.NameDisplay(ComplexRecipe.RecipeNameDisplay.IngredientToResult)
+			//	.Build();
+
+
+			//ElementDropper bioPlasticDropper = go.AddComponent<ElementDropper>();
+			//bioPlasticDropper.emitMass = 25f;
+			//bioPlasticDropper.emitTag = ModElements.BioPlastic_Solid.Tag;
+			//bioPlasticDropper.emitOffset = new Vector3(0f, 1f, 0f);
+
+			ElementDropper gasketDropper = go.AddComponent<ElementDropper>();
+			gasketDropper.emitMass = 1f;
+			gasketDropper.emitTag = BioPlasticGasketConfig.ID;
+			gasketDropper.emitOffset = new Vector3(0f, 1f, 0f);
 
 			go.AddOrGet<DropAllWorkable>();
 			Prioritizable.AddRef(go);
@@ -114,6 +143,7 @@ namespace Biochemistry.Buildings
 			PortDisplayController controller = go.AddComponent<PortDisplayController>();
 			controller.Init(go);
 			controller.AssignPort(go, co2GasInputPort);
+			controller.AssignPort(go, pWaterOutputPort);
 		}
 
 		public override void DoPostConfigureComplete(GameObject go)

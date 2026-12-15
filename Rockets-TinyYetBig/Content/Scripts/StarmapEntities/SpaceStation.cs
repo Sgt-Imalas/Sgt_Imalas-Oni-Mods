@@ -81,11 +81,11 @@ namespace Rockets_TinyYetBig.SpaceStations
 
 		public override string Name => this.l_name;
 		//public override bool IsVisible => true;
-		public override EntityLayer Layer => EntityLayer.POI;
+		public override EntityLayer Layer => ENTITY_LAYER;
 		public override bool SpaceOutInSameHex() => false;
 		public override ClusterRevealLevel IsVisibleInFOW => ClusterRevealLevel.Visible;
 
-		//public override Sprite GetUISprite() => Assets.GetSprite("rocket_landing"); //Def.GetUISprite((object)this.gameObject).first;
+		//public override Sprite GetUISprite() => Assets.GetSprite("rocket_landing"); //Def.GetUISprite(this.gameObject).first;
 		public override Sprite GetUISprite()
 		{
 			return Def.GetUISpriteFromMultiObjectAnim(AnimConfigs[0].animFile);
@@ -118,22 +118,22 @@ namespace Rockets_TinyYetBig.SpaceStations
 			{
 				var interiorWorld = SpaceStationManager.Instance.CreateSpaceStationInteriorWorld(gameObject, InteriorTemplate, InteriorSize, BuildableInterior, null, Location);
 				SpaceStationInteriorId = interiorWorld.id;
-				SgtLogger.debuglog("new WorldID:" + SpaceStationInteriorId);
+				SgtLogger.debuglog("new WorldID :" + SpaceStationInteriorId);
 				SgtLogger.debuglog("ADDED NEW SPACE STATION INTERIOR");
 
 				if (ShouldDrawBarriers)
 					DrawBarriers();
 			}
-			if (!RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Contains(SpaceStationInteriorId))
-				RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Add(SpaceStationInteriorId);
+			RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Add(SpaceStationInteriorId);
 			base.OnSpawn();
 
 			var world = ClusterManager.Instance.GetWorld(SpaceStationInteriorId);
-			if(world == null||world.gameObject.IsNullOrDestroyed())
+			if (world == null || world.gameObject.IsNullOrDestroyed())
 			{
 				SgtLogger.error("space station onspawn failed to initialize world");
 				return;
 			}
+			world.isModuleInterior = false;
 
 			world.AddTag(Tags.IsSpaceStation);
 			if (IsDerelict && !world.HasTag(Tags.IsDerelict))
@@ -158,9 +158,9 @@ namespace Rockets_TinyYetBig.SpaceStations
 			m_clusterTraveler.validateTravelCB = null;
 
 
-			this.Subscribe<SpaceStation>(1102426921, NameChangedHandler);
+			this.Sub(1102426921, (data)=> SetStationName(data));
 		}
-		private static EventSystem.IntraObjectHandler<SpaceStation> NameChangedHandler = new EventSystem.IntraObjectHandler<SpaceStation>((System.Action<SpaceStation, object>)((cmp, data) => cmp.SetStationName(data)));
+		private new static EventSystem.IntraObjectHandler<SpaceStation> NameChangedHandler = new EventSystem.IntraObjectHandler<SpaceStation>(((cmp, data) => cmp.SetStationName(data)));
 		public void SetStationName(object newName)
 		{
 			SetStationName((string)newName);
@@ -172,8 +172,8 @@ namespace Rockets_TinyYetBig.SpaceStations
 			base.name = "Space Station: " + newName;
 			ClusterManager.Instance.Trigger(1943181844, newName);
 		}
-		private bool CanTravel(bool tryingToLand) => !tryingToLand;
-		private float GetSpeed() => 1f;
+		private new bool CanTravel(bool tryingToLand) => !tryingToLand;
+		private new float GetSpeed() => 1f;
 		public void DestroySpaceStation()
 		{
 			this.SetExploding();
@@ -236,7 +236,7 @@ namespace Rockets_TinyYetBig.SpaceStations
 		const int lvl2Width = 70;
 		const int lvl3Width = 100;
 
-		bool CanUpgrade => this._currentSpaceStationType == 0 && (ModAssets.Techs.SpaceStationTechMedium?.IsComplete()??false) || this._currentSpaceStationType == 1 && (ModAssets.Techs.SpaceStationTechLarge?.IsComplete()??false);
+		bool CanUpgrade => this._currentSpaceStationType == 0 && (ModAssets.Techs.SpaceStationTechMedium?.IsComplete() ?? false) || this._currentSpaceStationType == 1 && (ModAssets.Techs.SpaceStationTechLarge?.IsComplete() ?? false);
 
 		void UpgradeStation()
 		{
@@ -311,7 +311,7 @@ namespace Rockets_TinyYetBig.SpaceStations
 
 			if (_currentSpaceStationType > 0)
 				return;
-
+			_currentSpaceStationType = 1;
 			var world = ClusterManager.Instance.GetWorld(SpaceStationInteriorId);
 			DrawOuterBarriers(world);
 			DrawLeveledBarriers(world, lvl1Width);
@@ -319,8 +319,8 @@ namespace Rockets_TinyYetBig.SpaceStations
 
 		public override void OnCleanUp()
 		{
-			if (RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Contains(SpaceStationInteriorId))
-				RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Remove(SpaceStationInteriorId);
+			RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Remove(SpaceStationInteriorId);
+			this.UnsubAll();
 			base.OnCleanUp();
 		}
 
@@ -331,11 +331,14 @@ namespace Rockets_TinyYetBig.SpaceStations
 		public string SidescreenButtonText => CanUpgrade ? "Upgrade Space Station" : "No Upgrade Available";
 
 		public string SidescreenButtonTooltip => CanUpgrade ? "Upgrade your space station to the next level, increasing its available space" : this._currentSpaceStationType == 2 ? "station has reached its max size" : "find more artifacts to unlock the next station size";
+
+		public static readonly EntityLayer ENTITY_LAYER = EntityLayer.POI;
+
 		public void SetButtonTextOverride(ButtonMenuTextOverride textOverride)
 		{
 		}
 
-		public bool SidescreenEnabled() => true;
+		public bool SidescreenEnabled() => !IsDerelict;
 
 		public bool SidescreenButtonInteractable() => CanUpgrade;
 

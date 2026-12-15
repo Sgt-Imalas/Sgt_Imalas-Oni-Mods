@@ -1,9 +1,4 @@
-﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Linq;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -18,7 +13,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineer
 		{
 			string kanim = "floor_wooden_kanim";
 			float[] mass = [375,75];
-			string[] cost = [GameTags.BuildableRaw.ToString(),GameTags.BuildingWood.ToString()];
+			string[] cost = [MATERIALS.RAW_MINERALS_OR_WOOD.First(), GameTags.BuildingWood.ToString()];
 
 			BuildingDef def = BuildingTemplates.CreateBuildingDef(ID, 1, 1, kanim, 100, 5f, mass, cost, 1600f, BuildLocationRule.Tile, BUILDINGS.DECOR.BONUS.TIER1, NOISE_POLLUTION.NONE);
 			BuildingTemplates.CreateFoundationTileDef(def);
@@ -57,7 +52,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineer
 			go.AddOrGet<Insulator>();
 
 			go.AddOrGet<TileTemperature>();
-			go.AddOrGet<KAnimGridTileVisualizer>().blockTileConnectorID = Hash.SDBMLower("tiles_wooden_comp_tops");
+			go.AddOrGet<KAnimGridTileVisualizer>().blockTileConnectorID = ModHashes.SDBMLower("tiles_wooden_comp_tops");
 			go.AddOrGet<BuildingHP>().destroyOnDamaged = true;
 			//go.AddOrGet<TileTemperature>();
 		}

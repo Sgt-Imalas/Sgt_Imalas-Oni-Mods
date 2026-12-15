@@ -21,12 +21,12 @@ namespace BathTub.Duck
 		{
 			this.m_onSelectObjectDelegate = new System.Action<object>(this.OnSelect);
 			base.OnSpawn();
-			this.Subscribe((int)GameHashes.SelectObject, m_onSelectObjectDelegate);
+			this.Sub((int)GameHashes.SelectObject, m_onSelectObjectDelegate);
 			ScheduleNextQuack();
 		}
 		public override void OnCleanUp()
 		{
-			this.Unsubscribe((int)GameHashes.SelectObject, m_onSelectObjectDelegate);
+			this.UnsubAll();
 			if (NextQuackHandle.IsValid)
 				NextQuackHandle.ClearScheduler();
 
@@ -46,7 +46,8 @@ namespace BathTub.Duck
 
 		void OnSelect(object data)
 		{
-			if (!(bool)data) //on deselect
+			bool selected = ((Boxed<bool>)data).value;
+			if (!selected) //on deselect
 				return;
 			ModAssets.PlayRandomSqueak(this);
 		}

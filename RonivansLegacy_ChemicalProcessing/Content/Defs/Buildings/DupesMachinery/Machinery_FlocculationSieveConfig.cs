@@ -1,13 +1,7 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -38,8 +32,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		//--[ Building Definitions ]-------------------------------------------
 		public override BuildingDef CreateBuildingDef()
 		{
-			float[] ingredient_mass = [200f, 100f];
-			string[] ingredient_types = [GameTags.Steel.ToString(), GameTags.Plastic.ToString()];
+			float[] ingredient_mass = [200f, 2f];
+			string[] ingredient_types = [GameTags.Steel.ToString(), GameTags.BuildingGasket.ToString()];
 
 			EffectorValues tier = NOISE_POLLUTION.NOISY.TIER2;
 			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 4, 3, "flocculation_tank_kanim", 100, 30f, ingredient_mass, ingredient_types, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER1, tier);
@@ -54,6 +48,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			buildingDef.UtilityInputOffset = new CellOffset(-1, 1);
 			buildingDef.OutputConduitType = ConduitType.Liquid;
 			buildingDef.UtilityOutputOffset = new CellOffset(-1, 0);
+			buildingDef.PermittedRotations = PermittedRotations.FlipH;
+			buildingDef.ViewMode = OverlayModes.LiquidConduits.ID;
 			SoundUtils.CopySoundsToAnim("flocculation_tank_kanim", "waterpurifier_kanim");
 			return buildingDef;
 		}
@@ -89,7 +85,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			pollutedWaterInput.forceAlwaysSatisfied = true;
 			pollutedWaterInput.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 			pollutedWaterInput.AssignPort(pollutedWaterInputPort);
-			
+
 			if (chemproc)
 			{
 				PortConduitConsumer toxicSlurryInput = go.AddComponent<PortConduitConsumer>();
@@ -116,9 +112,11 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				CoalmanualDeliveryKG.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
 			}
 
+			Tag filter = GameTags.Filter;
+
 			ManualDeliveryKG SandmanualDeliveryKG = go.AddComponent<ManualDeliveryKG>();
 			SandmanualDeliveryKG.SetStorage(standardStorage);
-			SandmanualDeliveryKG.RequestedItemTag = SimHashes.Sand.CreateTag();
+			SandmanualDeliveryKG.RequestedItemTag = filter;
 			SandmanualDeliveryKG.capacity = 200f;
 			SandmanualDeliveryKG.refillMass = 50f;
 			SandmanualDeliveryKG.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
@@ -134,10 +132,11 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 					new ElementConverter.ConsumedElement(SimHashes.ChlorineGas.CreateTag(), 0.0025f),
 					new ElementConverter.ConsumedElement(SimHashes.CrushedRock.CreateTag(), 0.024f),
 					new ElementConverter.ConsumedElement(SimHashes.RefinedCarbon.CreateTag(), 0.034f),
-					new ElementConverter.ConsumedElement(SimHashes.Sand.CreateTag(), 0.042f) ];
+					new ElementConverter.ConsumedElement(filter, 0.042f) ];
 				pollutedWaterTreatment.outputElements = [
-					new ElementConverter.OutputElement(4.9f, SimHashes.Water, 0f, false, true, 0f, 0.5f, 0f, 0xff, 0),
-					new ElementConverter.OutputElement(0.11f, SimHashes.Clay, 0f, false, true, 0f, 0.5f, 0f, 0xff, 0) ];
+					new ElementConverter.OutputElement(4.9f, SimHashes.Water, UtilMethods.GetKelvinFromC(5), false, true,diseaseWeight:0f),
+					new ElementConverter.OutputElement(0.11f, SimHashes.Clay, UtilMethods.GetKelvinFromC(5), false, true,diseaseWeight:0f)
+					];
 
 				ElementConverter toxicSlurryTreatment = go.AddComponent<ElementConverter>();
 				toxicSlurryTreatment.consumedElements = [
@@ -145,10 +144,11 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 					new ElementConverter.ConsumedElement(SimHashes.ChlorineGas.CreateTag(), 0.0025f),
 					new ElementConverter.ConsumedElement(SimHashes.CrushedRock.CreateTag(), 0.024f),
 					new ElementConverter.ConsumedElement(SimHashes.RefinedCarbon.CreateTag(), 0.034f),
-					new ElementConverter.ConsumedElement(SimHashes.Sand.CreateTag(), 0.042f) ];
+					new ElementConverter.ConsumedElement(filter, 0.042f) ];
 				toxicSlurryTreatment.outputElements = [
-					new ElementConverter.OutputElement(2f, SimHashes.Water, 0f, false, true, 0f, 0.5f, 0f, 0xff, 0),
-					new ElementConverter.OutputElement(3.1f, ModElements.Slag_Solid, 0f, false, true, 0f, 0.5f, 0f, 0xff, 0) ];
+					new ElementConverter.OutputElement(2f, SimHashes.Water, UtilMethods.GetKelvinFromC(5), false, true,diseaseWeight:0f),
+					new ElementConverter.OutputElement(3.1f, ModElements.Slag_Solid, UtilMethods.GetKelvinFromC(5), false, true,diseaseWeight:0f)
+					];
 			}
 			else
 			{
@@ -158,10 +158,10 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				pollutedWaterTreatment.consumedElements = [
 				new ElementConverter.ConsumedElement(SimHashes.DirtyWater.CreateTag(), 5f),
 				new ElementConverter.ConsumedElement(SimHashes.ChlorineGas.CreateTag(), 0.0025f),
-				new ElementConverter.ConsumedElement(SimHashes.Sand.CreateTag(), 0.1f) ];
+				new ElementConverter.ConsumedElement(filter, 0.1f) ];
 				pollutedWaterTreatment.outputElements = [
-				new ElementConverter.OutputElement(5f, SimHashes.Water, 0f, false, true, 0f, 0.5f, 0f, 0xff, 0),
-				new ElementConverter.OutputElement(0.1f, SimHashes.Clay, 0f, false, true, 0f, 0.5f, 0f, 0xff, 0) ];
+				new ElementConverter.OutputElement(5f, SimHashes.Water, UtilMethods.GetKelvinFromC(5), false, true,diseaseWeight:0),
+				new ElementConverter.OutputElement(0.1f, SimHashes.Clay, UtilMethods.GetKelvinFromC(5), false, true,diseaseWeight:0f) ];
 				//--------------------------------------------------------------------
 			}
 
@@ -180,7 +180,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			dispenser.elementFilter = [SimHashes.Water];
 			dispenser.alwaysDispense = true;
 
-			go.AddOrGet<ElementConversionBuilding>(); //Handles element converter
+			go.AddOrGet<ElementConversionBuilding>().ShowWorkingStatus = true; //Handles element converter
 			this.AttachPort(go);
 		}
 
@@ -190,13 +190,12 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			controller.Init(go);
 			controller.AssignPort(go, pollutedWaterInputPort);
 
-			if(Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
 				controller.AssignPort(go, toxicSlurryInputPort);
 		}
 
 		public override void DoPostConfigureComplete(GameObject go)
 		{
-			go.AddOrGetDef<PoweredActiveController.Def>().showWorkingStatus = true;
 		}
 
 		public override void DoPostConfigurePreview(BuildingDef def, GameObject go)

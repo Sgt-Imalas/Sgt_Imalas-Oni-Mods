@@ -1,25 +1,22 @@
 ﻿using Rockets_TinyYetBig.Behaviours;
-using Rockets_TinyYetBig.Buildings.CargoBays;
-using Rockets_TinyYetBig.Buildings.Utility;
+using Rockets_TinyYetBig.Content.Scripts;
 using Rockets_TinyYetBig.Content.Scripts.UI.Sidescreens;
 using Rockets_TinyYetBig.NonRocketBuildings;
-using Rockets_TinyYetBig.RocketFueling;
-using Rockets_TinyYetBig.SpaceStations;
-using System;
-using System.Collections;
+using Rockets_TinyYetBig.Patches;
 using System.Collections.Generic;
-using System.Linq;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
-using static PeterHan.PLib.UI.PTextField;
-using static Rockets_TinyYetBig.RocketFueling.FuelLoaderComponent;
-using static Rockets_TinyYetBig.STRINGS.BUILDING.STATUSITEMS;
+using UtilLibs.UIcmp;
+using static UtilLibs.RocketryUtils;
 
 namespace Rockets_TinyYetBig
 {
-    public class ModAssets
+	public class ModAssets
 	{
+
+		public static readonly Tag Blueprints_SkipPreconfigure = new Tag("Blueprints_SkipPreconfiguration");
+		public static readonly HashedString LOGICPORT_ROCKETPORTLOADER_ACTIVE = "ROCKETPORTLOADER_ACTIVE";
 		public class Hashes
 		{
 			public static ModHashes DockingConnectionChanged = new ModHashes("RTB_DockingConnectionChanged");
@@ -31,10 +28,18 @@ namespace Rockets_TinyYetBig
 			public static ModHashes OnStationPartConstructionFinished = new ModHashes("RTB_OnStationPartConstructionFinished");
 			public static ModHashes OnRocketModuleMoved = new ModHashes("RTB_OnRocketModuleMoved");
 			public static ModHashes OnStationMove = new ModHashes("RTB_OnStationMove");
+
+			public static ModHashes ModuleUpgradeAdded = new ModHashes("RTB_ModuleUpgradeAdded");
+			public static ModHashes ModuleUpgradeRemoved = new ModHashes("RTB_ModuleUpgradeRemoved");
+			public static ModHashes ModuleUpgradeChanged = new ModHashes("RTB_ModuleUpgradeChanged");
+
+			public static ModHashes RocketLaunchFinalized = new ModHashes("RTB_RocketLaunchFinalized");
+			public static ModHashes RocketLandingInitialized = new ModHashes("RTB_RocketLandingInitialized");
 		}
 
 		public static GameObject ModuleSettingsWindowPrefab;
 		public static GameObject DockingSideScreenWindowPrefab;
+		public static GameObject UpgradeSideScreenWindowPrefab;
 
 		//This is required to keep the GO of DupeTransferSecondarySideScreen from getting GCed!
 		public static GameObject DupeTransferSecondarySideScreenWindowPrefab;
@@ -43,9 +48,15 @@ namespace Rockets_TinyYetBig
 		public static GameObject SpaceConstructionSideScreenWindowPrefab;
 
 		//This is required to keep the GO of SpaceConstructionTargetSecondarySideScreen from getting GCed!
-		public static GameObject SpaceConstructionTargetScreenWindowPrefab;
-		public static KScreen SpaceConstructionTargetSecondarySideScreen;
+		public static GameObject ConstructionSelector_SecondarySidescreenPrefab;
+		public static KScreen ConstructionSelector_SecondarySidescreen;
 
+		public static GameObject RocketBlueprints_SecondarySidescreenPrefab;
+		public static KScreen RocketBlueprintSecondarySideScreen;
+
+		public static GameObject BuildingEditorWindowPrefab;
+
+		public static GameObject BlackholeFX;
 
 
 		static bool tooltipsInitialized = false;
@@ -54,42 +65,164 @@ namespace Rockets_TinyYetBig
 			if (!tooltipsInitialized)
 				InitializeCategoryTooltipDictionary();
 
-			if(Tooltips.TryGetValue(category, out var tooltip))
+			if (Tooltips.TryGetValue(category, out var tooltip))
 				return tooltip;
 
 			SgtLogger.warning("RE category tooltip not found for category " + category);
 
 			return "Category Tooltip not found!";
 		}
-		private static Dictionary<int, string> Tooltips = new Dictionary<int, string>();
-		private static void InitializeCategoryTooltipDictionary()
+
+
+		public static void ClearBlockedBy_Construction()
 		{
-			if(tooltipsInitialized)
+			//LastBlockingBuildings.Clear();
+			//LastBlockingCells.Clear();
+			_LastBlockingBuilding_Construction = null;
+			_lastBlockingCell_Construction = Grid.InvalidCell;
+		}
+		public static void ClearBlockedBy_Flight()
+		{
+			//LastBlockingBuildings.Clear();
+			//LastBlockingCells.Clear();
+			_LastBlockingBuilding_Flight = null;
+			_lastBlockingCell_Flight = Grid.InvalidCell;
+		}
+		public static void SetBlocker(int cell, bool construction, out string Name)
+		{
+			Name = string.Empty;
+
+			var building = Grid.Objects[cell, (int)ObjectLayer.Building];
+			if (building == null) //gantries have their own layer
+				building = Grid.Objects[cell, (int)ObjectLayer.Gantry];
+
+			if (construction)
+			{
+				_LastBlockingBuilding_Construction = building;
+				_lastBlockingCell_Construction = building != null ? Grid.InvalidCell : cell;
+			}
+			else
+			{
+				_LastBlockingBuilding_Flight = building;
+				_lastBlockingCell_Flight = building != null ? Grid.InvalidCell : cell;
+			}
+
+			if (!Grid.IsValidCell(cell))
 				return;
 
-            tooltipsInitialized = true;
+			if (building != null)
+				Name = building.GetProperName();
+			else
+				Name = Grid.Element[cell].name;
+		}
+		public static void SelectBlocker_Flight()
+		{
+			if (_LastBlockingBuilding_Flight != null)
+			{
+				//SgtLogger.l("Selecting Blocking Building: " + ModAssets.LastBlockingBuildings.First().name);
+				KFMOD.PlayUISound(UISoundHelper.ClickOpen);
+				GameUtil.FocusCamera(_LastBlockingBuilding_Flight.transform);
+			}
+			else if (_lastBlockingCell_Flight != Grid.InvalidCell && Grid.IsValidCell(_lastBlockingCell_Flight))
+			{
+				KFMOD.PlayUISound(UISoundHelper.ClickOpen);
+				var targetCell = _lastBlockingCell_Flight;
+				if (!Grid.IsValidCell(targetCell))
+					return;
+				GameUtil.FocusCamera(targetCell);
+				var cellProxy = CellSelectionObject.selectionObjectA.Selectable != SelectTool.Instance.selected
+					? CellSelectionObject.selectionObjectA
+					: CellSelectionObject.selectionObjectB;
 
-            Tooltips.Add(0, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.ENGINES);
-			Tooltips.Add(1, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.HABITATS);
-			Tooltips.Add(2, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.NOSECONES);
-			Tooltips.Add(3, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.DEPLOYABLES);
-			Tooltips.Add(4, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.FUEL);
-			Tooltips.Add(5, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.CARGO);
-			Tooltips.Add(6, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.POWER);
-			Tooltips.Add(7, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.PRODUCTION);
-			Tooltips.Add(8, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.UTILITY);
-			Tooltips.Add(-1, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.UNCATEGORIZED);
+				var pos = Grid.CellToPos(targetCell) + cellProxy.offset;
+				pos.z = cellProxy.zDepth;
+				cellProxy.transform.SetPosition(pos);
+				SelectTool.Instance.Select(cellProxy.Selectable);
+			}
+		}
 
-			//engines = 0,
-			//    habitats = 1,
-			//nosecones = 2,
-			//deployables = 3,
-			//fuel = 4,
-			//cargo = 5,
-			//power = 6,
-			//production = 7,
-			//utility = 8,
-			//uncategorized = -1
+		static KSelectable _selectDelayed = null;
+		public static void SelectConstructableDelayed(object data)
+		{
+			if (_selectDelayed == null)
+				return;
+			SelectTool.Instance.Select(_selectDelayed, false);
+		}
+		public static void SelectBlocker_Construction()
+		{
+			SelectTool.Instance.Select(null);
+			UIScheduler.Instance.Schedule("DelayedSelect", 0.2f, SelectBlocker_ConstructionDelayed);
+		}
+
+		private static void SelectBlocker_ConstructionDelayed(object _)
+		{
+			if (_LastBlockingBuilding_Construction != null)
+			{
+				KFMOD.PlayUISound(UISoundHelper.ClickOpen);
+				GameUtil.FocusCamera(Grid.PosToCell(_LastBlockingBuilding_Construction));
+				SelectTool.Instance.Select(null);
+				_selectDelayed = _LastBlockingBuilding_Construction.GetComponent<KSelectable>();
+				//SgtLogger.l("Selecting item: " + _LastBlockingBuilding_Construction);
+			}
+			else if (_lastBlockingCell_Construction != Grid.InvalidCell && Grid.IsValidCell(_lastBlockingCell_Construction))
+			{
+				//SgtLogger.l("Selecting cell: " + _lastBlockingCell_Construction);
+				KFMOD.PlayUISound(UISoundHelper.ClickOpen);
+				var targetCell = _lastBlockingCell_Construction;
+				if (!Grid.IsValidCell(targetCell))
+					return;
+				GameUtil.FocusCamera(targetCell);
+				var cellProxy = CellSelectionObject.selectionObjectA.Selectable != SelectTool.Instance.selected
+					? CellSelectionObject.selectionObjectA
+					: CellSelectionObject.selectionObjectB;
+
+				var pos = Grid.CellToPos(targetCell) + cellProxy.offset;
+				pos.z = cellProxy.zDepth;
+				cellProxy.transform.SetPosition(pos);
+				SelectTool.Instance.Select(cellProxy.Selectable);
+			}
+		}
+
+		/// <summary>
+		/// Filled by ConditionFlightPathIsClear check, contains all buildings that block the currently selected rocket
+		/// </summary>
+		//public static HashSet<GameObject> LastBlockingBuildings = new();
+		/// <summary>
+		/// Filled by ConditionFlightPathIsClear check, contains all (natural) cells that block the currently selected rocket
+		/// buildings will not populate this hashset, only natural cells (or some building on a non-standard layer)
+		/// </summary>
+		//public static HashSet<int> LastBlockingCells = new();
+
+		//only cache the first entry.
+		private static GameObject _LastBlockingBuilding_Flight = null;
+		private static GameObject _LastBlockingBuilding_Construction = null;
+		private static int _lastBlockingCell_Flight = Grid.InvalidCell;
+		private static int _lastBlockingCell_Construction = Grid.InvalidCell;
+
+
+		private static readonly Dictionary<int, string> Tooltips = new Dictionary<int, string>();
+		private static void InitializeCategoryTooltipDictionary()
+		{
+			if (tooltipsInitialized)
+				return;
+
+			tooltipsInitialized = true;
+
+			Tooltips.Add((int)RocketCategory.engines, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.ENGINES);
+			Tooltips.Add((int)RocketCategory.habitats, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.HABITATS);
+			Tooltips.Add((int)RocketCategory.nosecones, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.NOSECONES);
+			Tooltips.Add((int)RocketCategory.deployables, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.DEPLOYABLES);
+			Tooltips.Add((int)RocketCategory.fuel, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.FUEL);
+			Tooltips.Add((int)RocketCategory.cargo, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.CARGO);
+			Tooltips.Add((int)RocketCategory.power, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.POWER);
+			Tooltips.Add((int)RocketCategory.production, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.PRODUCTION);
+			Tooltips.Add((int)RocketCategory.utility, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.UTILITY);
+			Tooltips.Add((int)RocketCategory.uncategorized, STRINGS.ROCKETBUILDMENUCATEGORIES.CATEGORYTOOLTIPS.UNCATEGORIZED);
+		}
+		public static Dictionary<int, string> GetTooltips()
+		{
+			InitializeCategoryTooltipDictionary();
+			return Tooltips;
 		}
 
 		public static void LoadAssets()
@@ -98,84 +231,38 @@ namespace Rockets_TinyYetBig
 			ModuleSettingsWindowPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/ModuleSettings.prefab");
 			DupeTransferSecondarySideScreenWindowPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/DockingTransferScreen.prefab");
 			DockingSideScreenWindowPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/DockingScreen.prefab");
+			UpgradeSideScreenWindowPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/UpgradeList_Sidescreen.prefab");
 			SpaceConstructionSideScreenWindowPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/SpaceAssembleMenu_Sidescreen.prefab");
-			SpaceConstructionTargetScreenWindowPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/ConstructionSelector_SecondarySidescreen.prefab");
-
+			ConstructionSelector_SecondarySidescreenPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/ConstructionSelector_SecondarySidescreen.prefab");
+			RocketBlueprints_SecondarySidescreenPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/RocketBlueprints_SecondarySidescreen.prefab");
+			BlackholeFX = bundle.LoadAsset<GameObject>("Assets/UIs/BlackholeFX.prefab");
+			BuildingEditorWindowPrefab = bundle.LoadAsset<GameObject>("Assets/UIs/RE_BuildingEditor.prefab");
 
 			SgtLogger.Assert("ModuleSettingsWindowPrefab", ModuleSettingsWindowPrefab);
 			SgtLogger.Assert("DockingSideScreenWindowPrefab", DockingSideScreenWindowPrefab);
+			SgtLogger.Assert("UpgradeSideScreenWindowPrefab", UpgradeSideScreenWindowPrefab);
 			SgtLogger.Assert("DupeTransferSecondarySideScreenWindowPrefab", DupeTransferSecondarySideScreenWindowPrefab);
 			SgtLogger.Assert("SpaceConstructionSideScreenWindowPrefab", SpaceConstructionSideScreenWindowPrefab);
-			SgtLogger.Assert("SpaceConstructionTargetScreenWindowPrefab", SpaceConstructionTargetScreenWindowPrefab);
+			SgtLogger.Assert("ConstructionSelector_SecondarySidescreenPrefab", ConstructionSelector_SecondarySidescreenPrefab);
+			SgtLogger.Assert("RocketBlueprints_SecondarySidescreenPrefab", RocketBlueprints_SecondarySidescreenPrefab);
 
 			var TMPConverter = new TMPConverter();
 			TMPConverter.ReplaceAllText(ModuleSettingsWindowPrefab);
 			TMPConverter.ReplaceAllText(DockingSideScreenWindowPrefab);
+			TMPConverter.ReplaceAllText(UpgradeSideScreenWindowPrefab);
 			TMPConverter.ReplaceAllText(DupeTransferSecondarySideScreenWindowPrefab);
 			TMPConverter.ReplaceAllText(SpaceConstructionSideScreenWindowPrefab);
-			TMPConverter.ReplaceAllText(SpaceConstructionTargetScreenWindowPrefab);
+			TMPConverter.ReplaceAllText(ConstructionSelector_SecondarySidescreenPrefab);
+			TMPConverter.ReplaceAllText(RocketBlueprints_SecondarySidescreenPrefab);
+			TMPConverter.ReplaceAllText(BuildingEditorWindowPrefab);
 
 			DupeTransferSecondarySideScreen = DupeTransferSecondarySideScreenWindowPrefab.AddComponent<CrewAssignmentSidescreen>();
-			SpaceConstructionTargetSecondarySideScreen = SpaceConstructionTargetScreenWindowPrefab.AddComponent<SpaceConstructionTargetScreen>();
+			ConstructionSelector_SecondarySidescreen = ConstructionSelector_SecondarySidescreenPrefab.AddComponent<SpaceConstructionTargetScreen>();
+			RocketBlueprintSecondarySideScreen = RocketBlueprints_SecondarySidescreenPrefab.AddComponent<RocketBlueprintsSecondarySidescreen>();
 		}
 
 		public static float DefaultDrillconeHarvestSpeed = ROCKETRY.SOLID_CARGO_BAY_CLUSTER_CAPACITY * ROCKETRY.CARGO_CAPACITY_SCALE / 3600f;
 
-		/// <summary>
-		/// Second value is when rebalance is on, first is when off
-		/// </summary>
-		public static Dictionary<string, Tuple<float, float>> CargoBaySizes = new Dictionary<string, Tuple<float, float>>()
-		{
-			{
-				SolidCargoBaySmallConfig.ID,
-				new Tuple<float, float>(1200f * ROCKETRY.CARGO_CAPACITY_SCALE,Config.Instance.SolidCargoBayKgPerUnit * Config.Instance.SmallCargoBayUnits)
-			},
-			{
-				SolidCargoBayClusterConfig.ID,
-				new Tuple<float, float>(ROCKETRY.SOLID_CARGO_BAY_CLUSTER_CAPACITY * ROCKETRY.CARGO_CAPACITY_SCALE,Config.Instance.SolidCargoBayKgPerUnit * Config.Instance.MediumCargoBayUnits)
-			},
-			{
-				SolidCargoBayClusterLargeConfig.ID,
-				new Tuple<float, float>(SolidCargoBayClusterLargeConfig.CAPACITY_OFF,SolidCargoBayClusterLargeConfig.CAPACITY_ON)
-			},
-
-			{
-				LiquidCargoBaySmallConfig.ID,
-				new Tuple<float, float>(900f * ROCKETRY.CARGO_CAPACITY_SCALE,Config.Instance.LiquidCargoBayKgPerUnit * Config.Instance.SmallCargoBayUnits)
-			},
-			{
-				LiquidCargoBayClusterConfig.ID,
-				new Tuple<float, float>(ROCKETRY.LIQUID_CARGO_BAY_CLUSTER_CAPACITY * ROCKETRY.CARGO_CAPACITY_SCALE,Config.Instance.LiquidCargoBayKgPerUnit * Config.Instance.MediumCargoBayUnits)
-			},
-			{
-				LiquidCargoBayClusterLargeConfig.ID,
-				new Tuple<float, float>(LiquidCargoBayClusterLargeConfig.CAPACITY_OFF,LiquidCargoBayClusterLargeConfig.CAPACITY_ON)
-			},
-
-			{
-				GasCargoBaySmallConfig.ID,
-				new Tuple<float, float>(360f * ROCKETRY.CARGO_CAPACITY_SCALE,Config.Instance.GasCargoBayKgPerUnit * Config.Instance.SmallCargoBayUnits)
-			},
-			{
-				GasCargoBayClusterConfig.ID,
-				new Tuple<float, float>(ROCKETRY.GAS_CARGO_BAY_CLUSTER_CAPACITY * ROCKETRY.CARGO_CAPACITY_SCALE,Config.Instance.GasCargoBayKgPerUnit * Config.Instance.MediumCargoBayUnits)
-			},
-			{
-				GasCargoBayClusterLargeConfig.ID,
-				new Tuple<float, float>(GasCargoBayClusterLargeConfig.CAPACITY_OFF,GasCargoBayClusterLargeConfig.CAPACITY_ON)
-			},
-
-		};
-
-		public static void AddCargoBayLogicPorts(BuildingDef def)
-		{
-			int xOffset = def.WidthInCells == 3 ? 1 : 2;
-
-			if (def.LogicOutputPorts == null)
-				def.LogicOutputPorts = new List<LogicPorts.Port>();
-			def.LogicOutputPorts.Add(LogicPorts.Port.OutputPort(CargoBayStatusMonitor.EMPTY_PORT_ID, new CellOffset(-xOffset, 0), STRINGS.BUILDINGS.RTB_CARGOBAY_LOGICPORTS.EMPTY.LOGIC_PORT, STRINGS.BUILDINGS.RTB_CARGOBAY_LOGICPORTS.EMPTY.LOGIC_PORT_ACTIVE, STRINGS.BUILDINGS.RTB_CARGOBAY_LOGICPORTS.EMPTY.LOGIC_PORT_INACTIVE, false));
-			def.LogicOutputPorts.Add(LogicPorts.Port.OutputPort(CargoBayStatusMonitor.FULL_PORT_ID, new CellOffset(xOffset, 0), STRINGS.BUILDINGS.RTB_CARGOBAY_LOGICPORTS.FULL.LOGIC_PORT, STRINGS.BUILDINGS.RTB_CARGOBAY_LOGICPORTS.FULL.LOGIC_PORT_ACTIVE, STRINGS.BUILDINGS.RTB_CARGOBAY_LOGICPORTS.FULL.LOGIC_PORT_INACTIVE, false));
-		}
 
 
 		public static float GetMiningPilotSkillMultiplier(Clustercraft clustercraft)
@@ -188,327 +275,48 @@ namespace Rockets_TinyYetBig
 
 				multiplier = Mathf.Max(0.75f, (flyingSpeedMultiplier * 0.5f + miningSpeedMultiplier * 0.5f));
 				//SgtLogger.l($"Total MiningMultiplier: {multiplier}, flying: {flyingSpeedMultiplier}, mining: {miningSpeedMultiplier}.");
-				multiplier = (multiplier - 1) * 2 + 1;
+				multiplier = Mathf.Clamp((multiplier - 1) * 2 + 1, 0.75f, 2.00f);
 				//SgtLogger.l($"Total MiningMultiplier adjusted: {multiplier}.");
 			}
 			return multiplier;
 		}
 
-		public static bool GetCargoBayCapacity(string id, out float cargoCapacity)
+		internal static void SpawnItem(Tag mat, float amount, Vector3 pos)
 		{
-			cargoCapacity = 0;
-			if (!CargoBaySizes.ContainsKey(id))
+			GameObject item;
+			Element element = ElementLoader.GetElement(mat);
+			if (element != null)
 			{
-				return false;
-			}
-			else
-			{
-				cargoCapacity = Config.Instance.RebalancedCargoCapacity ? CargoBaySizes[id].second : CargoBaySizes[id].first;
-				return true;
-			}
-		}
-		public static float TotalMassStoredOfItems(IEnumerable<GameObject> items)
-		{
-			float num = 0f;
-			foreach (var item in items)
-			{
-				if (!(item == null))
+				if (element.IsGas)
+					item = GasSourceManager.Instance.CreateChunk(element, amount, element.defaultValues.temperature, byte.MaxValue, 0, pos).gameObject;
+				else if (element.IsLiquid)
+					item = LiquidSourceManager.Instance.CreateChunk(element, amount, element.defaultValues.temperature, byte.MaxValue, 0, pos).gameObject;
+				else if (element.IsSolid)
 				{
-					PrimaryElement component = item.GetComponent<PrimaryElement>();
-					if (component != null)
-					{
-						num += component.Units * component.MassPerUnit;
-					}
+					item = element.substance.SpawnResource(pos, amount, element.defaultValues.temperature, byte.MaxValue, 0, true, manual_activation: true);
+					element.substance.ActivateSubstanceGameObject(item, byte.MaxValue, 0);
 				}
 			}
-
-			return Mathf.RoundToInt(num * 1000f) / 1000f;
-		}
-		public static IEnumerable<T> Concat<T>(params IEnumerable<T>[] arr)
-		{
-			foreach (IEnumerable col in arr)
-				foreach (T item in col)
-					yield return item;
-		}
-		internal static void FreeGridSpace_Fixed(Vector2I size, Vector2I offset)
-		{
-			int cell = Grid.XYToCell(offset.x, offset.y), width = size.x, stride =
-				Grid.WidthInCells - width;
-			for (int y = size.y; y > 0; y--)
+			else if (Assets.TryGetPrefab(mat))
 			{
-				for (int x = width; x > 0; x--)
-				{
-					if (Grid.IsValidCell(cell))
-						SimMessages.ReplaceElement(cell, SimHashes.Vacuum, null, 0.0f);
-					cell++;
-				}
-				cell += stride;
+				item = Util.KInstantiate(Assets.TryGetPrefab(mat), pos);
+				item.GetComponent<PrimaryElement>().Units = amount;
+				item.SetActive(true);
 			}
 		}
 
-
-
-		/// <summary>
-		/// This Method replaces the loading code for the landing platform to integrate fuel loaders, radbolt loaders and drillcone diamond storage loading
-		/// </summary>
-		/// <param name="craftInterface"></param>
-		/// <param name="chain"></param>
-		/// <param name="SetCompleteAction"></param>
-		public static void ReplacedCargoLoadingMethod(CraftModuleInterface craftInterface, HashSetPool<ChainedBuilding.StatesInstance, ChainedBuilding.StatesInstance>.PooledHashSet chain, System.Action<bool> SetCompleteAction)
+		internal static ClusterGridEntity GetPOIEntity(AxialI location)
 		{
-			bool HasLoadingProcess = false;
-			var CargoBaysPool = DictionaryPool<CargoBay.CargoType, ListPool<CargoBayCluster, CraftModuleInterface>.PooledList, CraftModuleInterface>.Allocate();
-			CargoBaysPool[CargoBay.CargoType.Solids] = ListPool<CargoBayCluster, CraftModuleInterface>.Allocate();
-			CargoBaysPool[CargoBay.CargoType.Liquids] = ListPool<CargoBayCluster, CraftModuleInterface>.Allocate();
-			CargoBaysPool[CargoBay.CargoType.Gasses] = ListPool<CargoBayCluster, CraftModuleInterface>.Allocate();
-
-			var FuelTanksPool = DictionaryPool<Element.State, ListPool<FuelTank, CraftModuleInterface>.PooledList, CraftModuleInterface>.Allocate();
-			FuelTanksPool[Element.State.Solid] = ListPool<FuelTank, CraftModuleInterface>.Allocate();
-			FuelTanksPool[Element.State.Liquid] = ListPool<FuelTank, CraftModuleInterface>.Allocate();
-			FuelTanksPool[Element.State.Gas] = ListPool<FuelTank, CraftModuleInterface>.Allocate();
-
-			var OxidizerTanks = ListPool<OxidizerTank, CraftModuleInterface>.Allocate();
-			var HEPStorages = ListPool<HighEnergyParticleStorage, CraftModuleInterface>.Allocate();
-			var DrillConeStorages = ListPool<Storage, CraftModuleInterface>.Allocate();
-
-
-			Tag FuelTag = SimHashes.Void.CreateTag();
-
-			bool hasOxidizer;
-
-			foreach (Ref<RocketModuleCluster> clusterModuleRef in (IEnumerable<Ref<RocketModuleCluster>>)craftInterface.ClusterModules)
-			{
-				var clusterModule = clusterModuleRef.Get();
-
-				if (clusterModule.TryGetComponent<RocketEngineCluster>(out var engine))
-				{
-					FuelTag = engine.fuelTag;
-					hasOxidizer = engine.requireOxidizer;
-				}
-
-				if (clusterModule.TryGetComponent<FuelTank>(out var fueltank))
-				{
-					var ele = ElementLoader.GetElement(fueltank.FuelType);
-
-					if(ele != null && !ele.IsVacuum)
-					{
-						//Mask out non-state related bits
-						FuelTanksPool[ele.state & Element.State.Solid].Add(fueltank);
-					}
-					else if (clusterModule.TryGetComponent<ConduitConsumer>(out var conduitConsumer))
-					{
-						if(conduitConsumer.conduitType == ConduitType.Gas)
-							FuelTanksPool[Element.State.Gas].Add(fueltank);
-						else if (conduitConsumer.conduitType == ConduitType.Liquid)
-							FuelTanksPool[Element.State.Liquid].Add(fueltank);
-						else if(conduitConsumer.conduitType == ConduitType.Solid)
-							FuelTanksPool[Element.State.Solid].Add(fueltank);
-					}
-					else if (clusterModule.TryGetComponent<Building>(out var building) && building.Def.InputConduitType != ConduitType.None)
-					{
-						var defType = building.Def.InputConduitType;
-						if (defType == ConduitType.Gas)
-							FuelTanksPool[Element.State.Gas].Add(fueltank);
-						else if (defType == ConduitType.Liquid)
-							FuelTanksPool[Element.State.Liquid].Add(fueltank);
-						else if (defType == ConduitType.Solid)
-							FuelTanksPool[Element.State.Solid].Add(fueltank);
-					}
-					else
-						FuelTanksPool[Element.State.Solid].Add(fueltank);
-				}
-
-				if (clusterModule.TryGetComponent<HighEnergyParticleStorage>(out var hepStorage))
-					HEPStorages.Add(hepStorage);
-
-				if (clusterModule.TryGetComponent<OxidizerTank>(out var oxTank))
-				{
-					hasOxidizer = true;
-					OxidizerTanks.Add(oxTank);
-				}
-
-				if (clusterModule.TryGetComponent<CargoBayCluster>(out var cargoBay) && cargoBay.storageType != CargoBay.CargoType.Entities && cargoBay.RemainingCapacity > 0f)
-				{
-					CargoBaysPool[cargoBay.storageType].Add(cargoBay);
-				}
-
-				//if (clusterModule.Get().GetSMI<ResourceHarvestModule.StatesInstance>() != null)
-				//{
-				//    if (clusterModule.Get().TryGetComponent<Storage>(out var DrillConeStorage))
-				//        DrillConeStorages.Add(DrillConeStorage);
-				//}
-				//if (clusterModule.Get().TryGetComponent<DrillConeAssistentModule>(out var helperModule))
-				//{
-				//    DrillConeStorages.Add(helperModule.DiamondStorage);
-				//}
-
-				if (clusterModule.TryGetComponent<DrillConeModeHandler>(out var Handler))
-				{
-					if (Handler.LoadingAllowed)
-						DrillConeStorages.Add(Handler.DiamondStorage);
-				}
-			}
-
-			foreach (ChainedBuilding.StatesInstance smi1 in chain)
-			{
-				ModularConduitPortController.Instance modularConduitPortController = smi1.GetSMI<ModularConduitPortController.Instance>();
-				FuelLoaderComponent fuelLoader = smi1.GetComponent<FuelLoaderComponent>();
-				IConduitConsumer conduitConsumerComponent = smi1.GetComponent<IConduitConsumer>();
-				var operational = smi1.GetComponent<Operational>();
-
-
-				if (modularConduitPortController == null || operational == null)
-					continue;
-
-				bool isLoading = false;
-				if (fuelLoader != null && operational.IsOperational && (modularConduitPortController.SelectedMode == ModularConduitPortController.Mode.Load || modularConduitPortController.SelectedMode == ModularConduitPortController.Mode.Both))
-				{
-					//shouldDoNormal = false;
-					modularConduitPortController.SetRocket(true);
-					if (fuelLoader.loaderType == LoaderType.Fuel)
-					{
-						GameObject[] AllItems = Concat(fuelLoader.solidStorage.items, fuelLoader.liquidStorage.items, fuelLoader.gasStorage.items).ToArray();
-						for (int index = AllItems.Count() - 1; index >= 0; --index)
-						{
-							GameObject toTransferFuel = AllItems[index];
-							if (!toTransferFuel.TryGetComponent<PrimaryElement>(out var primaryElement) || primaryElement.Element.IsVacuum)
-								continue;
-							//Mask out non-state related bits
-							var elementState = primaryElement.Element.state & Element.State.Solid;
-
-							foreach (FuelTank fueltank in FuelTanksPool[elementState])
-							{
-								float remainingCapacity = fueltank.Storage.RemainingCapacity();
-								float loaderItemsMass = TotalMassStoredOfItems(AllItems);
-								//SgtLogger.l($"{fueltank}; TankFuelType: {fueltank.fuelType} EngineTargetTag: {FuelTag}: {toTransferFuel.HasTag(FuelTag)} && has fueltank type: {toTransferFuel.HasTag(fueltank.fuelType)} ");
-								if (remainingCapacity > 0 && loaderItemsMass > 0 && toTransferFuel.HasTag(FuelTag) && (fueltank.fuelType == null || toTransferFuel.HasTag(fueltank.fuelType)))
-								{
-									isLoading = true;
-									HasLoadingProcess = true;
-									Pickupable pickupable = toTransferFuel.GetComponent<Pickupable>().Take(remainingCapacity);
-									if (pickupable != null)
-									{
-										fueltank.storage.Store(pickupable.gameObject, true);
-										//float internalMassStored = remainingCapacity - pickupable.PrimaryElement.Mass;
-									}
-								}
-							}
-						}
-					}
-					else if (fuelLoader.loaderType == LoaderType.HEP)
-					{
-						foreach (HighEnergyParticleStorage hepTank in HEPStorages)
-						{
-							float remainingCapacity = hepTank.RemainingCapacity();
-							float SourceAmount = fuelLoader.HEPStorage.Particles;
-							if ((double)remainingCapacity > 0.0 && (double)SourceAmount > 0.0)
-							{
-								isLoading = true;
-								HasLoadingProcess = true;
-								float ParticlesTaken = fuelLoader.HEPStorage.ConsumeAndGet(remainingCapacity);
-								if (ParticlesTaken > 0.0f)
-								{
-									hepTank.Store(ParticlesTaken);
-								}
-							}
-						}
-					}
-					else if (fuelLoader.loaderType == LoaderType.Oxidizer)
-					{
-						GameObject[] AllOXItems = Concat(fuelLoader.solidStorage.items, fuelLoader.liquidStorage.items).ToArray();
-						for (int index = AllOXItems.Count() - 1; index >= 0; --index)
-						{
-							GameObject storageItem = AllOXItems[index];
-							foreach (OxidizerTank oxTank in OxidizerTanks)
-							{
-								float remainingCapacity = oxTank.storage.RemainingCapacity();
-								float massStoredLoader = oxTank.supportsMultipleOxidizers ? fuelLoader.solidStorage.MassStored() : fuelLoader.liquidStorage.MassStored();
-								bool tagAllowed = oxTank.supportsMultipleOxidizers
-									? storageItem.GetComponent<KPrefabID>().HasAnyTags(oxTank.GetComponent<FlatTagFilterable>().selectedTags)
-									: storageItem.HasTag(oxTank.GetComponent<ConduitConsumer>().capacityTag);
-								if (remainingCapacity > 0 && massStoredLoader > 0.0 && tagAllowed)
-								{
-									isLoading = true;
-									HasLoadingProcess = true;
-									Pickupable pickupable = storageItem.GetComponent<Pickupable>().Take(remainingCapacity);
-									if (pickupable != null)
-									{
-										oxTank.storage.Store(pickupable.gameObject, true);
-										//float internalMassStored = remainingCapacity - pickupable.PrimaryElement.Mass;
-									}
-								}
-							}
-						}
-					}
-				}
-				else if (operational.IsOperational && (modularConduitPortController.SelectedMode == ModularConduitPortController.Mode.Load || modularConduitPortController.SelectedMode == ModularConduitPortController.Mode.Both) && conduitConsumerComponent != null)
-				{
-					modularConduitPortController.SetRocket(true);
-					for (int num = conduitConsumerComponent.Storage.items.Count - 1; num >= 0; num--)
-					{
-						GameObject gameObject = conduitConsumerComponent.Storage.items[num];
-						foreach (var diamondStorage in DrillConeStorages)
-						{
-							float remainingCapacity = diamondStorage.RemainingCapacity();
-							float loaderMassStored = conduitConsumerComponent.Storage.MassStored();
-							bool filterable = diamondStorage.storageFilters != null && diamondStorage.storageFilters.Count > 0;
-							if (remainingCapacity > 0f && loaderMassStored > 0f && (filterable ? diamondStorage.storageFilters.Contains(gameObject.PrefabID()) : true))
-							{
-								isLoading = true;
-								HasLoadingProcess = true;
-								Pickupable pickupable = gameObject.GetComponent<Pickupable>().Take(remainingCapacity);
-								if (pickupable != null)
-								{
-									diamondStorage.Store(pickupable.gameObject);
-									remainingCapacity -= pickupable.PrimaryElement.Mass;
-								}
-							}
-						}
-						if (gameObject == null)
-							continue;
-
-						foreach (CargoBayCluster cargoBayCluster in CargoBaysPool[CargoBayConduit.ElementToCargoMap[conduitConsumerComponent.ConduitType]])
-						{
-							float remainingCapacity = cargoBayCluster.RemainingCapacity;
-							float loaderMassStored = conduitConsumerComponent.Storage.MassStored();
-
-							if (remainingCapacity > 0f && loaderMassStored > 0f && cargoBayCluster.GetComponent<TreeFilterable>().AcceptedTags.Contains(gameObject.PrefabID()))
-							{
-								isLoading = true;
-								HasLoadingProcess = true;
-								Pickupable pickupable = gameObject.GetComponent<Pickupable>().Take(remainingCapacity);
-								if (pickupable != null)
-								{
-									cargoBayCluster.storage.Store(pickupable.gameObject);
-									remainingCapacity -= pickupable.PrimaryElement.Mass;
-								}
-							}
-						}
-					}
-				}
-				//SgtLogger.l(isLoading.ToString(), smi1.gameObject.GetProperName());
-				modularConduitPortController?.SetLoading(isLoading);
-			}
-
-			chain.Recycle();
-			CargoBaysPool[CargoBay.CargoType.Solids].Recycle();
-			CargoBaysPool[CargoBay.CargoType.Liquids].Recycle();
-			CargoBaysPool[CargoBay.CargoType.Gasses].Recycle();
-			CargoBaysPool.Recycle();
-
-			FuelTanksPool[Element.State.Solid].Recycle();
-			FuelTanksPool[Element.State.Liquid].Recycle();
-			FuelTanksPool[Element.State.Gas].Recycle();
-			FuelTanksPool.Recycle();
-
-			DrillConeStorages.Recycle();
-			HEPStorages.Recycle();
-			OxidizerTanks.Recycle();
-
-			SetCompleteAction.Invoke(!HasLoadingProcess);
+			ClusterGridEntity target;
+			ClusterGrid_Patches.SkipStations(true);
+			target = ClusterGrid.Instance.GetVisibleEntityOfLayerAtCell(location, EntityLayer.POI);
+			ClusterGrid_Patches.SkipStations(false);
+			return target;
 		}
 
-		public static string DeepSpaceScienceID = "rtb_deepspace";
+		public static readonly string DeepSpaceScienceID = "rtb_deepspace";
+		public static readonly string DerelictUnlock1 = "rtb_derelict_unlock_1";
+		public static readonly string DerelictUnlock2 = "rtb_derelict_unlock_2";
 		public class Techs
 		{
 			public static string FuelLoaderTechID = "RTB_FuelLoadersTech";
@@ -517,6 +325,8 @@ namespace Rockets_TinyYetBig
 			public static Tech DockingTech;
 			public static string LargerRocketLivingSpaceTechID = "RTB_LargerRocketLivingSpaceTech";
 			public static Tech LargerRocketLivingSpaceTech;
+			public static string SpaceScienceTechID = "RTB_SpaceScienceTech";
+			public static Tech SpaceScienceTech;
 			public static string SpaceStationTechID = "RTB_SpaceStationTech";
 			public static Tech SpaceStationTech;
 			public static string SpaceStationTechMediumID = "RTB_MediumSpaceStationTech";
@@ -525,9 +335,15 @@ namespace Rockets_TinyYetBig
 			public static Tech SpaceStationTechLarge;
 			public static string HugeCargoBayTechID = "RTB_HugeCargoBayTech";
 			public static Tech HugeCargoBayTech;
+			public static string CargoBayFilterTechID = "RTB_CargoBayFilterTech";
+			public static Tech CargoBayFilterTech;
 		}
 		public class Tags
 		{
+			public static Tag BurnableCarbon = TagManager.Create("RTB_BurnableCarbon");
+
+			public static Tag AttachmentSlotStationParts = TagManager.Create("RTB_AttachmentSlotStationParts");
+			public static Tag AttachmentSlotRocketModuleUpgrades = TagManager.Create("RTB_AttachmentSlotRocketModuleUpgrades");
 			public static Tag VerticalPortAttachementPoint = TagManager.Create("RTB_verticalPortAttachmentPoint");
 
 			public static Tag AttachmentSlotDockingDoor = TagManager.Create("RTB_DockingTubeAttachmentSlot");
@@ -542,6 +358,7 @@ namespace Rockets_TinyYetBig
 
 			public static Tag RocketPlatformTag = TagManager.Create("RTB_RocketPlatformTag");
 			public static Tag NeutroniumAlloy = TagManager.Create("RTB_NeutroniumAlloyMaterial");
+			public static Tag LifeSupportModule = TagManager.Create("RTB_LifeSuportModuleBuilding");
 
 			/// <summary>
 			///Use this tag to add the radiation shielding tag to a material, making it available for constructing the plated nosecone.
@@ -600,28 +417,16 @@ namespace Rockets_TinyYetBig
 			/// has Oxidizer efficiency of 6, is locked behind a space station level science upgrade
 			/// </summary>
 			public static Tag OxidizerEfficiency_6 = TagManager.Create("RTB_OxidizerEfficiency_6");
+			/// <summary>
+			/// Drillcone, Cargobay, Artifact module, any module that harvests resources in space should have this tag
+			/// </summary>
+			public static Tag SpaceHarvestModule = TagManager.Create("RTB_SpaceHarvestModule");
 
+			/// <summary>
+			/// Carbon fibre material, attached to vanilla element and Ronivans carbon composite
+			/// </summary>
+			public static Tag CarbonFibreMaterial = TagManager.Create("RTB_CarbonFiberMaterial");
 
-		}
-		public static class OxidizerEfficiencies
-		{
-			private static Dictionary<Tag, float> oxidizerEfficiencies;
-			public static Dictionary<Tag, float> GetOxidizerEfficiencies()
-			{
-				if (oxidizerEfficiencies == null)
-				{
-					oxidizerEfficiencies = new Dictionary<Tag, float>()
-					{
-						{ Tags.OxidizerEfficiency_1, 1 },
-						{ Tags.OxidizerEfficiency_2, 2 },
-						{ Tags.OxidizerEfficiency_3, 3 },
-						{ Tags.OxidizerEfficiency_4, 4 },
-						{ Tags.OxidizerEfficiency_5, 5 },
-						{ Tags.OxidizerEfficiency_6, 6 },
-					};
-				}
-				return oxidizerEfficiencies;
-			}
 		}
 
 
@@ -632,7 +437,6 @@ namespace Rockets_TinyYetBig
 			large = 2,
 			jumpBeacon = 3,
 			jumpGate = 4,
-
 		}
 
 
@@ -686,10 +490,6 @@ namespace Rockets_TinyYetBig
 			}
 		};
 
-		public static Components.Cmps<FridgeModuleHatchGrabber> FridgeModuleGrabbers = new Components.Cmps<FridgeModuleHatchGrabber>();
-		//public static Components.Cmps<FridgeModuleItemDistributor> FridgeModuleDistributors = new Components.Cmps<FridgeModuleItemDistributor>();
-		//public static Components.Cmps<DockingManager> Dockables = new Components.Cmps<DockingManager>();
-
 		public static Dictionary<Tuple<BuildingDef, int>, GameObject> CategorizedButtons = new Dictionary<Tuple<BuildingDef, int>, GameObject>();
 
 		public static readonly CellOffset PLUG_OFFSET_SMALL = new CellOffset(-1, 0);
@@ -698,281 +498,6 @@ namespace Rockets_TinyYetBig
 		public static int InnerLimit = 0;
 		public static int Rings = 0;
 
-		public class StatusItems
-		{
-			public static StatusItem RTB_ModuleGeneratorNotPowered;
-			public static StatusItem RTB_ModuleGeneratorPowered;
-			public static StatusItem RTB_ModuleGeneratorFuelStatus;
-			public static StatusItem RTB_ModuleGeneratorLandedEnabled;
-			public static StatusItem RTB_RocketBatteryStatus;
-			public static StatusItem RTB_AlwaysActiveOn;
-			public static StatusItem RTB_AlwaysActiveOff;
-			public static StatusItem RTB_CritterModuleContent;
-			public static StatusItem RTB_AccessHatchStorage;
-			public static StatusItem RTB_MiningInformationBoons;
-
-
-			public static StatusItem RTB_SpaceStationConstruction_Status;
-
-			public static StatusItem RTB_SpaceStation_DeploymentState;
-			public static StatusItem RTB_SpaceStation_FreshlyDeployed;
-			public static StatusItem RTB_SpaceStation_OrbitHealth;
-			public static StatusItem RTB_DockingActive;
-
-
-
-			public static void Register()
-			{
-				RTB_RocketBatteryStatus = new StatusItem(
-					  "RTB_ROCKETBATTERYSTATUS",
-					  "BUILDING",
-					  string.Empty,
-					  StatusItem.IconType.Info,
-					  NotificationType.Neutral,
-					  false,
-					  OverlayModes.Power.ID
-					  );
-
-				RTB_ModuleGeneratorNotPowered = new StatusItem(
-					  "RTB_MODULEGENERATORNOTPOWERED",
-					  "BUILDING",
-					  string.Empty,
-					  StatusItem.IconType.Info,
-					  NotificationType.Neutral,
-					  false,
-					  OverlayModes.Power.ID
-					  );
-
-				RTB_ModuleGeneratorPowered = new StatusItem(
-				   "RTB_MODULEGENERATORPOWERED",
-				   "BUILDING",
-				   string.Empty,
-				   StatusItem.IconType.Info,
-				   NotificationType.Neutral,
-				   false,
-				   OverlayModes.Power.ID);
-
-				RTB_AlwaysActiveOn = new StatusItem(
-					"RTB_MODULEGENERATORALWAYSACTIVEPOWERED",
-					"BUILDING",
-					string.Empty,
-					StatusItem.IconType.Info,
-					NotificationType.Neutral,
-					false,
-					OverlayModes.Power.ID);
-
-				RTB_AlwaysActiveOff = new StatusItem(
-					 "RTB_MODULEGENERATORALWAYSACTIVENOTPOWERED",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-					 false,
-					 OverlayModes.Power.ID);
-
-				RTB_ModuleGeneratorFuelStatus = new StatusItem(
-					 "RTB_MODULEGENERATORFUELSTATUS",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-					 false,
-					 OverlayModes.Power.ID);
-
-				RTB_ModuleGeneratorLandedEnabled = new StatusItem(
-					 "RTB_ROCKETGENERATORLANDEDACTIVE",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-					 false,
-					 OverlayModes.Power.ID);
-
-				RTB_MiningInformationBoons = new StatusItem(
-					 "RTB_MININGINFORMATIONBOONS",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-				false,
-					 OverlayModes.None.ID);
-
-				RTB_CritterModuleContent = new StatusItem(
-					 "RTB_CRITTERMODULECONTENT",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-				false,
-					 OverlayModes.None.ID);
-
-				RTB_AccessHatchStorage = new StatusItem(
-					 "RTB_FOODSTORAGESTATUS",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-				false,
-					 OverlayModes.None.ID);
-
-				RTB_SpaceStationConstruction_Status = new StatusItem(
-					 "RTB_STATIONCONSTRUCTORSTATUS",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-				false,
-					 OverlayModes.None.ID);
-
-				RTB_DockingActive = new StatusItem(
-					 "RTB_DOCKEDSTATUS",
-					 "BUILDING",
-					 string.Empty,
-					 StatusItem.IconType.Info,
-					 NotificationType.Neutral,
-				false,
-					 OverlayModes.None.ID);
-
-
-
-				RTB_SpaceStationConstruction_Status.resolveStringCallback = ((str, data) =>
-				{
-					var StationConstructior = (SpaceStationBuilder)data;
-
-					if (StationConstructior.ConstructionTimes(out bool isConstructing, out var remainingTime))
-					{
-						if (isConstructing)
-						{
-							str = str.Replace("{STATUS}", RTB_STATIONCONSTRUCTORSTATUS.CONSTRUCTING);
-							str = str.Replace("{TIME}", GameUtil.GetFormattedTime(remainingTime));
-						}
-						else
-						{
-							str = str.Replace("{STATUS}", RTB_STATIONCONSTRUCTORSTATUS.DECONSTRUCTING);
-							str = str.Replace("{TIME}", GameUtil.GetFormattedTime(remainingTime));
-						}
-						str = str.Replace("{TOOLTIP}", RTB_STATIONCONSTRUCTORSTATUS.TIMEREMAINING);
-					}
-					else
-					{
-						str = str.Replace("{TOOLTIP}", RTB_STATIONCONSTRUCTORSTATUS.NONEQUEUED);
-						str = str.Replace("{STATUS}", RTB_STATIONCONSTRUCTORSTATUS.IDLE);
-					}
-					return str;
-				});
-
-
-				RTB_CritterModuleContent.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					var CritterStorage = (CritterStasisChamberModule)data;
-					//var stats = generator.GetConsumptionStatusStats();
-					//str = str.Replace("{GeneratorType}", generator.GetProperName());
-
-					string newValue1 = Util.FormatWholeNumber(CritterStorage.CurrentCapacity);
-					string newValue2 = Util.FormatWholeNumber(CritterStorage.CurrentMaxCapacity);
-					string CritterData = CritterStorage.GetStatusItem();
-
-					str = str.Replace("{0}", newValue1);
-					str = str.Replace("{1}", newValue2);
-					str = str.Replace("{CritterContentStatus}", CritterData);
-					return str;
-				});
-				RTB_MiningInformationBoons.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					if (data is Tuple<float, string> tooltipData)
-					{
-						str = str.Replace("{RATEPERCENTAGE}", tooltipData.first.ToString("0%"));
-						str = str.Replace("{TOOLTIP}", tooltipData.second);
-					}
-					return str;
-				});
-
-				RTB_RocketBatteryStatus.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					var stats = (Tuple<float, float>)data;
-					//var stats = generator.GetConsumptionStatusStats();
-					//str = str.Replace("{GeneratorType}", generator.GetProperName());
-					str = str.Replace("{CurrentCharge}", GameUtil.GetFormattedJoules(stats.first));
-					str = str.Replace("{MaxCharge}", GameUtil.GetFormattedJoules(stats.second));
-					return str;
-				});
-
-				RTB_DockingActive.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					var worldIDs = (List<int>)data;
-
-					string worldsList = string.Empty;
-
-					foreach (var id in worldIDs)
-					{
-						var world = ClusterManager.Instance.GetWorld(id);
-						if (world != null)
-						{
-							worldsList += string.Format(RTB_DOCKEDSTATUS.DOCKEDINFO, world.GetProperName());
-						}
-						if (worldIDs.Count == 1)
-						{
-							str = str.Replace("{SINGLEDOCKED}", world.GetProperName());
-						}
-						else
-						{
-							str = str.Replace("{SINGLEDOCKED}", RTB_DOCKEDSTATUS.MULTIPLES);
-						}
-					}
-					str = str.Replace("{DOCKINGLIST}", worldsList);
-					return str;
-				});
-
-				RTB_ModuleGeneratorFuelStatus.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					var stats = (Tuple<float, float>)data;
-					//var stats = generator.GetConsumptionStatusStats();
-					//str = str.Replace("{GeneratorType}", generator.GetProperName());
-					str = str.Replace("{CurrentFuelStorage}", GameUtil.GetFormattedMass(stats.first));
-					str = str.Replace("{MaxFuelStorage}", GameUtil.GetFormattedMass(stats.second));
-					return str;
-				});
-
-				RTB_ModuleGeneratorNotPowered.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					Generator generator = (RTB_ModuleGenerator)data;
-					str = str.Replace("{ActiveWattage}", GameUtil.GetFormattedWattage(0.0f));
-					str = str.Replace("{MaxWattage}", GameUtil.GetFormattedWattage(generator.WattageRating));
-					return str;
-				});
-				RTB_ModuleGeneratorPowered.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					Generator generator = (RTB_ModuleGenerator)data;
-					str = str.Replace("{ActiveWattage}", GameUtil.GetFormattedWattage(generator.WattageRating));
-					str = str.Replace("{MaxWattage}", GameUtil.GetFormattedWattage(generator.WattageRating));
-					return str;
-				});
-				RTB_AlwaysActiveOff.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					Generator generator = (RTB_ModuleGenerator)data;
-					str = str.Replace("{ActiveWattage}", GameUtil.GetFormattedWattage(0.0f));
-					str = str.Replace("{MaxWattage}", GameUtil.GetFormattedWattage(generator.WattageRating));
-					return str;
-				});
-				RTB_AlwaysActiveOn.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					Generator generator = (RTB_ModuleGenerator)data;
-					str = str.Replace("{ActiveWattage}", GameUtil.GetFormattedWattage(generator.WattageRating));
-					str = str.Replace("{MaxWattage}", GameUtil.GetFormattedWattage(generator.WattageRating));
-					return str;
-				});
-				RTB_AccessHatchStorage.resolveStringCallback = (Func<string, object, string>)((str, data) =>
-				{
-					FridgeModuleHatchGrabber hatch = (FridgeModuleHatchGrabber)data;
-					str = str.Replace("{FOODLIST}", hatch.GetAllMassDesc());
-					str = str.Replace("{REMAININGMASS}", hatch.TotalKCAL.ToString());
-					return str;
-				});
-
-				SgtLogger.debuglog("[Rocketry Expanded] Status items initialized");
-
-			}
-		}
 
 		public struct SpaceStationWithStats
 		{

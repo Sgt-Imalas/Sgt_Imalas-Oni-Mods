@@ -1,6 +1,7 @@
 ﻿using KSerialization;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UtilLibs;
 
@@ -13,6 +14,7 @@ namespace OniRetroEdition.Behaviors
 
 		private MeterController storageMeter;
 		private List<Storage> storages;
+		[SerializeField]
 		public bool inFront = false;
 		[Serialize]
 		public float MaxMassOverride = -1;
@@ -23,14 +25,12 @@ namespace OniRetroEdition.Behaviors
 			storages = this.GetComponents<Storage>().ToList();
 
 			string meterTarget;
-			if (kbac.curBuild.GetSymbol("block_frame") != null)
-				meterTarget = "block_frame";
-			else if (kbac.curBuild.GetSymbol("target_meter") != null)
+			if (kbac.curBuild.GetSymbol("target_meter") != null)
 				meterTarget = "target_meter";
 			else
 				meterTarget = "meter_target";
 
-			SgtLogger.l("initializing meter, meter target: " + meterTarget);
+			SgtLogger.l("initializing meter on " + gameObject.name + ", meter target: " + meterTarget + ", in front? " + inFront);
 			storageMeter = new MeterController(kbac, meterTarget, "meter", inFront ? Meter.Offset.Infront : Meter.Offset.Behind, Grid.SceneLayer.NoLayer, new string[]
 			{
 				meterTarget
@@ -38,15 +38,19 @@ namespace OniRetroEdition.Behaviors
 
 			foreach (Storage s in storages)
 			{
-				s.Subscribe((int)GameHashes.OnStorageChange, UpdateMeter);
+				_handles[s] = s.Subscribe((int)GameHashes.OnStorageChange, UpdateMeter);
 			}
 			UpdateMeter(null);
 		}
+		Dictionary<Storage, int> _handles = [];
 		public override void OnCleanUp()
 		{
 			foreach (Storage s in storages)
 			{
-				s.Unsubscribe((int)GameHashes.OnStorageChange, UpdateMeter);
+				if (s != null && _handles.TryGetValue(s, out int handle))
+				{
+					s.Unsubscribe(handle);
+				}
 			}
 
 			base.OnCleanUp();

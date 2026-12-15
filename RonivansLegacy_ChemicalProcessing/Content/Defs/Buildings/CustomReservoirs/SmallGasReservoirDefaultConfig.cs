@@ -1,12 +1,7 @@
-﻿using PeterHan.PLib.Options;
-using RonivansLegacy_ChemicalProcessing.Content.ModDb;
+﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts.Buildings.ConfigInterfaces;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -31,7 +26,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.CustomReservo
 		public int Width = 1, Height = 3;
 
 		public static string ID = DEFAULT_ID;
-		public string KANIM = KANIMNORMAL;
+		public string KANIM = "small_gas_reservoir_buildmenu_kanim";
 
 		public CellOffset UtilityInputOffset = new CellOffset(0, 2);
 		public CellOffset UtilityOutputOffset = new CellOffset(0, 0);
@@ -88,6 +83,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.CustomReservo
 			ConduitDispenser dispenser = go.AddOrGet<ConduitDispenser>();
 			dispenser.conduitType = ConduitType.Gas;
 			dispenser.elementFilter = null;
+			go.AddOrGet<BabyProofedStorageCapacity>();
 		}
 		public override void DoPostConfigureComplete(GameObject go)
 		{
@@ -101,7 +97,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.CustomReservo
 		public SmallGasReservoirInvertedConfig()
 		{
 			ID = INVERTED;
-			KANIM = KANIMNORMAL;
+			KANIM = KANIMINVERTED;
 			UtilityInputOffset = new CellOffset(0, 0);
 			UtilityOutputOffset = new CellOffset(0, 2); 
 		}
@@ -111,7 +107,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.CustomReservo
 		public SmallGasReservoirConfig()
 		{
 			ID = NORMAL;
-			KANIM = KANIMINVERTED;
+			KANIM = KANIMNORMAL;
 			UtilityInputOffset = new CellOffset(0, 2);
 			UtilityOutputOffset = new CellOffset(0, 0);
 		}

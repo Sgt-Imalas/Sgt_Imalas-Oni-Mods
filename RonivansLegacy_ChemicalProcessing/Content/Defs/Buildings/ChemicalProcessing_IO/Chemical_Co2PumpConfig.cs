@@ -1,9 +1,4 @@
-﻿using HarmonyLib;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -41,7 +36,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			go.AddOrGet<LogicOperationalController>();
 			go.AddOrGet<LoopingSounds>();
 			go.AddOrGet<EnergyConsumer>();
-			go.AddOrGet<Pump>();
+			go.AddOrGet<FilterablePump>().FilterElement = SimHashes.CarbonDioxide;
 			go.AddOrGet<Storage>().capacityKg = 2f;
 			ElementConsumer elementConsumer = go.AddOrGet<ElementConsumer>();
 			elementConsumer.elementToConsume = SimHashes.CarbonDioxide;

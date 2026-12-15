@@ -137,8 +137,8 @@ namespace UtilLibs
 				tt.WrapWidth = wrapWidth;
 				tt.SizingSetting = ToolTip.ToolTipSizeSetting.MaxWidthWrapContent;
 			}
-			ToolTipScreen.Instance.SetToolTip(tt);
 			tt.SetSimpleTooltip(tooltip);
+			//ToolTipScreen.Instance?.SetToolTip(tt);
 			return tt;
 		}
 
@@ -236,9 +236,10 @@ namespace UtilLibs
 		{
 			if (level >= maxDepth) return;
 
-			if (level == 0 && PreAmblel.Length > 0)
+			if (level == 0)
 			{
-				SgtLogger.l(PreAmblel);
+				SgtLogger.l("Dumping UI structure of "+parent+":");
+				//SgtLogger.l(PreAmblel);
 			}
 
 			foreach (Transform child in parent)
@@ -250,6 +251,11 @@ namespace UtilLibs
 		public static void ListAllChildrenPath(Transform parent, string path = "/", int level = 0, int maxDepth = 10)
 		{
 			if (level >= maxDepth) return;
+			if (level == 0)
+			{
+				SgtLogger.l("Dumping UI structure with paths of " + parent + ":");
+				//SgtLogger.l(PreAmblel);
+			}
 
 			foreach (Transform child in parent)
 			{
@@ -370,6 +376,9 @@ namespace UtilLibs
 			};
 		}
 
+		public static Color GetRandomRainbowColor(bool desaturated = false) => GetRainbowColorForIndex(UnityEngine.Random.Range(0, RainbowColors.Count), desaturated);
+		public static Color GetRainbowColorForIndex(int i, bool desaturated = false) => !desaturated ? RainbowColors[i % RainbowColors.Count] : RainbowColorsDesaturated[i % RainbowColorsDesaturated.Count];
+
 		public static readonly List<Color> RainbowColors = new List<Color> {
 				Color.HSVToRGB(0,1,1 ),
 				Color.HSVToRGB(45f/360f,1,1 ),
@@ -409,11 +418,16 @@ namespace UtilLibs
 			return number.ToString();
 		}
 		public static string EmboldenText(string text) => "<b>" + text + "</b>";
+		public static string ItalicText(string text) => "<i>" + text + "</i>";
 
 		public static string ColorText(string text, string hex)
 		{
 			hex = hex.Replace("#", string.Empty);
 			return "<color=#" + hex + ">" + text + "</color>";
+		}
+		public static string ColorText(Color32 color, string text)
+		{
+			return ColorText(text, Util.ToHexString(color));
 		}
 		public static string ColorText(string text, Color color)
 		{
@@ -430,10 +444,39 @@ namespace UtilLibs
 			return sb.ToString();
 
 		}
-		private static Dictionary<Tuple<KAnimFile, string>, Symbol> knownSymbols = new Dictionary<Tuple<KAnimFile, string>, Symbol>();
-		public static Symbol GetSymbolFromMultiObjectAnim(KAnimFile animFile, string animName = "ui", string symbolName = "")
+
+		public static string GiveFirstAnimName(string kanimName, string[] exclude = null)
 		{
-			Tuple<KAnimFile, string> key = new Tuple<KAnimFile, string>(animFile, animName);
+			var kanim = Assets.GetAnim(kanimName);
+			if(kanim == null)
+			{
+				SgtLogger.error($"[{kanimName}] No such kanim");
+				return null;
+			}
+			var animBatchTag = kanim.GetData().batchTag;
+
+			KBatchGroupData batchGroupData = KAnimBatchManager.Instance().GetBatchGroupData(animBatchTag);
+			if (batchGroupData == null)
+			{
+				Debug.LogError($"[{kanimName}] No such batch group [{animBatchTag.ToString()}]");
+				return null;
+			}
+
+			foreach (KAnim.Anim anim in batchGroupData.anims)
+			{
+				if(exclude == null || !exclude.Contains(anim.name))
+				{
+					return anim.name;
+				}
+			}
+			return null;
+		}
+
+
+		private static Dictionary<Tuple<KAnimFile, string>, Symbol> knownSymbols = new Dictionary<Tuple<KAnimFile, string>, Symbol>();
+		public static Symbol GetSymbolFromMultiObjectAnim(KAnimFile animFile, string symbolName = "ui")
+		{
+			Tuple<KAnimFile, string> key = new Tuple<KAnimFile, string>(animFile, symbolName);
 			if (knownSymbols.ContainsKey(key))
 			{
 				return knownSymbols[key];
@@ -441,59 +484,65 @@ namespace UtilLibs
 
 			if (animFile == null)
 			{
-				DebugUtil.LogWarningArgs(animName, "missing Anim File");
+				DebugUtil.LogWarningArgs(symbolName, "missing Anim File");
 				return null;
 			}
 
 			KAnimFileData data = animFile.GetData();
 			if (data == null)
 			{
-				DebugUtil.LogWarningArgs(animName, "KAnimFileData is null");
+				DebugUtil.LogWarningArgs(symbolName, "KAnimFileData is null");
 				return null;
 			}
 
 			if (data.build == null)
 			{
+				DebugUtil.LogWarningArgs(symbolName, "KAnimFileData.Build is null");
 				return null;
 			}
 
-			KAnim.Anim.Frame frame = default;
-			for (int i = 0; i < data.animCount; i++)
-			{
-				KAnim.Anim anim = data.GetAnim(i);
-				if (anim.name == animName)
-				{
-					anim.TryGetFrame(data.batchTag, 0, out frame);
-				}
-			}
+			//KAnim.Anim.Frame frame = default;
+			//for (int i = 0; i < data.animCount; i++)
+			//{
+			//	KAnim.Anim anim = data.GetAnim(i);
+			//	if (anim.name == animName)
+			//	{
+			//		anim.TryGetFrame(data.batchTag, 0, out frame);
+			//	}
+			//}
 
-			if (frame.Equals(default))
-			{
-				DebugUtil.LogWarningArgs($"missing '{animName}' anim in '{animFile}'");
-				return null;
-			}
+			//if (frame.Equals(default))
+			//{
+			//	DebugUtil.LogWarningArgs($"missing '{animName}' anim in '{animFile}'");
+			//	return null;
+			//}
 
 			if (data.elementCount == 0)
 			{
+				DebugUtil.LogWarningArgs(symbolName, "KAnimFileData.elementCount is 0");
 				return null;
 			}
 
 			KAnim.Anim.FrameElement frameElement = default(KAnim.Anim.FrameElement);
-			if (string.IsNullOrEmpty(symbolName))
-			{
-				symbolName = animName;
-			}
 
 			KAnimHashedString symbol_name = new KAnimHashedString(symbolName);
 			KAnim.Build.Symbol symbol = data.build.GetSymbol(symbol_name);
 			if (symbol == null)
 			{
-				DebugUtil.LogWarningArgs(animFile.name, animName, "placeSymbol [", frameElement.symbol, "] is missing");
+				DebugUtil.LogWarningArgs(animFile.name, symbolName, "placeSymbol [", frameElement.symbol, "] is missing");
 				return null;
 			}
+			SgtLogger.l("fetched " + symbolName + " from " + animFile.name);
 
 			knownSymbols[key] = symbol;
 			return symbol;
+		}
+
+		public static string StripAllFormatting(string title)
+		{
+			title = STRINGS.UI.StripLinkFormatting(STRINGS.UI.StripStyleFormatting(title));
+			title = STRINGS.UI.StripTagFormatting(title,"color");
+			return title;
 		}
 	}
 }

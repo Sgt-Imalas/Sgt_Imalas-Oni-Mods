@@ -1,11 +1,5 @@
 ﻿using HarmonyLib;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
 
 namespace RonivansLegacy_ChemicalProcessing.Patches
 {
@@ -17,13 +11,11 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 		{
             public static void Postfix(Polymerizer __instance, object data)
             {
-                if(__instance is EthanolPolymerizer ep)
+                if(__instance is CustomPolymerizer ep)
 				{
-					GameObject gameObject = (GameObject)data;
-					if (!(gameObject == null) && gameObject.HasTag(PolymerizerConfig.INPUT_ELEMENT_TAG))
-						ep.UpdateEthanolMeter();
+                    ep.UpdateCustomMeter();
 				}
             }
         }
-    }
+	}
 }

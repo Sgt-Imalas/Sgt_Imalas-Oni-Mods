@@ -1,12 +1,6 @@
-﻿using HarmonyLib;
-using RonivansLegacy_ChemicalProcessing;
+﻿using RonivansLegacy_ChemicalProcessing;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -18,20 +12,6 @@ namespace Biochemistry.Buildings
 	public class Biochemistry_AlgaeGrowingBasinConfig : IBuildingConfig
 	{
 		public static string ID = "Biochemistry_AlgaeGrowingBasin";
-
-		private static readonly List<Storage.StoredItemModifier> BasinStoredItemModifiers;
-
-		static Biochemistry_AlgaeGrowingBasinConfig()
-		{
-			List<Storage.StoredItemModifier> list1 =
-			[
-				Storage.StoredItemModifier.Hide,
-				Storage.StoredItemModifier.Preserve,
-				Storage.StoredItemModifier.Insulate,
-				Storage.StoredItemModifier.Seal,
-			];
-			BasinStoredItemModifiers = list1;
-		}
 
 		public override BuildingDef CreateBuildingDef()
 		{
@@ -62,12 +42,12 @@ namespace Biochemistry.Buildings
 			go.AddOrGet<ElementConversionBuilding>();
 
 			Storage storage = go.AddOrGet<Storage>();
-			storage.SetDefaultStoredItemModifiers(BasinStoredItemModifiers);
+			storage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
 			storage.capacityKg = 1000f;
 			storage.showInUI = true;
 
 			Storage storage2 = go.AddOrGet<Storage>();
-			storage2.SetDefaultStoredItemModifiers(BasinStoredItemModifiers);
+			storage2.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
 			storage2.showInUI = true;
 			storage2.capacityKg = 1000f;
 			storage2.allowItemRemoval = false;
@@ -91,8 +71,9 @@ namespace Biochemistry.Buildings
 			//-----[ Element Converter Section ]---------------------------------
 			ElementConverter converter = go.AddOrGet<ElementConverter>();
 			converter.consumedElements = [
-				new ElementConverter.ConsumedElement(ModElements.VegetableOil_Liquid.Tag, 0.1f),
-				new ElementConverter.ConsumedElement(SimHashes.Dirt.CreateTag(), 0.4f) ];
+				new ElementConverter.ConsumedElement(ModElements.VegetableOil_Liquid.Tag, 0.05f),
+				new ElementConverter.ConsumedElement(SimHashes.Dirt.CreateTag(), 0.45f) 
+				];
 			converter.outputElements = [
 				new ElementConverter.OutputElement(0.5f, SimHashes.Algae, 296.15f, false, true, 0f, 0.5f, 0.75f, 0xff, 0)];
 			//-------------------------------------------------------------------

@@ -1,15 +1,9 @@
 ﻿using KSerialization;
 using Newtonsoft.Json.Linq;
-using SettingsSyncGroups.UI;
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using UtilLibs;
-using static ModInfo;
-using static SettingsSyncGroups.STRINGS.UI;
 
 namespace SettingsSyncGroups.Scripts
 {
@@ -33,7 +27,10 @@ namespace SettingsSyncGroups.Scripts
 		{
 			if (source.TryGetComponent<SyncGroupCarrier>(out var behavior))
 			{
-				behavior.TryGetGroupName(out string groupName);	
+				behavior.TryGetGroupName(out string groupName);
+				if (string.IsNullOrWhiteSpace(groupName))
+					return null;
+
 				return new JObject()
 				{
 					{ "GroupName", groupName},

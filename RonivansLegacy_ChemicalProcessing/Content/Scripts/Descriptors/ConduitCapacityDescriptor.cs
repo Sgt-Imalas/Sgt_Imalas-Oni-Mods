@@ -1,22 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using UnityEngine;
-using UtilLibs;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
 	class ConduitCapacityDescriptor : KMonoBehaviour, IGameObjectEffectDescriptor
 	{
-		[MyCmpGet] SolidConduit solidConduit;
-		[MyCmpGet] Conduit conduit;
-		[MyCmpGet] ConduitBridge bridge;
-		[MyCmpGet] SolidConduitBridge solidBridge;
-		[MyCmpGet] HighPressureConduit highPressure;
-		[MyCmpGet] LogisticConduit logisticConduit;
-
 		[SerializeField]
 		public ConduitType Conduit = ConduitType.None;
 
@@ -35,6 +23,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		{
 			if (cached) return;
 			cached = true;
+			SolidConduit solidConduit = GetComponent<SolidConduit>();
+			Conduit conduit = GetComponent<Conduit>();
+			ConduitBridge bridge = GetComponent<ConduitBridge>();
+			SolidConduitBridge solidBridge = GetComponent<SolidConduitBridge>();
+			HighPressureConduit highPressure = GetComponent<HighPressureConduit>();
+			LogisticConduit logisticConduit = GetComponent<LogisticConduit>();
+
+
 			if (Conduit != ConduitType.None) return; //already cached
 
 			if (logisticConduit != null)
@@ -42,6 +38,10 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 				Conduit = ConduitType.Solid;
 				CachedConduitCapacity = HighPressureConduitRegistration.SolidCap_Logistic;
 				return;
+			}
+			else if (solidConduit != null || solidBridge != null)
+			{
+				Conduit = ConduitType.Solid;
 			}
 			else if (conduit != null)
 			{
@@ -51,20 +51,18 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			{
 				Conduit = bridge.type;
 			}
-			else if (solidConduit != null || solidBridge != null)
-			{
-				Conduit = ConduitType.Solid;
-			}
+			//SgtLogger.l(gameObject.GetProperName() + " detected conduit type: " + Conduit.ToString());
 			CachedConduitCapacity = HighPressureConduitRegistration.GetMaxConduitCapacity(Conduit, highPressure != null);
 		}
 
-		public List<Descriptor> GetDescriptors(GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
 			CacheTypes();
 
 			if (Conduit == ConduitType.Solid)
-				return [new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity))];
-			return [new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity))];
+				descriptors.Add(new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.SOLID_TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity)));
+			else
+				descriptors.Add(new(FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.NAME, CachedConduitCapacity), FormatDescriptor(STRINGS.BUILDING.EFFECTS.TRANSFER_CAPACITY_LIMIT.TOOLTIP, CachedConduitCapacity)));
 		}
 	}
 }

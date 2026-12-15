@@ -1,22 +1,14 @@
 ﻿using KSerialization;
+using Rockets_TinyYetBig.Content.ModDb;
+using Rockets_TinyYetBig.Content.Scripts.Buildings;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Rockets_TinyYetBig.Behaviours
 {
-	public class RTB_ModuleGenerator : Generator, ISidescreenButtonControl
+	public class RTB_ModuleGenerator : Generator, IDisableableCheckboxControl
 	{
-
-		/// <summary>
-		/// IDEAS:
-		/// Rocket Engine thats not limited to the bottom
-		/// Advanced Starting Platform with Ribbons
-		/// Bunkered Starting Platform
-		/// Steam Generator; Coal Generator ; Status msg for generators
-		/// 
-		/// Swimming pool Chlordispenser disinfectant
-		/// </summary>
 
 		[MyCmpGet]
 		private Storage storage;
@@ -57,9 +49,10 @@ namespace Rockets_TinyYetBig.Behaviours
 		public float outputProductionRate = -1f;
 		public float outputProductionTemperature = 293.15f;
 
-		public string SidescreenButtonText => STRINGS.UI.ROCKETGENERATOR.BUTTONTEXT;
+		public string CheckboxTitleKey => "STRINGS.UI.ROCKETGENERATOR.TITLE";
+		public string CheckboxLabel => STRINGS.UI.ROCKETGENERATOR.BUTTONTEXT;
 
-		public string SidescreenButtonTooltip => STRINGS.UI.ROCKETGENERATOR.TOOLTIP;
+		public string CheckboxTooltip => STRINGS.UI.ROCKETGENERATOR.TOOLTIP;
 
 		public override void OnPrefabInit()
 		{
@@ -71,9 +64,9 @@ namespace Rockets_TinyYetBig.Behaviours
 		public override void OnSpawn()
 		{
 			CraftModuleInterface craftInterface = this.GetComponent<RocketModuleCluster>().CraftInterface;
-			this.VirtualCircuitKey = (object)craftInterface;
+			this.VirtualCircuitKey = craftInterface;
 			this.clustercraft = craftInterface.GetComponent<Clustercraft>();
-			Game.Instance.electricalConduitSystem.AddToVirtualNetworks(this.VirtualCircuitKey, (object)this, true);
+			Game.Instance.electricalConduitSystem.AddToVirtualNetworks(this.VirtualCircuitKey, this, true);
 			base.OnSpawn();
 			StatusItemUpdate(false, true);
 			UpdateLandedStatusItem();
@@ -115,7 +108,7 @@ namespace Rockets_TinyYetBig.Behaviours
 		public override void OnCleanUp()
 		{
 			if (VirtualCircuitKey != null)
-				Game.Instance.electricalConduitSystem.RemoveFromVirtualNetworks(this.VirtualCircuitKey, (object)this, true);
+				Game.Instance.electricalConduitSystem.RemoveFromVirtualNetworks(this.VirtualCircuitKey, this, true);
 			//if(clustercraft!= null && clustercraft.TryGetComponent<KSelectable>(out var selectable))
 			//{
 			//    selectable.RemoveStatusItem(FuelStatusHandle, true);
@@ -152,7 +145,7 @@ namespace Rockets_TinyYetBig.Behaviours
 
 		public override void EnergySim200ms(float dt)
 		{
-			//selectable.SetStatusItem(Db.Get().StatusItemCategories.Main, ModAssets.StatusItems.RTB_ModuleGeneratorFuelStatus, (object)this);
+			//selectable.SetStatusItem(Db.Get().StatusItemCategories.Main, ModStatusItems.RTB_ModuleGeneratorFuelStatus, this);
 			RemoveRefillOnSatisfied();
 			//if (!AllowRefill)
 			//{
@@ -190,7 +183,7 @@ namespace Rockets_TinyYetBig.Behaviours
 				StatusItemUpdate(false);
 			}
 
-			//this.selectable.GetStatusItemGroup().SetStatusItem(FuelStatusHandleGrounded, Db.Get().StatusItemCategories.Main, ModAssets.StatusItems.RTB_ModuleGeneratorFuelStatus, (object)this);
+			//this.selectable.GetStatusItemGroup().SetStatusItem(FuelStatusHandleGrounded, Db.Get().StatusItemCategories.Main, ModStatusItems.RTB_ModuleGeneratorFuelStatus, this);
 			ResetRefillStatus();
 		}
 
@@ -205,14 +198,14 @@ namespace Rockets_TinyYetBig.Behaviours
 			if (active)
 			{
 				this.ActiveStatusItemHandle = this.AlwaysActive ?
-					this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, ModAssets.StatusItems.RTB_AlwaysActiveOn, (object)this) :
-					this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, ModAssets.StatusItems.RTB_ModuleGeneratorPowered, (object)this);
+					this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, StatusItemDatabase.RTB_AlwaysActiveOn, this) :
+					this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, StatusItemDatabase.RTB_ModuleGeneratorPowered, this);
 			}
 			else
 			{
 				this.ActiveStatusItemHandle = this.AlwaysActive ?
-						this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, ModAssets.StatusItems.RTB_AlwaysActiveOff, (object)this) :
-						this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, ModAssets.StatusItems.RTB_ModuleGeneratorNotPowered, (object)this);
+						this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, StatusItemDatabase.RTB_AlwaysActiveOff, this) :
+						this.selectable.ReplaceStatusItem(this.ActiveStatusItemHandle, StatusItemDatabase.RTB_ModuleGeneratorNotPowered, this);
 
 			}
 		}
@@ -426,31 +419,39 @@ namespace Rockets_TinyYetBig.Behaviours
 		//    produceWhileLanded = !produceWhileLanded;
 		//}
 
-		public int ButtonSideScreenSortOrder() => 20;
+		//public int ButtonSideScreenSortOrder() => 20;
 
-		public void SetButtonTextOverride(ButtonMenuTextOverride textOverride)
-		{
-		}
+		//public void SetButtonTextOverride(ButtonMenuTextOverride textOverride)
+		//{
+		//}
 
-		public bool SidescreenEnabled() => (clustercraft.status == Clustercraft.CraftStatus.Grounded) && !AlwaysActive;
+		//public bool SidescreenEnabled() => (clustercraft.status == Clustercraft.CraftStatus.Grounded) && !AlwaysActive;
 
-		public bool SidescreenButtonInteractable() => !AlwaysActive;
+		//public bool SidescreenButtonInteractable() => !AlwaysActive;
 
 		public void UpdateLandedStatusItem()
 		{
 			if (produceWhileLanded)
-				this.selectable.AddStatusItem(ModAssets.StatusItems.RTB_ModuleGeneratorLandedEnabled);
+				this.selectable.AddStatusItem(StatusItemDatabase.RTB_ModuleGeneratorLandedEnabled);
 			else
-				this.selectable.RemoveStatusItem(ModAssets.StatusItems.RTB_ModuleGeneratorLandedEnabled);
+				this.selectable.RemoveStatusItem(StatusItemDatabase.RTB_ModuleGeneratorLandedEnabled);
 
 		}
 
-		public void OnSidescreenButtonPressed()
-		{
-			produceWhileLanded = !produceWhileLanded;
-			UpdateLandedStatusItem();
-		}
-		public int HorizontalGroupID() => -1;
+		//public void OnSidescreenButtonPressed()
+		//{
+		//	produceWhileLanded = !produceWhileLanded;
+		//	UpdateLandedStatusItem();
+		//}
+		//public int HorizontalGroupID() => -1;
 
+
+		public bool GetCheckboxValue() => produceWhileLanded;
+
+		public void SetCheckboxValue(bool value) => produceWhileLanded = value;
+
+		public bool GetIsCheckboxInteractable() => !AlwaysActive;
+		public bool GetShowCheckbox() => !AlwaysActive;
+		public int GetVerticalSortOrder() => 10;
 	}
 }

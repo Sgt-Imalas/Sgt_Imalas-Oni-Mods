@@ -1,20 +1,36 @@
 ﻿using Rockets_TinyYetBig.Behaviours;
 using Rockets_TinyYetBig.Derelicts;
+using Rockets_TinyYetBig.Docking;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UtilLibs;
+using static Clustercraft;
 
 namespace Rockets_TinyYetBig.SpaceStations
 {
 	class SpaceStationManager : KMonoBehaviour
 	{
+		public static SpaceStationManager Instance;
+		public override void OnSpawn()
+		{
+			base.OnSpawn();
 
-		private static readonly Lazy<SpaceStationManager> lazy =
-		new Lazy<SpaceStationManager>(() => new SpaceStationManager());
-
-		public static SpaceStationManager Instance { get { return lazy.Value; } }
-
+			foreach (var World in ClusterManager.Instance.GetWorldIDsSorted())
+			{
+				if (WorldIsSpaceStationInterior(World))
+				{
+					SpaceStationWorlds.Add(World);
+				}
+			}
+		}
+		public override void OnCleanUp()
+		{
+			base.OnCleanUp();
+			if(Instance == this)
+				Instance = null;
+		}
 
 		public static bool ActiveWorldIsSpaceStationInterior() => RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Contains(ClusterManager.Instance.activeWorldId);
 		public static bool ActiveWorldIsRocketInterior() => !RTB_SavegameStoredSettings.Instance.StationInteriorWorlds.Contains(ClusterManager.Instance.activeWorldId) && ClusterManager.Instance.activeWorld.IsModuleInterior;
@@ -23,7 +39,10 @@ namespace Rockets_TinyYetBig.SpaceStations
 
 		public SpaceStation GetSpaceStationFromWorldId(int worldId)
 		{
-			if (ClusterManager.Instance.GetWorld(worldId).TryGetComponent<SpaceStation>(out var component))
+			if(worldId < 0 || ClusterManager.Instance == null || worldId >= ClusterManager.Instance.WorldContainers.Count)
+				return null;
+
+			if (ClusterManager.Instance.GetWorld(worldId) != null && ClusterManager.Instance.GetWorld(worldId).TryGetComponent<SpaceStation>(out var component))
 			{
 				return component;
 
@@ -33,20 +52,9 @@ namespace Rockets_TinyYetBig.SpaceStations
 
 		public HashSet<int> SpaceStationWorlds = new HashSet<int>();
 
-		public SpaceStationManager()
-		{
-			foreach (var World in ClusterManager.Instance.GetWorldIDsSorted())
-			{
-				if (WorldIsSpaceStationInterior(World))
-				{
-					SpaceStationWorlds.Add(World);
-				}
-			}
-		}
-
 		public static bool GetRockets(out List<Clustercraft> rockets)
 		{
-			rockets = new List<Clustercraft>();
+			rockets = [];
 			foreach (Clustercraft potRocket in Components.Clustercrafts)
 			{
 				if (!potRocket.TryGetComponent<SpaceStation>(out var s))
@@ -77,6 +85,7 @@ namespace Rockets_TinyYetBig.SpaceStations
 				craft_go.AddComponent<WorldInventory>();
 				WorldContainer spaceStationInteriorWorld = craft_go.AddComponent<WorldContainer>();
 				spaceStationInteriorWorld.SetRocketInteriorWorldDetails(nextWorldId, spaceStationInteriorSize, offset);
+				spaceStationInteriorWorld.isModuleInterior = false;
 				Vector2I vector2I = offset + spaceStationInteriorSize;
 				for (int y = offset.y; y < vector2I.y; ++y)
 				{
@@ -87,7 +96,7 @@ namespace Rockets_TinyYetBig.SpaceStations
 						Pathfinding.Instance.AddDirtyNavGridCell(cell);
 					}
 				}
-				SgtLogger.debuglog(string.Format("Created new space station interior, id: {0}, at {1} with size {2}", (object)nextWorldId, (object)offset, (object)spaceStationInteriorSize));
+				SgtLogger.debuglog(string.Format("Created new space station interior, id: {0}, at {1} with size {2}", nextWorldId, offset, spaceStationInteriorSize));
 				spaceStationInteriorWorld.PlaceInteriorTemplate(interiorTemplateName, (System.Action)(() =>
 				{
 					///On StationCompleteAction idk
@@ -95,12 +104,11 @@ namespace Rockets_TinyYetBig.SpaceStations
 						callback();
 				}));
 				craft_go.AddOrGet<OrbitalMechanics>().CreateOrbitalObject(Db.Get().OrbitalTypeCategories.orbit.Id);
-				ClusterManager.Instance.Trigger((int)GameHashes.WorldAdded, (object)spaceStationInteriorWorld.id);
+				ClusterManager.Instance.BoxingTrigger((int)GameHashes.WorldAdded, spaceStationInteriorWorld.id);
 				spaceStationInteriorWorld.AddTag(ModAssets.Tags.IsSpaceStation);
 
 				if (!allowBuilding)
 					spaceStationInteriorWorld.AddTag(ModAssets.Tags.NoBuildingAllowed);
-
 
 				if (isDerelict)
 					spaceStationInteriorWorld.AddTag(ModAssets.Tags.IsDerelict);
@@ -149,9 +157,9 @@ namespace Rockets_TinyYetBig.SpaceStations
 		public void DestroySpaceStationInteriorWorld(int world_id, bool refund = true)
 		{
 			WorldContainer world = ClusterManager.Instance.GetWorld(world_id);
-			if ((UnityEngine.Object)world == (UnityEngine.Object)null || !world.IsModuleInterior)
+			if ((UnityEngine.Object)world == (UnityEngine.Object)null)
 			{
-				Debug.LogError((object)string.Format("Attempting to destroy world id {0}. The world is not a valid rocket interior", (object)world_id));
+				Debug.LogError(string.Format("Attempting to destroy world id {0}. The world is not a valid rocket interior", world_id));
 			}
 			else
 			{
@@ -164,22 +172,31 @@ namespace Rockets_TinyYetBig.SpaceStations
 				if (world.TryGetComponent<OrbitalMechanics>(out var component))
 					UnityEngine.Object.Destroy((UnityEngine.Object)component);
 
-				SpaceStation station;
-				world.TryGetComponent<SpaceStation>(out station);
+				world.TryGetComponent(out SpaceStation station);
 
 				AxialI clusterLocation = station.Location;
 
 				world.SpacePodAllDupes(clusterLocation, SimHashes.Cuprite);
 				world.CancelChores();
-				HashSet<int> noRefundTiles;
-				world.DestroyWorldBuildings(out noRefundTiles);
+				world.DestroyWorldBuildings(out HashSet<int> noRefundTiles);
 				station.ClearAllBarriers(world, ref noRefundTiles);
-
 				ClusterManager.Instance.UnregisterWorldContainer(world);
 
-				if (refund)
-					GameScheduler.Instance.ScheduleNextFrame("ClusterManager.world.TransferResourcesToDebris", (System.Action<object>)(obj => world.TransferResourcesToDebris(clusterLocation, noRefundTiles, SimHashes.Cuprite)));
-				GameScheduler.Instance.ScheduleNextFrame("ClusterManager.DeleteWorldObjects", (System.Action<object>)(obj => DeleteWorldObjects(world)));
+				ClusterManager.Instance.PendingRocketInteriorDestructions.Add(new PendingRocketInteriorDestruction()
+				{
+					container = world,
+					position = world.WorldOffset,
+					size = world.WorldSize,
+					inFlight = true,
+					inventory = world.GetComponent<WorldInventory>(),
+					rocketModuleWorldPos = Vector3.one,
+					noRefundTiles = noRefundTiles,
+					clusterLocation = clusterLocation,
+					elementID = refund ? SimHashes.Cuprite : SimHashes.Void,
+					saveBlockerID = ClusterManager.Instance.AddSaveBlocker("RocketryExpanded: SpaceStation interior destruction")
+				});
+
+				UIScheduler.Instance.ScheduleNextFrame("ClusterManager.DeleteSpaceStationInteriorWorld", ClusterManager._DeleteWorldObjectDelegate, ClusterManager.Instance);
 				SpaceStationWorlds.Remove(world_id);
 			}
 		}
@@ -200,18 +217,6 @@ namespace Rockets_TinyYetBig.SpaceStations
 			}
 			pooledHashSet.Recycle();
 			return (int)ClusterManager.INVALID_WORLD_IDX;
-		}
-		private void DeleteWorldObjects(WorldContainer world)
-		{
-			ModAssets.FreeGridSpace_Fixed(world.WorldSize, world.WorldOffset);
-			WorldInventory worldInventory = (WorldInventory)null;
-			if (world != null)
-			{
-				if (world.TryGetComponent<WorldInventory>(out worldInventory))
-					Destroy(worldInventory);
-
-				Destroy(world);
-			}
 		}
 
 
@@ -270,6 +275,26 @@ namespace Rockets_TinyYetBig.SpaceStations
 
 			}
 			return true;
+		}
+		internal static bool CanDockAtSpacestation(Clustercraft clusterCraft, AxialI rocketDestination)=> CanDockAtSpacestation(clusterCraft, rocketDestination, out _, out _);
+		internal static bool CanDockAtSpacestation(Clustercraft clusterCraft, AxialI rocketDestination, out DockingSpacecraftHandler craftDockingPort, out DockingSpacecraftHandler stationDockingPort)
+		{
+			stationDockingPort = null;
+			craftDockingPort = null;
+			if (clusterCraft is SpaceStation)
+				return false;
+			var rocketLocation = clusterCraft.Location;
+
+			if (clusterCraft.status == CraftStatus.InFlight //In space on a station hex
+			  && rocketLocation == rocketDestination // at destination
+			  && !LaunchPad.GetLaunchPadsForDestination(rocketLocation).Any(pad => pad.LandedRocket == null) //no pads to land on
+			  && clusterCraft.TryGetComponent(out craftDockingPort) && craftDockingPort.HasDoors() && craftDockingPort.AvailableConnections() > 0
+			  && GetSpaceStationAtLocation(rocketLocation, out SpaceStation TargetStation)
+			  && TargetStation.TryGetComponent(out stationDockingPort) && stationDockingPort.HasDoors() && stationDockingPort.AvailableConnections() > 0
+			  && !DockingManagerSingleton.Instance.HandlersConnected(craftDockingPort, stationDockingPort, out _, out _))
+				return true;
+
+			return false;
 		}
 	}
 }

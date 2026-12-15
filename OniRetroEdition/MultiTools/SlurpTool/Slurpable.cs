@@ -9,6 +9,8 @@ namespace OniRetroEdition.SlurpTool
 	{
 		[MyCmpReq]
 		private KSelectable Selectable;
+		[MyCmpGet]
+		KSelectable kSelectable;
 		[MyCmpAdd]
 		private Prioritizable prioritizable;
 		public float amountMoppedPerTick = 20f;
@@ -22,8 +24,9 @@ namespace OniRetroEdition.SlurpTool
 			new CellOffset(1, 0),
 			new CellOffset(-1, 0)
 		};
-		private static readonly EventSystem.IntraObjectHandler<Slurpable> OnRefreshUserMenuDelegate = new EventSystem.IntraObjectHandler<Slurpable>((System.Action<Slurpable, object>)((component, data) => component.OnRefreshUserMenu(data)));
-		private static readonly EventSystem.IntraObjectHandler<Slurpable> OnReachableChangedDelegate = new EventSystem.IntraObjectHandler<Slurpable>((System.Action<Slurpable, object>)((component, data) => component.OnReachableChanged(data)));
+		private static readonly System.Action<object,object> OnRefreshUserMenuDelegate = (component, data) => (component as Slurpable).OnRefreshUserMenu(data);
+		private static readonly System.Action<object,object> OnReachableChangedDelegate =(component, data) => (component as Slurpable).OnReachableChanged(data);
+		int refreshHandle = -1, reachableHandle = -1; 
 
 		private Slurpable() => this.showProgressBar = false;
 
@@ -55,24 +58,24 @@ namespace OniRetroEdition.SlurpTool
 				WorkChore<Slurpable> workChore = new WorkChore<Slurpable>(Db.Get().ChoreTypes.Mop, (IStateMachineTarget)this);
 				this.SetWorkTime(float.PositiveInfinity);
 				this.GetComponent<KSelectable>().SetStatusItem(Db.Get().StatusItemCategories.Main, Db.Get().MiscStatusItems.WaitingForMop);
-				this.Subscribe<Slurpable>(493375141, Slurpable.OnRefreshUserMenuDelegate);
 				this.overrideAnims = null;
 				faceTargetWhenWorking = true;
 				multitoolContext = "fetchliquid";
 				multitoolHitEffectTag = WaterSuckEffect.ID;
-				this.partitionerEntry = GameScenePartitioner.Instance.Add("Slurpable.OnSpawn", (object)this.gameObject, new Extents(Grid.PosToCell((KMonoBehaviour)this), new CellOffset[1]
+				this.partitionerEntry = GameScenePartitioner.Instance.Add("Slurpable.OnSpawn", this.gameObject, new Extents(Grid.PosToCell(this), new CellOffset[1]
 				{
 					new CellOffset(0, 0)
-				}), GameScenePartitioner.Instance.liquidChangedLayer, new System.Action<object>(this.OnLiquidChanged));
+				}), GameScenePartitioner.Instance.liquidChangedLayer, (ctx, data)=>(ctx as Slurpable).OnLiquidChanged(data), this);
 				this.Refresh();
-				this.Subscribe<Slurpable>(-1432940121, Slurpable.OnReachableChangedDelegate);
 				new ReachabilityMonitor.Instance((Workable)this).StartSM();
-				SimAndRenderScheduler.instance.Remove((object)this);
+				SimAndRenderScheduler.instance.Remove(this);
 				SetOffsetTable(OffsetGroups.InvertedStandardTable);
+				refreshHandle = this.Subscribe((int)GameHashes.RefreshUserMenu, Slurpable.OnRefreshUserMenuDelegate, this);
+				reachableHandle = this.Subscribe((int)GameHashes.ReachableChanged, Slurpable.OnReachableChangedDelegate, this);
 			}
 		}
 
-		private void OnRefreshUserMenu(object data) => Game.Instance.userMenu.AddButton(this.gameObject, new KIconButtonMenu.ButtonInfo("icon_cancel", global::STRINGS.UI.USERMENUACTIONS.CANCELMOP.NAME, new System.Action(this.OnCancel), tooltipText: ((string)global::STRINGS.UI.USERMENUACTIONS.CANCELMOP.TOOLTIP)));
+		private void OnRefreshUserMenu(object _) => Game.Instance.userMenu.AddButton(this.gameObject, new KIconButtonMenu.ButtonInfo("icon_cancel", global::STRINGS.UI.USERMENUACTIONS.CANCELMOP.NAME, new System.Action(this.OnCancel), tooltipText: ((string)global::STRINGS.UI.USERMENUACTIONS.CANCELMOP.TOOLTIP)));
 
 		private void OnCancel()
 		{
@@ -82,20 +85,20 @@ namespace OniRetroEdition.SlurpTool
 
 		public override void OnStartWork(WorkerBase worker)
 		{
-			SimAndRenderScheduler.instance.Add((object)this);
+			SimAndRenderScheduler.instance.Add(this);
 			this.Refresh();
 			this.MopTick(this.amountMoppedPerTick);
 		}
 
 		public override void OnStopWork(WorkerBase worker)
 		{
-			SimAndRenderScheduler.instance.Remove((object)this);
+			SimAndRenderScheduler.instance.Remove(this);
 			worker.GetComponent<Storage>().DropAll();
 		}
 
 		public override void OnCompleteWork(WorkerBase worker)
 		{
-			SimAndRenderScheduler.instance.Remove((object)this);
+			SimAndRenderScheduler.instance.Remove(this);
 			worker.GetComponent<Storage>().DropAll();
 		}
 
@@ -110,12 +113,12 @@ namespace OniRetroEdition.SlurpTool
 			if ((double)this.amountMopped <= 0.0)
 				return;
 			PopFXManager.Instance.SpawnFX(PopFXManager.Instance.sprite_Resource, GameUtil.GetFormattedMass(-this.amountMopped), this.transform);
-			this.amountMopped = 0.0f;
+			this.amountMopped = 0;
 		}
 
 		public void Sim200ms(float dt)
 		{
-			if (!((UnityEngine.Object)this.worker != (UnityEngine.Object)null))
+			if (worker == null)
 				return;
 			this.Refresh();
 			this.MopTick(this.amountMoppedPerTick);
@@ -123,15 +126,15 @@ namespace OniRetroEdition.SlurpTool
 
 		private void OnCellMopped(Sim.MassConsumedCallback mass_cb_info, object data)
 		{
+
 			if (this == null || mass_cb_info.mass <= 0.0f)
 				return;
 			this.amountMopped += mass_cb_info.mass;
 			int cell = Grid.PosToCell(this);
 			SubstanceChunk chunk = LiquidSourceManager.Instance.CreateChunk(ElementLoader.elements[(int)mass_cb_info.elemIdx], mass_cb_info.mass, mass_cb_info.temperature, mass_cb_info.diseaseIdx, mass_cb_info.diseaseCount, Grid.CellToPosCCC(cell, Grid.SceneLayer.Ore));
-
-			if (worker != null && worker.TryGetComponent<Storage>(out var storage))
+			if (worker != null && worker.TryGetComponent<Storage>(out var storage) && chunk.TryGetComponent<Pickupable>(out var pickupable) && pickupable.storage != storage)
 			{
-				storage.Store(chunk.gameObject);
+				storage.Store(chunk.gameObject, true);
 			}
 			else
 			{
@@ -146,7 +149,7 @@ namespace OniRetroEdition.SlurpTool
 				return;
 			int callbackIdx = -1;
 			if (cb != null)
-				callbackIdx = Game.Instance.massConsumedCallbackManager.Add(cb, (object)null, nameof(Slurpable)).index;
+				callbackIdx = Game.Instance.massConsumedCallbackManager.Add(cb, null, nameof(Slurpable)).index;
 			SimMessages.ConsumeMass(cell, Grid.Element[cell].id, amount, (byte)1, callbackIdx);
 		}
 
@@ -180,7 +183,7 @@ namespace OniRetroEdition.SlurpTool
 			{
 				if (this.destroyHandle.IsValid)
 					return;
-				this.destroyHandle = GameScheduler.Instance.Schedule("DestroySlurpable", 1f, (System.Action<object>)(Slurpable => this.TryDestroy()), (object)this, (SchedulerGroup)null);
+				this.destroyHandle = GameScheduler.Instance.Schedule("DestroySlurpable", 1f, (System.Action<object>)(Slurpable => this.TryDestroy()), this, (SchedulerGroup)null);
 			}
 			else
 			{
@@ -203,27 +206,28 @@ namespace OniRetroEdition.SlurpTool
 		{
 			base.OnCleanUp();
 			GameScenePartitioner.Instance.Free(ref this.partitionerEntry);
-			this.Unsubscribe<Slurpable>(493375141, Slurpable.OnRefreshUserMenuDelegate);
+			this.Unsubscribe(refreshHandle);
+			this.Unsubscribe(reachableHandle);
 		}
 
 		private void OnReachableChanged(object data)
 		{
-			if (!((UnityEngine.Object)this.childRenderer != (UnityEngine.Object)null))
+			if (childRenderer == null)
 				return;
 			Material material = this.childRenderer.material;
-			bool flag = (bool)data;
 			if (material.color == Game.Instance.uiColours.Dig.invalidLocation)
 				return;
-			KSelectable component = this.GetComponent<KSelectable>();
+
+			bool flag = ((Boxed<bool>)data).value;
 			if (flag)
 			{
 				material.color = Game.Instance.uiColours.Dig.validLocation;
-				component.RemoveStatusItem(Db.Get().BuildingStatusItems.MopUnreachable);
+				kSelectable.RemoveStatusItem(Db.Get().BuildingStatusItems.MopUnreachable);
 			}
 			else
 			{
-				component.AddStatusItem(Db.Get().BuildingStatusItems.MopUnreachable, (object)this);
-				GameScheduler.Instance.Schedule("Locomotion Tutorial", 2f, (System.Action<object>)(obj => Tutorial.Instance.TutorialMessage(Tutorial.TutorialMessages.TM_Locomotion)), (object)null, (SchedulerGroup)null);
+				kSelectable.AddStatusItem(Db.Get().BuildingStatusItems.MopUnreachable, this);
+				GameScheduler.Instance.Schedule("Locomotion Tutorial", 2f, (System.Action<object>)(obj => Tutorial.Instance.TutorialMessage(Tutorial.TutorialMessages.TM_Locomotion)), null, (SchedulerGroup)null);
 				material.color = Game.Instance.uiColours.Dig.unreachable;
 			}
 		}

@@ -1,10 +1,6 @@
 ﻿using HarmonyLib;
 using Rockets_TinyYetBig.Content.ModDb;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations;
 
 namespace Rockets_TinyYetBig.Patches
 {
@@ -17,11 +13,14 @@ namespace Rockets_TinyYetBig.Patches
 			public static void Prefix()
 			{
 				//SpaceStationRoomsDB.PatchRoomsConstructor();
+				SkinDatabase.AddSkins();
 			}
             public static void Postfix(Db __instance)
 			{
-				BuildingInjection.AddBuildingsToTech();
+				BuildingManager.AddBuildingsToTechs();
 				CarbonField_AnimationFix.ExecutePatch();
+				CustomOxidizers.RegisterCustomOxidizers();
+				StatusItemDatabase.Register();
 			}
         }
 	}

@@ -1,9 +1,4 @@
-﻿using Database;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace BioluminescentDupes.Content.Scripts
@@ -99,12 +94,11 @@ namespace BioluminescentDupes.Content.Scripts
 			kSelectable.SetStatusItem(Db.Get().StatusItemCategories.Ownable, status_item, this);
 		}
 
-		public List<Descriptor> GetDescriptors(GameObject go)
+		public void CollectDescriptors(GameObject go, List<Descriptor> descriptors)
 		{
 			var item = new Descriptor();
 			item.SetupDescriptor(global::STRINGS.UI.BUILDINGEFFECTS.ASSIGNEDDUPLICANT, global::STRINGS.UI.BUILDINGEFFECTS.TOOLTIPS.ASSIGNEDDUPLICANT, Descriptor.DescriptorType.Requirement);
-
-			return new List<Descriptor>() { item };
+			descriptors.Add(item);
 		}
 	}
 }

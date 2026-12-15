@@ -4,14 +4,13 @@ namespace Rockets_TinyYetBig.Buildings.Utility
 {
 	public class DrillConeAssistentModule : KMonoBehaviour, ISim4000ms
 	{
-		[MyCmpGet] public Storage DiamondStorage;
+		[MyCmpReq] public Storage DiamondStorage;
 		[MyCmpGet] RocketModuleCluster module;
 		private MeterController meter;
 
 		Storage TargetStorage = null;
 
 		private void OnStorageChange(object data) => this.meter.SetPositionPercent(this.DiamondStorage.MassStored() / this.DiamondStorage.Capacity());
-		private static readonly EventSystem.IntraObjectHandler<DrillConeAssistentModule> OnStorageChangeDelegate = new EventSystem.IntraObjectHandler<DrillConeAssistentModule>(((component, data) => component.OnStorageChange(data)));
 
 		public void Sim4000ms(float dt)
 		{
@@ -29,8 +28,17 @@ namespace Rockets_TinyYetBig.Buildings.Utility
 			}
 		}
 
+
+		public override void OnCleanUp()
+		{
+			this.UnsubAll();
+			base.OnCleanUp();
+		}
+		public bool TagAllowedByStorageFilter(Tag tag) => DiamondStorage.storageFilters.Contains(tag);
 		public override void OnSpawn()
 		{
+			Debug.Assert(DiamondStorage.storageFilters.Count > 0, "DrillConeAssistentModule had no material filter set!");
+
 			base.OnSpawn();
 			CheckTarget();
 
@@ -39,8 +47,8 @@ namespace Rockets_TinyYetBig.Buildings.Utility
 			this.meter = new MeterController((KAnimControllerBase)this.GetComponent<KBatchedAnimController>(), "meter_target", "meter", Meter.Offset.Infront, Grid.SceneLayer.NoLayer, null);
 			this.meter.gameObject.GetComponent<KBatchedAnimTracker>().matchParentOffset = true;
 
-			this.Subscribe<DrillConeAssistentModule>(-1697596308, OnStorageChangeDelegate);
-			this.GetComponent<RocketModule>().AddModuleCondition(ProcessCondition.ProcessConditionType.RocketStorage, (ProcessCondition)new ConditionHasResource(this.DiamondStorage, SimHashes.Diamond, (float)Config.Instance.DrillconeSupportDiamondMass));
+			this.Sub(GameHashes.OnStorageChange, (_)=>OnStorageChange(_));
+			module.AddModuleCondition(ProcessCondition.ProcessConditionType.RocketStorage, (ProcessCondition)new ConditionHasResource(this.DiamondStorage, SimHashes.Diamond, DrillconeStorageModuleConfig.StorageCapacity));
 		}
 
 		private void TransferDiamond()

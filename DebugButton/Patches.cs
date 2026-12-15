@@ -1,5 +1,10 @@
 ﻿using HarmonyLib;
+using JetBrains.Annotations;
 using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.UI;
 using UtilLibs;
@@ -8,42 +13,109 @@ namespace DebugButton
 {
 	internal class Patches
 	{
+		static bool IsAppleSilicon => System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
 
-		static DebugHandler _debugHandler;
+		static bool triedInitTraverse = false;
+		static bool traverseSuccessful = false;
+		public static Traverse f_showImGui;
+
+		public static bool ShowImGui => traverseSuccessful && f_showImGui.GetValue<bool>();
+
+		static void InitTraverse()
+		{
+			if (triedInitTraverse)
+				return;
+			triedInitTraverse = true;
+
+			var devToolManager = AccessTools.TypeByName("DevToolManager");
+			try
+			{
+				if (devToolManager != null)
+				{
+					var instance = devToolManager.Field("Instance").GetValue(null);
+					f_showImGui = Traverse.Create(instance).Field("showImGui");
+				}
+			}
+			catch (Exception ex)
+			{
+				SgtLogger.warning("Could not init dev tools:\n"+ex.Message);
+			}
+			traverseSuccessful = f_showImGui != null;
+		}
+
+
+
+		[HarmonyPatch(typeof(LoadScreen), nameof(LoadScreen.ForceStopGame))]
+		public class LoadScreen_ForceStopGame_Patch
+		{
+			[HarmonyPrepare] public static bool Prepare() => Config.Instance.DisableOnLeave;
+			public static void Prefix(LoadScreen __instance)
+			{
+				SgtLogger.l("Disable Debug on SaveLeave"); 
+
+				if (traverseSuccessful)
+					f_showImGui.SetValue(false);
+
+				Add_Debug_Button.ToggleInstaBuild(true);
+				DebugHandler.SetDebugEnabled(false);
+			}
+		}
+
+		[HarmonyPatch(typeof(TopLeftControlScreen), nameof(TopLeftControlScreen.UpdateSandboxToggleState))]
+		public class TopLeftControlScreen_UpdateSandboxToggleState_Patch
+		{
+			public static void Postfix(TopLeftControlScreen __instance)
+			{
+				Add_Debug_Button.RefreshVisibility();
+				Add_Debug_Button.UpdateDebugToggleState();
+			}
+		}
+
+		public static DebugHandler _debugHandler;
 		[HarmonyPatch(typeof(TopLeftControlScreen))]
 		[HarmonyPatch(nameof(TopLeftControlScreen.OnActivate))]
 		public static class Add_Debug_Button
 		{
+			static SpeedButtonRefresher SpeedRefresherLogic;
+			static DevToolsButtonRefresher DevToolsButtonRefresher;
+
+			static MultiToggle DebugToggleButton = null;
 			static MultiToggle DebugInstaBuildButton = null;
 			static MultiToggle DebugSuperSpeeButton = null;
-			static MultiToggle DebugToggleButton = null;
+			static MultiToggle DevToolsButton = null;
+
 			static ToolTip DebugInstaBuildButtonTooltip = null;
 			static ToolTip DebugSuperSpeedButtonTooltip = null;
+			static ToolTip DevToolsButtonTooltip = null;
+			static Image bugImage = null;
+			static Sprite bugOn, bugOff;
+
+			static bool ButtonsVisible => !Config.Instance.SandboxModeOnly || SaveGame.Instance.sandboxEnabled;
+
+			public static void RefreshVisibility()
+			{
+				bool showButtons = ButtonsVisible;
+				if (DebugToggleButton != null)
+					DebugToggleButton.gameObject.SetActive(showButtons);
+				if (DebugInstaBuildButton != null)
+					DebugInstaBuildButton.gameObject.SetActive(showButtons);
+				if (DebugSuperSpeeButton != null)
+					DebugSuperSpeeButton.gameObject.SetActive(showButtons);
+				if (DevToolsButton != null)
+					DevToolsButton.gameObject.SetActive(showButtons);
+			}
 
 			public static void UpdateDebugToggleState()
 			{
-				if (DebugSuperSpeeButton != null)
-				{
-					if (!DebugHandler.enabled)
-					{
-						DebugSuperSpeeButton.ChangeState(0);
-						DebugSuperSpeedButtonTooltip.SetSimpleTooltip(STRINGS.UI.TOOLS.TOOLTIP_DEBUG_LOCKED);
-					}
-					else
-					{
-						DebugSuperSpeedButtonTooltip.SetSimpleTooltip(GameUtil.ReplaceHotkeyString(STRINGS.UI.TOOLS.DEBUG_SUPERSPEED_TOGGLE.TOOLTIP_TOGGLE, Action.DebugUltraTestMode));
+				if (!ButtonsVisible)
+					return;
 
-						if (Time.timeScale > 10f)
-						{
-							DebugSuperSpeeButton.ChangeState(2);
-						}
-						else
-						{
-							DebugSuperSpeeButton.ChangeState(1);
-							if (_debugHandler != null && _debugHandler.ultraTestMode)
-								_debugHandler.ultraTestMode = false;
-						}
-					}
+				if (DevToolsButtonRefresher != null)
+					DevToolsButtonRefresher.RefreshToggleState();
+
+				if (SpeedRefresherLogic != null)
+				{
+					SpeedRefresherLogic.RefreshToggleState();
 				}
 				if (DebugInstaBuildButton != null)
 				{
@@ -66,18 +138,36 @@ namespace DebugButton
 						}
 					}
 				}
-
 				if (DebugToggleButton != null)
 				{
 					if (DebugHandler.enabled)
 					{
 						DebugToggleButton.ChangeState(2);
+						bugImage.sprite = bugOn;
 					}
 					else
 					{
 						DebugToggleButton.ChangeState(1);
+						bugImage.sprite = bugOff;
 					}
 				}
+			}
+
+
+			public static void OnClickDevToolsToggle()
+			{
+				if (!DebugHandler.enabled)
+				{
+					KMonoBehaviour.PlaySound(GlobalAssets.GetSound("Negative"));
+				}
+				else
+				{
+					SgtLogger.l("Dev toggle clicked");
+
+					if (traverseSuccessful)
+						f_showImGui.SetValue(!f_showImGui.GetValue<bool>());
+				}
+				UpdateDebugToggleState();
 			}
 			public static void OnClickSuperSpeedToggle()
 			{
@@ -100,7 +190,7 @@ namespace DebugButton
 					{
 						Time.timeScale = 30f;
 					}
-					else if(!isOn && SpeedControlScreen.Instance != null)
+					else if (!isOn && SpeedControlScreen.Instance != null)
 					{
 						SpeedControlScreen.Instance.OnChanged();
 					}
@@ -111,7 +201,7 @@ namespace DebugButton
 					_debugHandler.ultraTestMode = isOn;
 				}
 			}
-			static void ToggleInstaBuild(bool forceOff = false)
+			public static void ToggleInstaBuild(bool forceOff = false)
 			{
 				if (forceOff && !DebugHandler.InstantBuildMode)
 					return;
@@ -151,6 +241,26 @@ namespace DebugButton
 
 			public static void Postfix(TopLeftControlScreen __instance)
 			{
+				//var isArm = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+				//var isOSX = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+				//var isAppleSilicon = isOSX;
+
+				InitTraverse();
+				if (!IsAppleSilicon)
+				{
+					var devToolsButton = Util.KInstantiateUI(__instance.sandboxToggle.gameObject, __instance.sandboxToggle.transform.parent.gameObject, true).transform;
+					//UIUtils.ListAllChildrenWithComponents(debugButton);
+					devToolsButton.SetSiblingIndex(__instance.sandboxToggle.transform.GetSiblingIndex() + 1);
+					devToolsButton.Find("FG").GetComponent<Image>().sprite = Assets.GetSprite("action_repair");
+					devToolsButton.Find("Label").GetComponent<LocText>().text = STRINGS.UI.TOOLS.DEV_TOOLS.NAME;
+					devToolsButton.rectTransform().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 120f);
+					devToolsButton.TryGetComponent<MultiToggle>(out DevToolsButton);
+					devToolsButton.TryGetComponent<ToolTip>(out DevToolsButtonTooltip);
+					DevToolsButtonRefresher = devToolsButton.gameObject.AddOrGet<DevToolsButtonRefresher>();
+					DevToolsButton.onClick = (System.Action)Delegate.Combine(DevToolsButton.onClick, new System.Action(OnClickDevToolsToggle));
+				}
+				else
+					SgtLogger.l("IOS version detected, skipping dev tools button");
 
 				var debugTimeButton = Util.KInstantiateUI(__instance.sandboxToggle.gameObject, __instance.sandboxToggle.transform.parent.gameObject, true).transform;
 				//UIUtils.ListAllChildrenWithComponents(debugButton);
@@ -160,6 +270,7 @@ namespace DebugButton
 				debugTimeButton.rectTransform().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 120f);
 				debugTimeButton.TryGetComponent<MultiToggle>(out DebugSuperSpeeButton);
 				debugTimeButton.TryGetComponent<ToolTip>(out DebugSuperSpeedButtonTooltip);
+				SpeedRefresherLogic = debugTimeButton.gameObject.AddOrGet<SpeedButtonRefresher>();
 				DebugSuperSpeeButton.onClick = (System.Action)Delegate.Combine(DebugSuperSpeeButton.onClick, new System.Action(OnClickSuperSpeedToggle));
 
 
@@ -177,7 +288,13 @@ namespace DebugButton
 				var debugButton = Util.KInstantiateUI(__instance.sandboxToggle.gameObject, __instance.sandboxToggle.transform.parent.gameObject, true).transform;
 				//UIUtils.ListAllChildrenWithComponents(debugButton);
 				debugButton.SetSiblingIndex(__instance.sandboxToggle.transform.GetSiblingIndex() + 1);
-				debugButton.Find("FG").GetComponent<Image>().sprite = Def.GetUISprite(Assets.GetPrefab("LightBug")).first;
+				bugImage =  debugButton.Find("FG").GetComponent<Image>();
+
+
+				bugOn = Def.GetUISprite(Assets.GetPrefab("LightBug")).first;
+				bugOff = Def.GetUISprite(Assets.GetPrefab("LightBugBlack")).first;
+
+				bugImage.sprite = bugOn;
 				debugButton.Find("Label").GetComponent<LocText>().text = STRINGS.UI.TOOLS.DEBUG_TOGGLE.NAME;
 				debugButton.rectTransform().SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 120f);
 				debugButton.TryGetComponent<MultiToggle>(out DebugToggleButton);
@@ -185,7 +302,7 @@ namespace DebugButton
 				tt.SetSimpleTooltip(STRINGS.UI.TOOLS.DEBUG_TOGGLE.TOOLTIP_TOGGLE);
 				DebugToggleButton.onClick = (System.Action)Delegate.Combine(DebugToggleButton.onClick, new System.Action(OnClickDebugToggle));
 
-
+				RefreshVisibility();
 				Game.Instance.Subscribe((int)GameHashes.DebugInsantBuildModeChanged, delegate
 				{
 					UpdateDebugToggleState();
@@ -228,19 +345,26 @@ namespace DebugButton
 			}
 		}
 
-		/// <summary>
-		/// Init. auto translation
-		/// </summary>
-		[HarmonyPatch(typeof(Localization), "Initialize")]
-		public static class Localization_Initialize_Patch
-		{
-			public static void Postfix()
-			{
-				LocalisationUtil.Translate(typeof(STRINGS), true);
-			}
-		}
-
 		//public static string bugIconName = "no_bugs_instabuild_icon";
 
+		[HarmonyPatch]
+		public static class ImGui_Patch
+		{
+			[HarmonyPrepare]
+			public static bool Prepare() => FindMethod() != null;
+			[HarmonyTargetMethod]
+			public static MethodBase FindMethod()
+			{
+				var targetType = AccessTools.TypeByName("KImGuiUtil");
+				return AccessTools.Method(targetType, "SetKAssertCB");
+			}
+
+			[UsedImplicitly]
+			[HarmonyTranspiler]
+			public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> orig)
+			{
+				return new[] { new CodeInstruction(OpCodes.Ret) };
+			}
+		}
 	}
 }

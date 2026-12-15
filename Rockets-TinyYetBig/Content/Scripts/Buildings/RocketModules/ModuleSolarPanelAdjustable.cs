@@ -21,7 +21,7 @@ namespace Rockets_TinyYetBig.Behaviours
 			new CellOffset(1, 0),
 			new CellOffset(2, 0)
 		};
-		private static readonly EventSystem.IntraObjectHandler<ModuleSolarPanelAdjustable> OnActiveChangedDelegate = new EventSystem.IntraObjectHandler<ModuleSolarPanelAdjustable>((System.Action<ModuleSolarPanelAdjustable, object>)((component, data) => component.OnActiveChanged(data)));
+		//private static readonly EventSystem.IntraObjectHandler<ModuleSolarPanelAdjustable> OnActiveChangedDelegate = new EventSystem.IntraObjectHandler<ModuleSolarPanelAdjustable>((System.Action<ModuleSolarPanelAdjustable, object>)((component, data) => component.OnActiveChanged(data)));
 
 		public override void OnPrefabInit()
 		{
@@ -31,9 +31,9 @@ namespace Rockets_TinyYetBig.Behaviours
 
 		public override void OnSpawn()
 		{
-			this.VirtualCircuitKey = (object)this.GetComponent<RocketModuleCluster>().CraftInterface;
+			this.VirtualCircuitKey = this.GetComponent<RocketModuleCluster>().CraftInterface;
 			base.OnSpawn();
-			this.Subscribe<ModuleSolarPanelAdjustable>(824508782, ModuleSolarPanelAdjustable.OnActiveChangedDelegate);
+			this.Sub(824508782, OnActiveChanged);
 			this.smi = new ModuleSolarPanelAdjustable.StatesInstance(this);
 			this.smi.StartSM();
 			this.accumulator = Game.Instance.accumulators.Add("Element", (KMonoBehaviour)this);
@@ -53,13 +53,14 @@ namespace Rockets_TinyYetBig.Behaviours
 		{
 			this.smi.StopSM("cleanup");
 			Game.Instance.accumulators.Remove(this.accumulator);
+			this.UnsubAll();
 			base.OnCleanUp();
 		}
 
 		protected void OnActiveChanged(object data)
 		{
 			StatusItem status_item = ((Operational)data).IsActive ? Db.Get().BuildingStatusItems.Wattage : Db.Get().BuildingStatusItems.GeneratorOffline;
-			this.GetComponent<KSelectable>().SetStatusItem(Db.Get().StatusItemCategories.Power, status_item, (object)this);
+			this.GetComponent<KSelectable>().SetStatusItem(Db.Get().StatusItemCategories.Power, status_item, this);
 		}
 
 		private void UpdateStatusItem()
@@ -67,13 +68,13 @@ namespace Rockets_TinyYetBig.Behaviours
 			this.selectable.RemoveStatusItem(Db.Get().BuildingStatusItems.Wattage);
 			if (this.statusHandle == Guid.Empty)
 			{
-				this.statusHandle = this.selectable.AddStatusItem(Db.Get().BuildingStatusItems.ModuleSolarPanelWattage, (object)this);
+				this.statusHandle = this.selectable.AddStatusItem(Db.Get().BuildingStatusItems.ModuleSolarPanelWattage, this);
 			}
 			else
 			{
 				if (!(this.statusHandle != Guid.Empty))
 					return;
-				this.GetComponent<KSelectable>().ReplaceStatusItem(this.statusHandle, Db.Get().BuildingStatusItems.ModuleSolarPanelWattage, (object)this);
+				this.GetComponent<KSelectable>().ReplaceStatusItem(this.statusHandle, Db.Get().BuildingStatusItems.ModuleSolarPanelWattage, this);
 			}
 		}
 

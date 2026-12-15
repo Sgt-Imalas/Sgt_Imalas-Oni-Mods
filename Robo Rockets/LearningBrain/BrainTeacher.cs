@@ -25,6 +25,7 @@ namespace RoboRockets.LearningBrain
 		public KAnimHashedString BrainSymbol = new KAnimHashedString("brain_insert");
 		//[Serialize]
 		//AxialI oldLocation;
+		int craftSub = -1;
 
 		public override void OnSpawn()
 		{
@@ -34,7 +35,7 @@ namespace RoboRockets.LearningBrain
 			//brain_content.gameObject.GetComponent<KBatchedAnimTracker>().matchParentOffset = true;
 			//GetComponent<KBatchedAnimController>().SetSymbolVisiblity
 
-			craft.Subscribe((int)GameHashes.ClusterLocationChanged, new System.Action<object>(this.OnClusterLocationChanged));
+			craftSub = craft.Subscribe((int)GameHashes.ClusterLocationChanged, new System.Action<object>(this.OnClusterLocationChanged));
 
 
 			OnStorageChange(null);
@@ -55,7 +56,7 @@ namespace RoboRockets.LearningBrain
 			{
 				if (loadedBrain.TryGetComponent<FlyingBrain>(out var flyer))
 				{
-					this.GetComponent<KSelectable>().SetStatusItem(Db.Get().StatusItemCategories.Main, ModAssets.ExperienceLevel, (object)flyer);
+					this.GetComponent<KSelectable>().SetStatusItem(Db.Get().StatusItemCategories.Main, ModAssets.ExperienceLevel, flyer);
 
 					if (CurrentlyHasBrain != BrainInStorage)
 					{
@@ -65,11 +66,13 @@ namespace RoboRockets.LearningBrain
 						controller.Queue("grounded");
 						controller.onAnimComplete += new KAnimControllerBase.KAnimEvent(OnAnimsComplete);
 					}
+					craft.PilotSkillMultiplier = flyer.GetCurrentSpeed();
+					craft.AutoPilotMultiplier = 1;
 				}
 			}
 			else
 			{
-				this.GetComponent<KSelectable>().SetStatusItem(Db.Get().StatusItemCategories.Main, ModAssets.NoBrain, (object)null);
+				this.GetComponent<KSelectable>().SetStatusItem(Db.Get().StatusItemCategories.Main, ModAssets.NoBrain, null);
 			}
 		}
 
@@ -90,15 +93,15 @@ namespace RoboRockets.LearningBrain
 				var speedHandler = brain.GetComponent<FlyingBrain>();
 				speedHandler.TraveledDistance(1);
 				SgtLogger.l("Brain Learned a bit; new skill level: " + speedHandler.GetCurrentSpeed());
-				craft.AutoPilotMultiplier = speedHandler.GetCurrentSpeed();
-				//craft.PilotSkillMultiplier = speedHandler.GetCurrentSpeed();
+				craft.PilotSkillMultiplier = speedHandler.GetCurrentSpeed();
+				craft.AutoPilotMultiplier = 1;
 			}
 
 		}
 
 		public override void OnCleanUp()
 		{
-			craft.Unsubscribe((int)GameHashes.ClusterDestinationChanged, new System.Action<object>(this.OnClusterLocationChanged));
+			craft.Unsubscribe(craftSub);
 			base.OnCleanUp();
 		}
 

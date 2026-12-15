@@ -1,6 +1,7 @@
 ﻿// version 1.0
 
 using HarmonyLib;
+using Shared;
 using System;
 using System.Collections.Generic;
 using UnityEngine;

@@ -1,13 +1,6 @@
-﻿using ClipperLib;
-using rail;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System;
 using static GameUtil;
-using static PathFinder;
-using static STRINGS.DUPLICANTS.ATTRIBUTES;
+using static GeoTunerConfig;
 using static UtilLibs.MarkdownExport.MarkdownUtil;
 using static UtilLibs.MarkdownExport.MD_Localization;
 
@@ -48,23 +41,38 @@ namespace UtilLibs.MarkdownExport
 			sb.AppendLine();
 			sb.AppendLine("| | | |");
 			sb.AppendLine("|-|-|-|");
-			sb.Append($"| ![{ID}](/assets/images/geysers/{ID}.png) {{rowspan=\"3\"}} ");
+			sb.Append($"| ![{ID}](/assets/images/geysers/{ID}.png) {{rowspan=\"4\"}} ");
 
 			if (entity.TryGetComponent<OccupyArea>(out var area))
 			{
 				sb.AppendLine($"|{L("BUILDING_DIMENSIONS_LABEL")} | {string.Format(L("BUILDING_DIMENSIONS_INFO"), area.GetWidthInCells(), area.GetHeightInCells())}|");
 			}
+			bool isGeyser =false;
 			if (entity.TryGetComponent<GeyserConfigurator>(out var configurator))
 			{
-				var type = GeyserConfigurator.FindType(configurator.presetType);
+				GeyserConfigurator.GeyserType type = GeyserConfigurator.FindType(configurator.presetType);
+
+				float maxRate = type.maxRatePerCycle/1000;
+				float minRate = type.minRatePerCycle / 1000;
+				float avgRate = (maxRate+minRate) / 2;
+
+				string avg = MarkdownUtil.GetFormattedMass(avgRate, TimeSlice.PerSecond);
+				string min = MarkdownUtil.GetFormattedMass(minRate, TimeSlice.PerSecond);
+				string max = MarkdownUtil.GetFormattedMass(maxRate, TimeSlice.PerSecond);
 
 				string temp = string.Format(L("AT_TEMPERATURE"), GameUtil.GetTemperatureConvertedFromKelvin(type.temperature, TemperatureUnit.Celsius).ToString());
 
 				sb.AppendLine($"|{L("STRINGS.MISC.STATUSITEMS.SPOUTEMITTING.NAME").Replace("{StudiedDetails}",string.Empty)} | {MarkdownUtil.GetTagStringWithIcon(type.element.CreateTag()) +" "+ temp}|{EmptyTableCell} |");
-				
+				sb.AppendLine($"|{L("STRINGS.UI.BUILDINGEFFECTS.GEYSER_YEAR_AVR_OUTPUT")} | {avg} ({min} - {max})|{EmptyTableCell} |");
 
+				var tunerSettings = GeoTunerConfig.geotunerGeyserSettings.TryGetValue(type.id, out GeotunedGeyserSettings setting) ? setting : GeoTunerConfig.CategorySettings[GeoTunerConfig.Category.DEFAULT_CATEGORY];
+
+				Tag geotuneElement = tunerSettings.material;
+				sb.AppendLine($"|{L("STRINGS.UI.UISIDESCREENS.GEOTUNERSIDESCREEN.STUDIED_TOOLTIP_GEOTUNER_MODIFIER_ROW_TITLE")} | {L("STRINGS.UI.UISIDESCREENS.GEOTUNERSIDESCREEN.STUDIED_TOOLTIP_MATERIAL").Replace("{MATERIAL}", MarkdownUtil.GetTagStringWithIcon(geotuneElement))} ||{EmptyTableCell} |");
+
+				isGeyser = true;
 			}
-			if(entity.TryGetComponent<DecorProvider>(out var decorProvider))
+			if(entity.TryGetComponent<DecorProvider>(out var decorProvider) && !isGeyser)
 			{
 				sb.Append("|");
 				sb.Append(Strip(L("STRINGS.DUPLICANTS.ATTRIBUTES.DECOR.NAME")));

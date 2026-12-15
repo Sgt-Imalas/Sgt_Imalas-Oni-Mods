@@ -1,10 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
-using static Operational;
+using static UtilLibs.BuildingPortUtils.SharedConduitUtils;
 
 namespace UtilLibs.BuildingPortUtils
 {
@@ -82,6 +78,8 @@ namespace UtilLibs.BuildingPortUtils
 
 		public ConduitConsumer.WrongElementResult wrongElementResult;
 
+		public SimHashes lastConsumedElement = SimHashes.Vacuum;
+
 		public void AssignPort(PortDisplayInput port)
 		{
 			this.conduitType = port.type;
@@ -94,7 +92,7 @@ namespace UtilLibs.BuildingPortUtils
 		{
 			get
 			{
-				GameObject gameObject = Grid.Objects[this.utilityCell, GetConduitLayer()];
+				GameObject gameObject = Grid.Objects[this.utilityCell, GetConduitLayer(conduitType)];
 				return gameObject != null && gameObject.TryGetComponent<BuildingComplete>(out _);
 			}
 		}
@@ -156,7 +154,7 @@ namespace UtilLibs.BuildingPortUtils
 			get
 			{
 				int inputCell = this.GetInputCell();
-				IConduitFlow iconduitManager = this.GetConduitFlow();
+				IConduitFlow iconduitManager = GetConduitFlow(conduitType);
 				if (iconduitManager is ConduitFlow flow)
 					return flow.GetContents(inputCell).mass;
 				if (iconduitManager is SolidConduitFlow solidConduitFlow)
@@ -173,51 +171,13 @@ namespace UtilLibs.BuildingPortUtils
 		{
 			this.conduitType = type;
 		}
-		public int GetConduitLayer()
-		{
-			switch (this.conduitType)
-			{
-				case ConduitType.Gas:
-					return (int)ObjectLayer.GasConduit;
-				case ConduitType.Liquid:
-					return (int)ObjectLayer.LiquidConduit;
-				case ConduitType.Solid:
-					return (int)ObjectLayer.SolidConduit;
-			}
-			return -1;
-		}
-
-		public IConduitFlow GetConduitFlow()
-		{
-			switch (this.conduitType)
-			{
-				case ConduitType.Gas:
-					return Game.Instance.gasConduitFlow;
-				case ConduitType.Liquid:
-					return Game.Instance.liquidConduitFlow;
-				case ConduitType.Solid:
-					return Game.Instance.solidConduitFlow;
-			}
-			return null;
-		}
-		public IUtilityNetworkMgr GetConduitMng()
-		{
-			switch (this.conduitType)
-			{
-				case ConduitType.Gas:
-					return Game.Instance.gasConduitSystem;
-				case ConduitType.Liquid:
-					return Game.Instance.liquidConduitSystem;
-				case ConduitType.Solid:
-					return Game.Instance.solidConduitSystem;
-			}
-			return null;
-		}
+		
 		private int GetInputCell()
 		{
 			var building = base.GetComponent<Building>();
 			return building.GetCellWithOffset(building.Orientation == Orientation.Neutral ? this.conduitOffset : this.conduitOffsetFlipped);
 		}
+
 
 		public override void OnSpawn()
 		{
@@ -226,29 +186,30 @@ namespace UtilLibs.BuildingPortUtils
 			inputConduitFlag = new Operational.Flag($"input_conduit_connected_{utilityCell}_{conduitType}", Operational.Flag.Type.Functional);
 
 			this.networkItem = new FlowUtilityNetwork.NetworkItem(this.conduitType, Endpoint.Sink, this.utilityCell, base.gameObject);
-			GetConduitMng().AddToNetworks(this.utilityCell, this.networkItem, true);
+			GetConduitMng(conduitType).AddToNetworks(this.utilityCell, this.networkItem, true);
 
-			ScenePartitionerLayer layer = GameScenePartitioner.Instance.objectLayers[GetConduitLayer()];
-			this.partitionerEntry = GameScenePartitioner.Instance.Add("ConduitConsumer.OnSpawn", base.gameObject, this.utilityCell, layer, new Action<object>(this.OnConduitConnectionChanged));
-			this.GetConduitFlow().AddConduitUpdater(new Action<float>(this.ConduitUpdate), ConduitFlowPriority.Default);
+			ScenePartitionerLayer layer = GameScenePartitioner.Instance.objectLayers[GetConduitLayer(conduitType)];
+			this.partitionerEntry = GameScenePartitioner.Instance.Add("ConduitConsumer.OnSpawn", gameObject, this.utilityCell, layer, ConnectionChangedCallback, this);
+			GetConduitFlow(conduitType).AddConduitUpdater(new Action<float>(this.ConduitUpdate), ConduitFlowPriority.Default);
 			this.OnConduitConnectionChanged(null);
 
 			UpdateNotifications();
 		}
+		private static readonly Action<object, object> ConnectionChangedCallback = ((ctx, data) => ((PortConduitConsumer)ctx).OnConduitConnectionChanged(data));
 
 		public override void OnCleanUp()
 		{
-			GetConduitMng().RemoveFromNetworks(this.utilityCell, this.networkItem, true);
+			GetConduitMng(conduitType).RemoveFromNetworks(this.utilityCell, this.networkItem, true);
 
-			this.GetConduitFlow().RemoveConduitUpdater(new Action<float>(this.ConduitUpdate));
+			GetConduitFlow(conduitType).RemoveConduitUpdater(new Action<float>(this.ConduitUpdate));
 			GameScenePartitioner.Instance.Free(ref this.partitionerEntry);
 			base.OnCleanUp();
 		}
 
-		private void OnConduitConnectionChanged(object data)
+		private void OnConduitConnectionChanged(object _)
 		{
 			IsConnected_Cache = this.IsConnected;
-			base.Trigger(-2094018600, this.IsConnected_Cache);
+			base.Trigger((int)GameHashes.ConduitConnectionChanged, BoxedBools.Box(IsConnected_Cache));
 			UpdateNotifications();
 		}
 		public virtual void UpdateNotifications()
@@ -280,7 +241,7 @@ namespace UtilLibs.BuildingPortUtils
 		private void ConduitUpdate(float dt)
 		{
 			if (isConsuming)
-				this.Consume(dt, GetConduitFlow());
+				this.Consume(dt, GetConduitFlow(conduitType));
 			UpdateNotifications();
 		}
 		private void Consume(float dt, IConduitFlow iConMng)
@@ -301,20 +262,21 @@ namespace UtilLibs.BuildingPortUtils
 						if (this.alwaysConsume || this.operational.IsOperational)
 						{
 							float num = (!(this.capacityTag != GameTags.Any)) ? this.storage.MassStored() : this.storage.GetMassAvailable(this.capacityTag);
-							float b = Mathf.Min(this.storage.RemainingCapacity(), this.capacityKG - num);
-							float num2 = this.ConsumptionRate * dt;
-							num2 = Mathf.Min(num2, b);
-							float num3 = 0f;
-							if (num2 > 0f)
+							float remainingStorageCapacity = Mathf.Min(this.storage.RemainingCapacity(), this.capacityKG - num);
+							float scaledConsumptionRate = this.ConsumptionRate * dt;
+							scaledConsumptionRate = Mathf.Min(scaledConsumptionRate, remainingStorageCapacity);
+							float removedConduitMass = 0f;
+							if (scaledConsumptionRate > 0f)
 							{
-								num3 = conduit_mgr.RemoveElement(this.utilityCell, num2).mass;
+								removedConduitMass = conduit_mgr.RemoveElement(this.utilityCell, scaledConsumptionRate).mass;
 							}
 							Element element = ElementLoader.FindElementByHash(contents.element);
+
 							bool flag = element.HasTag(this.capacityTag);
-							if (num3 > 0f && this.capacityTag != GameTags.Any && !flag)
+							if (removedConduitMass > 0f && this.capacityTag != GameTags.Any && !flag)
 							{
 								this.IsSatisfied = true;
-								base.Trigger(-794517298, new BuildingHP.DamageSourceInfo
+								base.BoxingTrigger(-794517298, new BuildingHP.DamageSourceInfo
 								{
 									damage = 1,
 									source = global::STRINGS.BUILDINGS.DAMAGESOURCES.BAD_INPUT_ELEMENT,
@@ -323,9 +285,15 @@ namespace UtilLibs.BuildingPortUtils
 							}
 							if (flag || this.wrongElementResult == ConduitConsumer.WrongElementResult.Store || contents.element == SimHashes.Vacuum || this.capacityTag == GameTags.Any)
 							{
-								if (num3 > 0f)
+								if (removedConduitMass > 0f)
 								{
-									int disease_count = (int)((float)contents.diseaseCount * (num3 / contents.mass));
+									if (element.id != this.lastConsumedElement)
+									{
+										DiscoveredResources.Instance.Discover(element.tag, element.materialCategory);
+										lastConsumedElement = element.id;
+									}
+
+									int disease_count = (int)((float)contents.diseaseCount * (removedConduitMass / contents.mass));
 									Element element2 = ElementLoader.FindElementByHash(contents.element);
 									ConduitType conduitType = this.conduitType;
 
@@ -333,7 +301,7 @@ namespace UtilLibs.BuildingPortUtils
 									{
 										if (element2.IsGas)
 										{
-											this.storage.AddGasChunk(contents.element, num3, contents.temperature, contents.diseaseIdx, disease_count, this.keepZeroMassObject, false);
+											this.storage.AddGasChunk(contents.element, removedConduitMass, contents.temperature, contents.diseaseIdx, disease_count, this.keepZeroMassObject, false);
 										}
 										else
 										{
@@ -344,7 +312,7 @@ namespace UtilLibs.BuildingPortUtils
 									{
 										if (element2.IsLiquid)
 										{
-											this.storage.AddLiquid(contents.element, num3, contents.temperature, contents.diseaseIdx, disease_count, this.keepZeroMassObject, false);
+											this.storage.AddLiquid(contents.element, removedConduitMass, contents.temperature, contents.diseaseIdx, disease_count, this.keepZeroMassObject, false);
 										}
 										else
 										{
@@ -352,10 +320,10 @@ namespace UtilLibs.BuildingPortUtils
 										}
 									}
 								}
-								else if (num3 > 0f && this.wrongElementResult == ConduitConsumer.WrongElementResult.Dump)
+								else if (removedConduitMass > 0f && this.wrongElementResult == ConduitConsumer.WrongElementResult.Dump)
 								{
-									int disease_count2 = (int)((float)contents.diseaseCount * (num3 / contents.mass));
-									SimMessages.AddRemoveSubstance(utilityCell, contents.element, CellEventLogger.Instance.ConduitConsumerWrongElement, num3, contents.temperature, contents.diseaseIdx, disease_count2, true, -1);
+									int disease_count2 = (int)((float)contents.diseaseCount * (removedConduitMass / contents.mass));
+									SimMessages.AddRemoveSubstance(utilityCell, contents.element, CellEventLogger.Instance.ConduitConsumerWrongElement, removedConduitMass, contents.temperature, contents.diseaseIdx, disease_count2, true, -1);
 								}
 							}
 						}

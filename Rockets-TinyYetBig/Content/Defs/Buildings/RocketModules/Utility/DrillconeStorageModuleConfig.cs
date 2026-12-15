@@ -1,13 +1,31 @@
-﻿using System.Collections.Generic;
+﻿using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations.BuildingConfigInterfaces;
+using System.Collections.Generic;
 using TUNING;
 using UnityEngine;
 
 namespace Rockets_TinyYetBig.Buildings.Utility
 {
-	public class DrillconeStorageModuleConfig : IBuildingConfig
+	public class DrillconeStorageModuleConfig : IBuildingConfig, IHasConfigurableStorageCapacity, IHasOtherConfigurables
 	{
 		public const string ID = "RTB_DrillConeDiamondStorage";
 		public override string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
+
+		static float _storageCapacity = 1500;
+		public static float StorageCapacity => _storageCapacity;
+		public float GetStorageCapacity() => _storageCapacity;
+		public string GetStorageLabel() => null;
+		public void SetStorageCapacity(float mass) => _storageCapacity = mass;
+		public Tuple<int, int> GetLimitsStorage() => new(1_000, 10_000);
+		public string StorageUnitLabel() => null;
+		public string GetStorageTooltip() => STRINGS.OPTIONS_ROCKETRYEXPANDED.DRILLCONESUPPORTDIAMONDMASS.TOOLTIP;
+
+		public List<string> OtherConfigLabels()
+		{
+			return [
+				STRINGS.OPTIONS_ROCKETRYEXPANDED.DRILLCONESUPPORTBOOST.TITLE,
+				STRINGS.OPTIONS_ROCKETRYEXPANDED.REFILLDRILLSUPPORT.TITLE,
+				];
+		}
 
 		public override BuildingDef CreateBuildingDef()
 		{
@@ -48,7 +66,7 @@ namespace Rockets_TinyYetBig.Buildings.Utility
 		public override void DoPostConfigureComplete(GameObject go)
 		{
 			Storage storage = go.AddOrGet<Storage>();
-			storage.capacityKg = (float)Config.Instance.DrillconeSupportDiamondMass;
+			storage.capacityKg = GetStorageCapacity();
 			storage.SetDefaultStoredItemModifiers(Storage.StandardSealedStorage);
 			storage.showCapacityStatusItem = true;
 			storage.storageFilters = new List<Tag>() { SimHashes.Diamond.CreateTag() };
@@ -62,7 +80,7 @@ namespace Rockets_TinyYetBig.Buildings.Utility
 			manualDeliveryKg.refillMass = storage.capacityKg;
 			manualDeliveryKg.choreTypeIDHash = Db.Get().ChoreTypes.MachineFetch.IdHash;
 			go.AddOrGet<DrillConeAssistentModule>();
-			go.AddOrGet<DrillConeModeHandler>();
+			go.AddOrGet<ModuleManualDeliveryModeHandler>().TargetStorage = storage;
 
 			BuildingTemplates.ExtendBuildingToRocketModuleCluster(go, (string)null, ROCKETRY.BURDEN.MODERATE);
 		}

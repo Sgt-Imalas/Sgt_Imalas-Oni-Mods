@@ -1,16 +1,7 @@
 ﻿using _SgtsModUpdater.Model.LocalMods;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
-using System.IO.Compression;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Security.Policy;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 
 namespace _SgtsModUpdater.Model.Update
@@ -37,9 +28,10 @@ namespace _SgtsModUpdater.Model.Update
 
 		//Hex string color for status dot
 		public string StatusColor => ColorTranslator.ToHtml(localInstall == null ? Color.Red : IsNewVersionAvailable() ? Color.Yellow : Color.Green);
+		public string ColorSortState => localInstall == null ? "0" : IsNewVersionAvailable() ? "1" : "2";
 		public string GetActionString => GetActionText();
 		public string Version => version;
-		public string ModName => string.IsNullOrWhiteSpace(modName) ? staticID : modName;
+		public string ModName => string.IsNullOrWhiteSpace(modName) ? staticID : Paths.StripFormatting(modName);
 		public string ModDesc => modDesc;
 
 		public void InferDownloadUrlIfMissing(string releaseUrl)
@@ -68,7 +60,9 @@ namespace _SgtsModUpdater.Model.Update
 
 			return "Latest Installed";
 		}
-		public bool InstallButtonInteractable => IsNewVersionAvailable() && !Downloading;
+		public bool InstallButtonInteractable =>
+			//IsNewVersionAvailable() &&
+			!Downloading;
 		public bool IsNewVersionAvailable()
 		{
 			if (version == null)
@@ -82,18 +76,16 @@ namespace _SgtsModUpdater.Model.Update
 			{
 				return FetchableVersion > LocalVersion;
 			}
-			return FetchableVersion != LocalVersion;
+			return version != localInstall.Version;
 		}
 		public override string ToString()
 		{
 			return modName + " (" + version + ")";
 		}
-
 		internal void SetInstalledMod(LocalMod localMod)
 		{
 			localInstall = localMod;
 		}
-
 		internal async Task TryInstallUpdate()
 		{
 			await ModManager.Instance.TryInstallUpdate(this);

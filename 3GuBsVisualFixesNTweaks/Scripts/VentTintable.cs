@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
-
-namespace _3GuBsVisualFixesNTweaks.Scripts
+﻿namespace _3GuBsVisualFixesNTweaks.Scripts
 {
 	class VentTintable : KMonoBehaviour
 	{
@@ -15,21 +8,23 @@ namespace _3GuBsVisualFixesNTweaks.Scripts
 		public override void OnPrefabInit()
 		{
 			base.OnPrefabInit();
-			Subscribe((int)GameHashes.VentAnimatingChanged, UpdateTint);
+			this.Sub((int)GameHashes.VentAnimatingChanged, UpdateTint);
 		}
-
+		public override void OnSpawn()
+		{
+			kbac.SetSymbolVisiblity("leak_ceiling_bloom", false);
+		}
 		public override void OnCleanUp()
 		{
 			base.OnCleanUp();
-			Unsubscribe((int)GameHashes.VentAnimatingChanged, UpdateTint);
+			this.UnsubAll();
 		}
-
 		void UpdateTint(object data)
 		{
-			if (data == null || data is not Color32 tintColor)
+			if (data == null || data is not Element element)
 				return;
 
-			kbac.SetSymbolTint("tint", tintColor);
+			GameUtil.TintLiquidSymbolOnBuilding("leak_ceiling", kbac, element);
 		}
 	}
 }

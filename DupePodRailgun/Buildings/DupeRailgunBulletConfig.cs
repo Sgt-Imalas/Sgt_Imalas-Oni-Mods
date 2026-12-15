@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace DupePodRailgun.Buildings
@@ -12,8 +8,12 @@ namespace DupePodRailgun.Buildings
         public const string ID = "DPR_DupeRailGunPayload";
         public const float MASS = 300f;
         public const int LANDING_EDGE_PADDING = 3;
+		public string[] GetAnyRequiredDlcIds()
+		{
+			return null;
+		}
 
-        public string[] GetDlcIds() => null;
+		public string[] GetDlcIds() => null;
 
         public GameObject CreatePrefab()
         {

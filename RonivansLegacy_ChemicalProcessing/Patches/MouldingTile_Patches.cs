@@ -1,9 +1,4 @@
 ﻿using HarmonyLib;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 
@@ -32,6 +27,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 				__result.BaseDecor = 15;
 				__result.BaseDecorRadius = 3;
 				__result.MaterialCategory = MATERIALS.PRECIOUS_ROCKS;
+				BuildingTemplates.CreateFoundationTileDef(__result);
 			}
 		}
 

@@ -1,11 +1,7 @@
 ﻿using Klei.AI;
 using SatisfyingPowerShards.Components;
 using SatisfyingPowerShards.Defs.Buildings;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 
 namespace SatisfyingPowerShards.Defs.Critters
@@ -47,6 +43,7 @@ namespace SatisfyingPowerShards.Defs.Critters
 
 		public string[] GetDlcIds() => null;
 		public string[] GetRequiredDlcIds() => [DlcManager.EXPANSION1_ID];
+		public string[] GetAnyRequiredDlcIds() => null;
 
 		public virtual GameObject CreatePrefab() =>
 			EntityTemplates.ExtendEntityToFertileCreature(

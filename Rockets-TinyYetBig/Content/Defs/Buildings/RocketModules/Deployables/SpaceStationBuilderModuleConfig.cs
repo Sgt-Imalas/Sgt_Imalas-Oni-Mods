@@ -1,4 +1,6 @@
 ﻿using Rockets_TinyYetBig.Behaviours;
+using Rockets_TinyYetBig.Content.Scripts.Buildings.RocketModules;
+using Rockets_TinyYetBig.Content.Scripts.Buildings.SpaceStationConstruction;
 using TUNING;
 using UnityEngine;
 
@@ -55,21 +57,29 @@ namespace Rockets_TinyYetBig.SpaceStations
 		public override void ConfigureBuildingTemplate(GameObject go, Tag prefab_tag)
 		{
 			BuildingConfigManager.Instance.IgnoreDefaultKComponent(typeof(RequiresFoundation), prefab_tag);
-			go.AddOrGet<BuildingAttachPoint>().points = new BuildingAttachPoint.HardPoint[1]
+			go.AddOrGet<BuildingAttachPoint>().points = new BuildingAttachPoint.HardPoint[]
 			{
-				new BuildingAttachPoint.HardPoint(new CellOffset(0, 6), GameTags.Rocket, (AttachableBuilding) null)
+				new BuildingAttachPoint.HardPoint(new CellOffset(0, 6), GameTags.Rocket,  null),
+				//new BuildingAttachPoint.HardPoint(new CellOffset(0, 1), ModAssets.Tags.AttachmentSlotStationParts,  null)
 			};
 			go.AddOrGet<LoopingSounds>();
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
+			
 		}
 
 
 		public override void DoPostConfigureComplete(GameObject go)
 		{
+			var attachment = go.AddComponent<RocketAttachableSocket>();
+			attachment.AttachmentOffset = new CellOffset(0, 1);
+			attachment.AttachmentTag = ModAssets.Tags.AttachmentSlotStationParts;
+
 			BuildingTemplates.ExtendBuildingToRocketModuleCluster(go, (string)null, ROCKETRY.BURDEN.MONUMENTAL);
+			go.AddOrGet<SpaceStationAttachablePartStorage>();
 			go.AddOrGet<SpaceStationBuilder>();
 			go.AddOrGet<ExtendedClusterModuleAnimator>();
-			go.GetComponent<ReorderableBuilding>().buildConditions.Add((SelectModuleCondition)new OneModulePerRocket(ID));
+			go.GetComponent<ReorderableBuilding>().buildConditions.Add(new OneModulePerRocket(ID));
+
 		}
 
 		public override void DoPostConfigurePreview(BuildingDef def, GameObject go)

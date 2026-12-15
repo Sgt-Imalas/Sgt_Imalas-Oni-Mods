@@ -1,8 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
+using UnityEngine;
+using static GeoTunerConfig;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 {
@@ -10,7 +8,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 	{
 		public static GeyserConfigurator.GeyserType Log(this GeyserConfigurator.GeyserType type)
 		{
-			ModGeysers.GeyserIDs.Add("GeyserGeneric_"+type.id);
+			ModGeysers.GeyserIDs.Add("GeyserGeneric_" + type.id);
+			return type;
+		}
+		public static GeyserConfigurator.GeyserType SetTuningCategory(this GeyserConfigurator.GeyserType type, GeoTunerConfig.Category category = Category.DEFAULT_CATEGORY)
+		{
+			GeoTunerConfig.geotunerGeyserSettings[type.id] = GeoTunerConfig.CategorySettings[category];
 			return type;
 		}
 	}
@@ -20,13 +23,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		public static HashSet<string> GeyserIDs = [];
 		public static void RegisterGeysers(List<GeyserGenericConfig.GeyserPrefabParams> configs)
 		{
-			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
-				RegisterGeysers_IndustrialOverhaul(configs);
+			//if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			RegisterGeysers_IndustrialOverhaul(configs);
 		}
 
 		public static void RegisterGeysers_IndustrialOverhaul(List<GeyserGenericConfig.GeyserPrefabParams> configs)
 		{
-			bool generic = Config.Instance.ModGeysersGeneric;
+			bool generic = Config.Instance.ModGeysersGeneric && Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled;
 
 			//===[ CHEMICAL: AMMONIA GEYSER ]=====================================================================
 			configs.Add(new("geyser_ammonia_kanim", 4, 2,
@@ -34,20 +37,20 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				ModElements.Ammonia_Liquid,
 				GeyserConfigurator.GeyserShape.Liquid,
 				210.15f,
-				1f, //modeled after oildrip(leaky oil fissure) i assume
-				250f,
-				250,
-				null,
-				null,
+				50f, //modeled after oil_drip(leaky oil fissure) i assume
+				300f,
 				50,
+				null,
+				null,
 				600,
-				0.1f,
-				0.4f,
-				15000,
-				135000,
+				600,
+				1f,
+				1f,
+				100,
+				500,
 				0.4f,
 				0.8f,
-				210.15f).Log(),
+				210.15f).Log().SetTuningCategory(Category.HYDROCARBON_CATEGORY),
 				generic));
 
 			//===[ CHEMICAL: AMMONIUM WATER GEYSER ]=====================================================================
@@ -69,17 +72,17 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				135000,
 				0.4f,
 				0.8f,
-				272.15f).Log(),
+				268.15f).Log().SetTuningCategory(Category.WATER_CATEGORY),
 				generic));
 
 			//===[ CHEMICAL: HOT MERCURY GAS VENT ]=====================================================================
-			configs.Add(new("geyser_hot_mercurygas_kanim", 4, 2,
+			configs.Add(new("geyser_hot_mercurygas_kanim", 2, 4,
 				new GeyserConfigurator.GeyserType("HotMercuryGasVent",
 				SimHashes.MercuryGas,
 				GeyserConfigurator.GeyserShape.Gas,
 				720.15f,
-				70f,
-				140f,
+				350f,
+				750f,
 				5,
 				null,
 				null,
@@ -91,7 +94,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				135000,
 				0.4f,
 				0.8f,
-				272.15f).Log(),
+				272.15f).Log().SetTuningCategory(Category.METALS_CATEGORY),
 				generic));
 
 			//===[ CHEMICAL: MOLTEN SALT GEYSER ]=====================================================================
@@ -100,9 +103,9 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				SimHashes.MoltenSalt,
 				GeyserConfigurator.GeyserShape.Molten,
 				1300.15f,
-				70f,
-				120f,
-				250,
+				500f,
+				1000f,
+				500,
 				null,
 				null,
 				5,
@@ -113,7 +116,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				135000,
 				0.4f,
 				0.8f,
-				1300.15f).Log(),
+				1300.15f).Log().SetTuningCategory(Category.METALS_CATEGORY),
 				generic));
 
 			//===[ CHEMICAL: LIQUID PHOSPHORUS GEYSER ]=====================================================================
@@ -122,9 +125,9 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				SimHashes.LiquidPhosphorus,
 				GeyserConfigurator.GeyserShape.Liquid,
 				392.15f,
-				70f,
-				120f,
-				250,
+				500f,
+				1000f,
+				500,
 				null,
 				null,
 				5,
@@ -135,18 +138,18 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				135000,
 				0.4f,
 				0.8f,
-				392.15f).Log(),
+				392.15f).Log().SetTuningCategory(Category.ORGANIC_CATEGORY),
 				generic));
 
 			//===[ CHEMICAL: HOT RAW NATURAL GAS VENT ]=====================================================================
-			configs.Add(new("geyser_rawnaturalgas_kanim", 4, 2,
+			configs.Add(new("geyser_rawnaturalgas_kanim", 2, 4,
 				new GeyserConfigurator.GeyserType("RawGasVent",
 				ModElements.RawNaturalGas_Gas,
 				GeyserConfigurator.GeyserShape.Gas,
 				773.15f,
-				70f,
 				140f,
-				5,
+				280f,
+				10,
 				null,
 				null,
 				60,
@@ -157,7 +160,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				135000,
 				0.4f,
 				0.8f,
-				773.15f).Log(),
+				773.15f).Log().SetTuningCategory(Category.HYDROCARBON_CATEGORY),
 				generic));
 
 			//===[ CHEMICAL: SOUR WATER GEYSER ]=====================================================================
@@ -179,7 +182,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				135000,
 				0.4f,
 				0.8f,
-				278.15f).Log(),
+				278.15f).Log().SetTuningCategory(Category.WATER_CATEGORY),
 				generic));
 
 			//===[ CHEMICAL: HOT NITROGEN VENT ]=====================================================================
@@ -188,8 +191,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				ModElements.Nitrogen_Gas,
 				GeyserConfigurator.GeyserShape.Gas,
 				673.15f,
-				70,
-				200f,
+				100,
+				350f,
 				100,
 				null,
 				null,
@@ -201,8 +204,20 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				135000,
 				0.4f,
 				0.8f,
-				320.15f).Log(),
+				320.15f).Log().SetTuningCategory(Category.ORGANIC_CATEGORY),
 				false)); //nitrogen is too limited in use, keep it in the mod, but disable it from generic geyser list
+		}
+
+		internal static void MarkInvis(List<GameObject> geyserList)
+		{
+			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+				return;
+
+			foreach (var go in geyserList)
+			{
+				if(GeyserIDs.Contains(go.PrefabID().ToString()))
+					ModAssets.HideFromCodex(go);
+			}
 		}
 	}
 }

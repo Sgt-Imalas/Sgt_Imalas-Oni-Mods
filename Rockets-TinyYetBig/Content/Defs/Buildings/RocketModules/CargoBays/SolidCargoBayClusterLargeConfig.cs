@@ -1,15 +1,20 @@
-﻿using TUNING;
+﻿using Rockets_TinyYetBig.Content.ModDb;
+using Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations.BuildingConfigInterfaces;
+using Rockets_TinyYetBig.Content.Scripts.Buildings.RocketModules;
+using System.Collections.Generic;
+using TUNING;
 using UnityEngine;
 
 namespace Rockets_TinyYetBig.Buildings.CargoBays
 {
-	public class SolidCargoBayClusterLargeConfig : IBuildingConfig
+	public class SolidCargoBayClusterLargeConfig : IBuildingConfig, IHasOtherConfigurables
 	{
 		public const string ID = "RTB_CargoBayClusterLarge";
 		public static float CAPACITY => !Config.Instance.RebalancedCargoCapacity ? CAPACITY_OFF : CAPACITY_ON;
 		public static float CAPACITY_OFF => 50000f;
 		public static float CAPACITY_ON => Config.Instance.SolidCargoBayKgPerUnit * Config.Instance.CollossalCargoBayUnits;
 		public override string[] GetRequiredDlcIds() => DlcManager.EXPANSION1;
+		public List<string> OtherConfigLabels() => ConfigLabelHelper.GetLargeCargobayDescriptors(CargoBay.CargoType.Solids);
 
 		public override BuildingDef CreateBuildingDef()
 		{
@@ -54,7 +59,7 @@ namespace Rockets_TinyYetBig.Buildings.CargoBays
 			buildingDef.CanMove = true;
 			buildingDef.Cancellable = false;
 			buildingDef.ShowInBuildMenu = false;
-			ModAssets.AddCargoBayLogicPorts(buildingDef);
+			CustomCargoBayDB.AddCargoBayLogicPorts(buildingDef);
 			return buildingDef;
 		}
 
@@ -71,9 +76,10 @@ namespace Rockets_TinyYetBig.Buildings.CargoBays
 
 		public override void DoPostConfigureComplete(GameObject go)
 		{
-			go = BuildingTemplates.ExtendBuildingToClusterCargoBay(go, CAPACITY, STORAGEFILTERS.NOT_EDIBLE_SOLIDS, CargoBay.CargoType.Solids);
+			go = BuildingTemplates.ExtendBuildingToClusterCargoBay(go, CAPACITY, STORAGEFILTERS.STORAGE_SOLID_CARGO_BAY, [GameTags.Liquid,GameTags.Gas], CargoBay.CargoType.Solids);
 			BuildingTemplates.ExtendBuildingToRocketModuleCluster(go, (string)null, ROCKETRY.BURDEN.MEGA);
 			go.AddOrGet<CargoBayStatusMonitor>();
+			go.AddOrGet<CargoBayCollectionFilter>();
 		}
 	}
 }

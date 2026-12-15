@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TUNING;
+using static ProcessCondition;
 
 namespace UtilLibs
 {
@@ -28,6 +29,8 @@ namespace UtilLibs
 
 		public static bool IsRocketTraveling(Clustercraft craft)
 		{
+			if(craft == null) return false;
+
 			var LocationCurrent = craft.Location;
 			var LocationTarget = craft.ModuleInterface.GetClusterDestinationSelector().GetDestination();
 			return LocationCurrent != LocationTarget;
@@ -94,14 +97,14 @@ namespace UtilLibs
 			}
 		}
 
-		public static void CategorizeRocketModule(string module, Dictionary<int, List<string>> sortedModules)
+		public static void CategorizeRocketModule(string moduleId, Dictionary<int, List<string>> sortedModules)
 		{
 			foreach (var moduleList in sortedModules.Values)
 			{
-				if (moduleList.Contains(module))
+				if (moduleList.Contains(moduleId))
 				{
 #if DEBUG
-                    Debug.Log(module + " already in category");
+                    Debug.Log(moduleId + " already in category");
 
 #endif
 					return;
@@ -110,74 +113,74 @@ namespace UtilLibs
 
 
 			bool categoryFound = false;
-			if (module.Contains("Engine"))
+			if (moduleId.Contains("Engine"))
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.engines], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.engines], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category engines");
+                Debug.Log("Added " + moduleId + " to category engines");
 #endif
 			}
-			if (module.Contains("HabitatModule")||module.Contains("RoboPilotModule"))
+			if (moduleId.Contains("HabitatModule")||moduleId.Contains("RoboPilotModule"))
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.habitats], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.habitats], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category habitats");
+                Debug.Log("Added " + moduleId + " to category habitats");
 #endif
 			}
-			if (module.Contains("Nosecone") || module == HabitatModuleSmallConfig.ID)
+			if (moduleId.Contains("Nosecone") || moduleId == HabitatModuleSmallConfig.ID)
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.nosecones], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.nosecones], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category nosecones");
+                Debug.Log("Added " + moduleId + " to category nosecones");
 #endif
 			}
-			if (module == "OrbitalCargoModule" || module == "ScoutModule" || module == "PioneerModule")
+			if (moduleId == "OrbitalCargoModule" || moduleId == "ScoutModule" || moduleId == "PioneerModule")
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.deployables], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.deployables], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category deployables");
+                Debug.Log("Added " + moduleId + " to category deployables");
 #endif
 			}
-			if (module.Contains("Tank"))
+			if (moduleId.Contains("Tank"))
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.fuel], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.fuel], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category fuel");
+                Debug.Log("Added " + moduleId + " to category fuel");
 #endif
 			}
-			if (module.Contains("CargoBay"))
+			if (moduleId.Contains("CargoBay")||moduleId == "ResearchClusterModule")
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.cargo], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.cargo], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category cargo");
+                Debug.Log("Added " + moduleId + " to category cargo");
 #endif
 			}
-			if (module.Contains("Battery") || module.Contains("SolarPanel"))
+			if (moduleId.Contains("Battery") || moduleId.Contains("SolarPanel"))
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.power], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.power], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category power");
+                Debug.Log("Added " + moduleId + " to category power");
 #endif
 			}
-			if (module == "ScannerModule")
+			if (moduleId == "ScannerModule" || moduleId.Contains("Research"))
 			{
-				AddIfNotExists(sortedModules[(int)RocketCategory.utility], module);
+				AddIfNotExists(sortedModules[(int)RocketCategory.utility], moduleId);
 				categoryFound = true;
 #if DEBUG
-                Debug.Log("Added " + module + " to category util");
+                Debug.Log("Added " + moduleId + " to category util");
 #endif
 			}
 			if (!categoryFound)
 			{
-				SgtLogger.logwarning("No Category found for " + module);
-				AddIfNotExists(sortedModules[(int)RocketCategory.uncategorized], module);
+				SgtLogger.logwarning("No Category found for " + moduleId);
+				AddIfNotExists(sortedModules[(int)RocketCategory.uncategorized], moduleId);
 			}
 		}
 
@@ -367,6 +370,43 @@ namespace UtilLibs
 				}
 			}
 			return ROCKETRY.ROCKET_INTERIOR_SIZE;
+		}
+
+		public static void RemoveModuleCondition(this RocketModule module, ProcessConditionType type, ProcessCondition condition)
+		{
+			if (module == null || condition == null)
+				return;
+			if (module.moduleConditions.TryGetValue(type, out var conditions))
+			{
+				if (conditions.Contains(condition))
+				{
+					conditions.Remove(condition);
+					//GameScheduler.Instance.ScheduleNextGameTick("Remove Rocket Logic Launch Condition", (_)=>);					
+				}
+			}
+		}
+		public static void RemoveModuleCondition(this RocketModule module, ProcessConditionType type, System.Func<ProcessCondition, bool> shouldRemove)
+		{
+			if (module == null || shouldRemove == null)
+				return;
+			if (module.moduleConditions.TryGetValue(type, out var conditions))
+			{
+				HashSet<ProcessCondition> toRemove = [];
+				foreach(var con in conditions)
+				{
+					if(shouldRemove(con))
+						toRemove.Add(con);
+				}
+				conditions.RemoveAll(toRemove.Contains);
+			}
+		}
+
+		public static void SelectStarmapEntity(ClusterGridEntity target)
+		{
+			if (ClusterMapScreen.Instance != null && !ClusterMapScreen.Instance.gameObject.activeSelf && ManagementMenu.Instance != null)
+				ManagementMenu.Instance.ToggleClusterMap();
+
+			ClusterMapScreen.Instance.SetTargetFocusPosition(target.Location, 0);
 		}
 	}
 }

@@ -1,14 +1,10 @@
-﻿using ONITwitchLib;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
-using UtilLibs;
-using static STRINGS.ELEMENTS;
-using static STRINGS.SUBWORLDS;
+using Util_TwitchIntegrationLib;
 
 namespace Imalas_TwitchChaosEvents.Buildings
 {
@@ -32,7 +28,7 @@ namespace Imalas_TwitchChaosEvents.Buildings
 				DoDamage(damageTilesHit[i], centerCell);
 				i++;
 			}
-			ToastManager.InstantiateToast(STRINGS.CHAOSEVENTS.CHEESEBACKWALLTRIGGERED.TOAST,STRINGS.CHAOSEVENTS.CHEESEBACKWALLTRIGGERED.TOASTTEXT);
+			ToastHelper.InstantiateToast(STRINGS.CHAOSEVENTS.CHEESEBACKWALLTRIGGERED.TOAST,STRINGS.CHAOSEVENTS.CHEESEBACKWALLTRIGGERED.TOASTTEXT);
 		}
 		public void DoDamage(Tuple<int, float> cellAndEnergy, int centerCell)
 		{
@@ -48,7 +44,7 @@ namespace Imalas_TwitchChaosEvents.Buildings
 			if ((double)cellAndEnergy.second == 0.0 || tile_go == null)
 				return;
 			tile_go.TryGetComponent<BuildingHP>(out var hP);
-			hP.gameObject.Trigger(-794517298, new BuildingHP.DamageSourceInfo()
+			hP.gameObject.BoxingTrigger(-794517298, new BuildingHP.DamageSourceInfo()
 			{
 				damage = 2000
 			});
@@ -81,7 +77,7 @@ namespace Imalas_TwitchChaosEvents.Buildings
 				BuildingHP component = tile_go.GetComponent<BuildingHP>();
 				double a = component.HitPoints / (double)component.MaxHitPoints;
 				float f = amount * component.MaxHitPoints;
-				component.gameObject.Trigger(-794517298, new BuildingHP.DamageSourceInfo()
+				component.gameObject.BoxingTrigger(-794517298, new BuildingHP.DamageSourceInfo()
 				{
 					damage = Mathf.RoundToInt(f)
 				});

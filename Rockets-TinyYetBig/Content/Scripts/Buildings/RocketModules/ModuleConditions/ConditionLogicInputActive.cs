@@ -1,0 +1,42 @@
+﻿using Rockets_TinyYetBig.Content.Scripts.Buildings.RocketModules;
+using System.Collections.Generic;
+using UtilLibs;
+
+namespace Rockets_TinyYetBig.Content.Scripts
+{
+	internal class ConditionLogicInputActive : ProcessCondition
+	{
+		static Dictionary<ConditionLogicInputActive, RocketModuleCluster> _modules = [];
+
+		RocketLogicLaunchCondition handler;
+		ProcessConditionType conditionType;
+		public ConditionLogicInputActive(RocketLogicLaunchCondition _handler, ProcessConditionType type, RocketModuleCluster module)
+		{
+			handler = _handler;
+			this.conditionType = type;
+			_modules[this] = module;
+		}
+		public override Status EvaluateCondition()
+		{
+			if (handler.IsNullOrDestroyed() || handler.conditionType != this.conditionType)
+			{
+				if (_modules.TryGetValue(this, out var module))
+				{
+					module.RemoveModuleCondition(conditionType, this);
+					_modules.Remove(this);
+					return Status.Ready;
+				}
+			}
+
+			return handler.LogicOn ? Status.Ready : Status.Failure;
+		}
+		public override bool ShowInUI() => handler.worldModule != null;
+		public override string GetStatusMessage(ProcessCondition.Status status) => handler != null ? handler.nameable.savedName : string.Empty;
+
+		public override string GetStatusTooltip(ProcessCondition.Status status) =>
+			(status == ProcessCondition.Status.Ready)
+			? string.Format(STRINGS.BUILDINGS.PREFABS.RTB_ROCKETLOGICLAUNCHCONDITIONSETTER.STATUSITEM_TOOLTIP_ACTIVE, handler.nameable.savedName)
+			: string.Format(STRINGS.BUILDINGS.PREFABS.RTB_ROCKETLOGICLAUNCHCONDITIONSETTER.STATUSITEM_TOOLTIP_INACTIVE, handler.nameable.savedName);
+
+	}
+}

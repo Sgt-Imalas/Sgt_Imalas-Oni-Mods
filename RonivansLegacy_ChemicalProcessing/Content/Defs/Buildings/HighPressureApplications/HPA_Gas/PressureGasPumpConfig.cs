@@ -1,11 +1,5 @@
-﻿using PeterHan.PLib.Options;
-using RonivansLegacy_ChemicalProcessing.Content.Scripts;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts.BuildingConfigInterfaces;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -21,17 +15,17 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.HighPressureA
 
 		public void SetTileRange(int tiles) => PumpRange = tiles;
 
-		public string GetDescriptorText() => STRINGS.UI.BUILDINGEDITOR.HORIZONTALLAYOUT.ITEMINFO.SCROLLAREA.CONTENT.RANGESETTINGS_PUMP;
+		public string GetDescriptorText() => Strings.Get("STRINGS.UI.BUILDINGEDITOR.HORIZONTALLAYOUT.ITEMINFO.SCROLLAREA.CONTENT.RANGESETTINGS_PUMP");
 
 		public Tuple<int, int> GetTileValueRange() => new(4, 24);
 		public override BuildingDef CreateBuildingDef()
 		{
-			float[] quantity1 = [400f, 200f];
-			string[] materials1 = [GameTags.Steel.ToString(), GameTags.Plastic.ToString()];
+			float[] quantity1 = [400f, 4f];
+			string[] materials1 = [ModAssets.GetHPASteelIngredient(), GameTags.BuildingGasket.ToString()];
 			EffectorValues noise = NOISE_POLLUTION.NOISY.TIER2;
 			BuildingDef def1 = BuildingTemplates.CreateBuildingDef(ID, 2, 3, "pressure_gas_pump_kanim", 30, 30f, quantity1, materials1, 1600f, BuildLocationRule.Anywhere, BUILDINGS.DECOR.PENALTY.TIER1, noise, 0.2f);
 			def1.RequiresPowerInput = true;
-			def1.Overheatable = false;
+			def1.Overheatable = !Config.Instance.HPA_OverheatImmunePumps;
 			def1.EnergyConsumptionWhenActive = Config.Instance.HPA_Pump_Base_Mult_Gas * HighPressureConduitRegistration.GetConduitMultiplier(ConduitType.Gas);
 			def1.ExhaustKilowattsWhenActive = 0f;
 			def1.SelfHeatKilowattsWhenActive = 0f;
@@ -54,23 +48,25 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.HighPressureA
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
 			go.AddOrGet<LoopingSounds>();
 			go.AddOrGet<EnergyConsumer>();
-			go.AddOrGet<Pump>();
-			go.AddOrGet<Storage>().capacityKg = Config.Instance.HPA_Capacity_Gas * 2; 
-			
+			go.AddOrGet<Storage>().capacityKg = HighPressureConduitRegistration.GasCap_HP * 2;
+
+
+			var pumpOffset = new CellOffset(0, 2);
+			go.AddOrGet<RotatablePump>().PumpOffset = pumpOffset;
 
 			ElementConsumer pumpConsumer = go.AddOrGet<ElementConsumer>();
 			pumpConsumer.configuration = ElementConsumer.Configuration.AllGas;
-			pumpConsumer.consumptionRate = Config.Instance.HPA_Capacity_Gas;
+			pumpConsumer.consumptionRate = HighPressureConduitRegistration.GasCap_HP;
 			pumpConsumer.storeOnConsume = true;
 			pumpConsumer.showInStatusPanel = false;
 			pumpConsumer.consumptionRadius = (byte)GetTileRange();
+			pumpConsumer.sampleCellOffset = pumpOffset.ToVector3();
 
 			ConduitDispenser local2 = go.AddOrGet<ConduitDispenser>();
 			local2.conduitType = ConduitType.Gas;
 			local2.alwaysDispense = true;
 			local2.elementFilter = null;
 
-			go.AddOrGet<RotatablePump>().PumpOffset = new CellOffset(0, 2);
 
 			go.AddOrGetDef<OperationalController.Def>();
 			go.GetComponent<KPrefabID>().AddTag(GameTags.OverlayBehindConduits, false);

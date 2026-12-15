@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections;
 using UnityEngine;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
@@ -26,7 +21,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			cell_d = Grid.CellBelow(cell);
 			cell_l = Grid.CellLeft(cell);
 			cell_r = Grid.CellRight(cell);
-			Subscribe((int)GameHashes.ConnectionsChanged, OnUtilityConnectionsChanged);
+			this.Sub((int)GameHashes.ConnectionsChanged, OnUtilityConnectionsChanged);
 			base.OnSpawn();
 
 			string name = this.name + "_CapVisualizer";
@@ -49,7 +44,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		}
 		public override void OnCleanUp()
 		{
-			Unsubscribe((int)GameHashes.ConnectionsChanged, OnUtilityConnectionsChanged);
+			this.UnsubAll();
 			base.OnCleanUp();
 			UnityEngine.Object.Destroy(CapVisualizer);
 		}

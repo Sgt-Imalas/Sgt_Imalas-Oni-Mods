@@ -1,9 +1,4 @@
 ﻿using KSerialization;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
@@ -60,7 +55,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			set
 			{
 				this.deactivateValue = (int)value;
-				this.UpdateLogicCircuit((object)null);
+				this.UpdateLogicCircuit(null);
 			}
 		}
 
@@ -70,7 +65,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			set
 			{
 				this.activateValue = (int)value;
-				this.UpdateLogicCircuit((object)null);
+				this.UpdateLogicCircuit(null);
 			}
 		}
 

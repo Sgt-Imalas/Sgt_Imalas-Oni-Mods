@@ -1,12 +1,12 @@
 using HarmonyLib;
 using Klei.AI;
-using KnastoronOniMods;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using UnityEngine;
 using UtilLibs;
+using static STRINGS.CREATURES.SPECIES;
 
 namespace RoboRockets
 {
@@ -31,19 +31,20 @@ namespace RoboRockets
 		[HarmonyPatch(typeof(LimitOneCommandModule), nameof(LimitOneCommandModule.EvaluateCondition))]
 		public static class LimitOneCommandModule_AI_Patch
 		{
+			static readonly List<GameObject> _modulesPool = [];
 			public static bool Prefix(bool __result,
 				GameObject existingModule,
 				SelectModuleCondition.SelectionContext selectionContext)
 			{
 
-				if (existingModule == null || !existingModule.TryGetComponent<AttachableBuilding>(out _))
+				if (existingModule == null || !existingModule.TryGetComponent<AttachableBuilding>(out var attachable))
 				{
 					__result = true;
 					return false;
 				}
-
-
-				foreach (GameObject gameObject in AttachableBuilding.GetAttachedNetwork(existingModule.GetComponent<AttachableBuilding>()))
+				_modulesPool.Clear();
+				AttachableBuilding.CollectAttachedBuildings(attachable, _modulesPool);
+				foreach (GameObject gameObject in _modulesPool)
 				{
 					if (
 						(selectionContext != SelectModuleCondition.SelectionContext.ReplaceModule || !(gameObject == existingModule.gameObject))
@@ -97,12 +98,28 @@ namespace RoboRockets
 		/// <summary>
 		/// Hide Crew screen for ai rockets
 		/// </summary>
-		[HarmonyPatch(typeof(RequestCrewSideScreen), nameof(RequestCrewSideScreen.IsValidForTarget))]
+		[HarmonyPatch(typeof(AssignPilotAndCrewSideScreen), nameof(AssignPilotAndCrewSideScreen.IsValidForTarget))]
 		public class RequestCrewSideScreen_IsValidForTarget_Patch
+		{			
+			public static bool Prefix(GameObject target, ref bool __result)
+			{
+				if (target.TryGetComponent<AIPassengerModule>(out _))
+				{
+					__result = false;
+					return false;
+				}
+				return true;
+			}
+		}
+		/// <summary>
+		/// Hide habitat side screen for ai rockets
+		/// </summary>
+		[HarmonyPatch(typeof(RocketInteriorSectionSideScreen), nameof(RocketInteriorSectionSideScreen.IsValidForTarget))]
+		public class RocketInteriorSectionSideScreen_IsValidForTarget_Patch
 		{
 			public static bool Prefix(GameObject target, ref bool __result)
 			{
-				if (target.TryGetComponent<PassengerRocketModule>(out var passengerRocketModule) && passengerRocketModule is AIPassengerModule)
+				if (target.TryGetComponent<AIPassengerModule>(out _))
 				{
 					__result = false;
 					return false;
@@ -126,41 +143,7 @@ namespace RoboRockets
 			}
 		}
 
-		[HarmonyPatch(typeof(RocketControlStation.States), nameof(RocketControlStation.States.CreateChore))]
-		public class RocketControlStation_CreateChore_Patch
-		{
-			public static void Postfix(RocketControlStation.StatesInstance smi, ref Chore __result)
-			{
-				if (smi.master.GetType() == typeof(RocketControlStationNoChorePrecondition))
-				{
-					Workable component = (Workable)smi.master.GetComponent<RocketControlStationLaunchWorkable>();
-					WorkChore<RocketControlStationIdleWorkable> chore =
-						new WorkChore<RocketControlStationIdleWorkable>(Db.Get().ChoreTypes.RocketControl,
-						(IStateMachineTarget)component, allow_in_red_alert: false, schedule_block: Db.Get().ScheduleBlockTypes.Work,
-						allow_prioritization: false, priority_class: PriorityScreen.PriorityClass.high);
-					chore.AddPrecondition(ChorePreconditions.instance.ConsumerHasTrait, AiBrainConfig.ROVER_BASE_TRAIT_ID);
-					__result = (Chore)chore;
-				}
-			}
-		}
 
-		[HarmonyPatch(typeof(RocketControlStation.States), nameof(RocketControlStation.States.CreateLaunchChore))]
-		public class RocketControlStation_CreateLaunchChore_Patch
-		{
-			public static void Postfix(RocketControlStation.StatesInstance smi, ref Chore __result)
-			{
-				if (smi.master.GetType() == typeof(RocketControlStationNoChorePrecondition))
-				{
-					Workable component = (Workable)smi.master.GetComponent<RocketControlStationLaunchWorkable>();
-					WorkChore<RocketControlStationLaunchWorkable> launchChore =
-						new WorkChore<RocketControlStationLaunchWorkable>(Db.Get().ChoreTypes.RocketControl,
-						(IStateMachineTarget)component, ignore_schedule_block: true, allow_prioritization:
-						false, priority_class: PriorityScreen.PriorityClass.topPriority);
-					launchChore.AddPrecondition(ChorePreconditions.instance.ConsumerHasTrait, AiBrainConfig.ROVER_BASE_TRAIT_ID);
-					__result = (Chore)launchChore;
-				}
-			}
-		}
 		[HarmonyPatch(typeof(RocketControlStation.StatesInstance), nameof(RocketControlStation.StatesInstance.SetPilotSpeedMult))]
 		public class RocketControlStation_SetPilotSpeedMult_Patch
 		{
@@ -271,7 +254,8 @@ namespace RoboRockets
 #if DEBUG
                         SgtLogger.l("AI Module added; adjusting automated Speed to " + Config.Instance.NoBrainRockets);
 #endif
-						rocketModuleCluster.CraftInterface.m_clustercraft.AutoPilotMultiplier = Config.Instance.NoBrainRockets;
+						rocketModuleCluster.CraftInterface.m_clustercraft.AutoPilotMultiplier = 1;
+						rocketModuleCluster.CraftInterface.m_clustercraft.PilotSkillMultiplier = Config.Instance.NoBrainRockets;
 					}
 
 					SgtLogger.l("World forbidden to look into: " + worldRefID);

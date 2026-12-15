@@ -1,9 +1,8 @@
 ﻿using KSerialization;
+using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
@@ -44,19 +43,29 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 				default_state = off;
 				off.PlayAnim("off")
 					.EventTransition(GameHashes.OperationalChanged, on, (StatesInstance smi) => smi.master.operational.IsOperational);
-				on.PlayAnim("on")
+				on
 					.EventTransition(GameHashes.OperationalChanged, off, (StatesInstance smi) => !smi.master.operational.IsOperational)
 					.DefaultState(on.waiting);
 				on.waiting
+					.PlayAnim("on")
+					.ToggleStatusItem(StatusItemsDatabase.Converter_Idle)
 					.EventTransition(GameHashes.OnStorageChange, on.working_pre, (StatesInstance smi) => smi.master.HasEnoughMassToStartConverting());
 				on.working_pre.PlayAnim("working_pre").OnAnimQueueComplete(on.working);
 				on.working.Enter(delegate (StatesInstance smi)
 				{
+					if (smi.master.ShowWorkingStatus)
+					{
+						smi.master.selectable.AddStatusItem(Db.Get().BuildingStatusItems.Working);
+					}
 					smi.master.operational.SetActive(value: true);
 				}).QueueAnim("working_loop", loop: true)
 				.EventTransition(GameHashes.OnStorageChange, on.working_pst, (StatesInstance smi) => !smi.master.CanConvertAtAll())
 				.Exit(delegate (StatesInstance smi)
 				{
+					if (smi.master.ShowWorkingStatus)
+					{
+						smi.master.selectable.RemoveStatusItem(Db.Get().BuildingStatusItems.Working);
+					}
 					smi.master.operational.SetActive(value: false);
 				});
 				on.working_pst.PlayAnim("working_pst")
@@ -64,6 +73,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			}
 		}
 
+		[MyCmpGet]
+		public KSelectable selectable;
 		[MyCmpGet]
 		public Operational operational;
 		[MyCmpGet]
@@ -77,10 +88,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		public bool UsePrimaryConverterOnly = false;
 
 
-		public static readonly EventSystem.IntraObjectHandler<ElementConversionBuilding> OnConduitConnectionChangedDelegate = new EventSystem.IntraObjectHandler<ElementConversionBuilding>(delegate (ElementConversionBuilding component, object data)
-		{
-			component.OnConduitConnectionChanged(data);
-		});
+		[SerializeField]
+		/// when a building has secondary converters that should be ignored. alternative to "UsePrimaryConverterOnly"
+		public int[] ConvertersToIgnore = null;
+
+		[SerializeField]
+		public bool ShowWorkingStatus = true;
+
 
 		public override void OnSpawn()
 		{
@@ -93,17 +107,31 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			if (UsePrimaryConverterOnly)
 				converters = [converters.First()];
 
+			if(ConvertersToIgnore != null)
+			{
+				HashSet<ElementConverter> toIgnore = [];
+				for (int i = converters.Length - 1; i >= 0; i--)
+				{
+					if (ConvertersToIgnore.Contains(i))
+					{
+						toIgnore.Add(converters[i]);
+					}
+				}
+				converters = converters.Where(converter => !toIgnore.Contains(converter)).ToArray();
+			}
+
+
 			deliveryComponents = GetComponents<ManualDeliveryKG>();
 			if(consumer != null)
-				OnConduitConnectionChanged(consumer.IsConnected);
-			Subscribe(-2094018600, OnConduitConnectionChangedDelegate);
+				OnConduitConnectionChanged(BoxedBools.Box(consumer.IsConnected));
+			this.Sub((int)GameHashes.ConduitConnectionChanged, OnConduitConnectionChanged);
 			base.smi.StartSM();
 		}
 		public bool HasEnoughMassToStartConverting()
 		{
 			foreach(var conv in converters)
 			{
-				if (conv.HasEnoughMassToStartConverting())
+				if (conv.HasEnoughMassToStartConverting() && conv.workSpeedMultiplier > 0)
 					return true;
 			}
 			return false;
@@ -121,7 +149,9 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 
 		public void OnConduitConnectionChanged(object data)
 		{
-			bool pause = (bool)data;
+			bool pause = false;
+			if (data != null)
+				pause = ((Boxed<bool>)data).value;
 			ManualDeliveryKG[] array = deliveryComponents;
 			foreach (ManualDeliveryKG manualDeliveryKG in array)
 			{

@@ -1,11 +1,6 @@
 ﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -18,15 +13,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 	public class Chemical_AmmoniaBreakerConfig : IBuildingConfig
 	{
 		public static string ID = "Chemical_AmmoniaBreaker";
-		public static readonly List<Storage.StoredItemModifier> AmmoniaBreakerItemModifiers = new List<Storage.StoredItemModifier>()
-			{
-				Storage.StoredItemModifier.Hide,
-				Storage.StoredItemModifier.Seal,
-				Storage.StoredItemModifier.Insulate
-			};
+
 		private static readonly PortDisplayOutput NitrogenGasOutputPort = new PortDisplayOutput(ConduitType.Gas, new CellOffset(1, 2), color: new Color?((Color)new Color32((byte)205, (byte)194, byte.MaxValue, byte.MaxValue)));
-
-
 
 		public override BuildingDef CreateBuildingDef()
 		{
@@ -37,7 +25,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				"RefinedMetal"
 			];
 			EffectorValues tieR6 = NOISE_POLLUTION.NOISY.TIER6;
-			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef("Chemical_AmmoniaBreaker", 3, 3, "ammonia_breaker_kanim", 100, 30f, construction_mass, construction_materials, 800f, BuildLocationRule.Anywhere, TUNING.BUILDINGS.DECOR.PENALTY.TIER2, tieR6);
+			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 3, 3, "ammonia_breaker_kanim", 100, 30f, construction_mass, construction_materials, 800f, BuildLocationRule.OnFloor, TUNING.BUILDINGS.DECOR.PENALTY.TIER2, tieR6);
 			buildingDef.Overheatable = true;
 			buildingDef.OverheatTemperature = 348.15f;
 			buildingDef.RequiresPowerInput = true;
@@ -50,6 +38,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			buildingDef.UtilityInputOffset = new CellOffset(0, 2);
 			buildingDef.OutputConduitType = ConduitType.Gas;
 			buildingDef.UtilityOutputOffset = new CellOffset(-1, 2);
+			buildingDef.ViewMode = OverlayModes.GasConduits.ID;
 			SoundUtils.CopySoundsToAnim("ammonia_breaker_kanim", "desalinator_kanim");
 			return buildingDef;
 		}
@@ -63,7 +52,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 
 			Tag tag = SimHashes.Iron.CreateTag();
 			Storage storage = BuildingTemplates.CreateDefaultStorage(go);
-			storage.SetDefaultStoredItemModifiers(AmmoniaBreakerItemModifiers);
+			storage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 
 			ElementConverter elementConverter = go.AddComponent<ElementConverter>();
 			elementConverter.consumedElements =
@@ -73,13 +62,13 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			];
 			elementConverter.outputElements =
 			[
-				new(0.75f, SimHashes.Hydrogen, 371.15f, storeOutput: true, diseaseWeight: 0.75f),
-				new(0.25f, ModElements.Nitrogen_Gas, 371.15f, storeOutput: true, diseaseWeight: 0.25f),
-				new(0.01f, SimHashes.Rust, 307.15f, storeOutput: true, diseaseWeight: 0.01f)
+				new(0.176f, SimHashes.Hydrogen, 371.15f, storeOutput: true),
+				new(0.824f, ModElements.Nitrogen_Gas, 371.15f, storeOutput: true),
+				new(0.01f, SimHashes.Rust, 307.15f, storeOutput: true)
 			];
 
 			ElementDropper elementDropper = go.AddComponent<ElementDropper>();
-			elementDropper.emitMass = 10f;
+			elementDropper.emitMass = 1f;
 			elementDropper.emitTag = SimHashes.Rust.CreateTag();
 			elementDropper.emitOffset = new Vector3(0.0f, 1f, 0.0f);
 
@@ -88,7 +77,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			manualDeliveryKg.RequestedItemTag = tag;
 			manualDeliveryKg.capacity = 300f;
 			manualDeliveryKg.refillMass = 50f;
-			manualDeliveryKg.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
+			manualDeliveryKg.choreTypeIDHash = Db.Get().ChoreTypes.MachineFetch.IdHash;
 
 			ConduitConsumer conduitConsumer = go.AddOrGet<ConduitConsumer>();
 			conduitConsumer.conduitType = ConduitType.Gas;
@@ -131,7 +120,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		{
 			base.DoPostConfigurePreview(def, go);
 			this.AttachPort(go);
-			go.AddOrGet<PortPreviewVisualizer>();
+			go.AddOrGet<PortPreviewVisualizer>().SetOverlayToggles(true, false);
 		}
 
 		public override void DoPostConfigureUnderConstruction(GameObject go)

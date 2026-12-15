@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
+﻿namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 {
     public enum SourceModInfo
     {
@@ -19,6 +13,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
         CustomReservoirs, //done
         DupesRefrigeration, //done
         CustomGenerators,  //done
-        HighPressureApplications, // done (high pressure rails no buildings yet)
+        HighPressureApplications, // done 
+
+        AddedBySgt_Imalas = 99,
 	}
 }

@@ -1,10 +1,6 @@
 ﻿using KSerialization;
+using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -18,32 +14,27 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 	{
 		public static string ID = "Chemical_CrudeOilRefineryStaged";
 
-		public static readonly List<Storage.StoredItemModifier> OilRefineryStoredItemModifiers = new List<Storage.StoredItemModifier>()
-			{
-				Storage.StoredItemModifier.Hide,
-				Storage.StoredItemModifier.Seal,
-				Storage.StoredItemModifier.Insulate
-			};
-		private static readonly PortDisplayInput steamGasInputPort = new PortDisplayInput(ConduitType.Gas, new CellOffset(3, 1), color:new Color32(167, 180, 201, byte.MaxValue));
+		private static readonly PortDisplayInput steamGasInputPort = new PortDisplayInput(ConduitType.Gas, new CellOffset(3, 1), color: new Color32(167, 180, 201, byte.MaxValue));
 		private static readonly PortDisplayInput hydrogenGasInputPort = new PortDisplayInput(ConduitType.Gas, new CellOffset(3, 2), color: new Color32(224, 67, 203, byte.MaxValue));
 		private static readonly PortDisplayInput naphthaInputPort = new PortDisplayInput(ConduitType.Liquid, new CellOffset(-2, 2), color: new Color32(176, 0, 255, 255));
 		private static readonly PortDisplayOutput naphthaLiquidOutputPort = new PortDisplayOutput(ConduitType.Liquid, new CellOffset(-2, 1), color: new Color32(176, 0, 255, 255));
 		private static readonly PortDisplayOutput methaneGasOutputPort = new PortDisplayOutput(ConduitType.Gas, new CellOffset(3, 3), color: new Color32(byte.MaxValue, 114, 33, byte.MaxValue));
 		private static readonly PortDisplayOutput PetroleumLiquidOutputPort = new PortDisplayOutput(ConduitType.Liquid, new CellOffset(-2, 0), null, new Color32(255, 195, 37, 255));
+		private static readonly PortDisplayOutput SourWaterLiquidOutputPort = new PortDisplayOutput(ConduitType.Liquid, new CellOffset(-2, 3), null, new Color32(130, 104, 65, 255));
 
 		public override BuildingDef CreateBuildingDef()
 		{
-			float[] construction_mass = [500f, 200f];
+			float[] construction_mass = [750f, 250f];
 			string[] construction_materials =
 			[
-				"RefinedMetal",
+				GameTags.RefinedMetal.ToString(),
 				SimHashes.Steel.ToString()
 			];
 			EffectorValues tieR6 = NOISE_POLLUTION.NOISY.TIER6;
 			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 6, 5, "crudeoil_refinery_staged_kanim", 100, 30f, construction_mass, construction_materials, 800f, BuildLocationRule.OnFloor, TUNING.BUILDINGS.DECOR.PENALTY.TIER2, tieR6);
 			buildingDef.Overheatable = false;
 			buildingDef.RequiresPowerInput = true;
-			buildingDef.EnergyConsumptionWhenActive = 640f;
+			buildingDef.EnergyConsumptionWhenActive = 960f;
 			buildingDef.ExhaustKilowattsWhenActive = 12f;
 			buildingDef.SelfHeatKilowattsWhenActive = 6f;
 			buildingDef.PowerInputOffset = new CellOffset(1, 0);
@@ -66,6 +57,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			conduitConsumer.capacityTag = SimHashes.CrudeOil.CreateTag();
 			conduitConsumer.forceAlwaysSatisfied = true;
 			conduitConsumer.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
+
 			PortConduitConsumer portConduitConsumer1 = go.AddComponent<PortConduitConsumer>();
 			portConduitConsumer1.conduitType = ConduitType.Gas;
 			portConduitConsumer1.consumptionRate = 10f;
@@ -74,6 +66,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			portConduitConsumer1.forceAlwaysSatisfied = true;
 			portConduitConsumer1.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 			portConduitConsumer1.AssignPort(steamGasInputPort);
+
 			PortConduitConsumer portConduitConsumer2 = go.AddComponent<PortConduitConsumer>();
 			portConduitConsumer2.conduitType = ConduitType.Gas;
 			portConduitConsumer2.consumptionRate = 10f;
@@ -82,45 +75,50 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			portConduitConsumer2.forceAlwaysSatisfied = true;
 			portConduitConsumer2.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 			portConduitConsumer2.AssignPort(hydrogenGasInputPort);
+
 			PortConduitConsumer portConduitConsumer3 = go.AddComponent<PortConduitConsumer>();
 			portConduitConsumer3.conduitType = ConduitType.Liquid;
 			portConduitConsumer3.consumptionRate = 10f;
 			portConduitConsumer3.capacityKG = 50f;
 			portConduitConsumer3.capacityTag = SimHashes.Naphtha.CreateTag();
 			portConduitConsumer3.forceAlwaysSatisfied = true;
+			portConduitConsumer3.SkipSetOperational = true;
 			portConduitConsumer3.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 			portConduitConsumer3.AssignPort(naphthaInputPort);
+
 			ElementConverter elementConverter1 = go.AddComponent<ElementConverter>();
 			elementConverter1.consumedElements =
 			[
-				new (SimHashes.CrudeOil.CreateTag(), 10f),
+				new (SimHashes.CrudeOil.CreateTag(), 9.5f),
 				new (SimHashes.Steam.CreateTag(), 0.5f)
 			];
 			elementConverter1.outputElements =
 			[
-				new (5f, SimHashes.Petroleum, 371.15f, storeOutput: true, diseaseWeight: 0.75f),
-				new (2.5f, SimHashes.Naphtha, 367.15f, storeOutput: true, diseaseWeight: 0.75f),
-				new (0.5f, SimHashes.Methane, 388.15f, storeOutput: true, diseaseWeight: 0.75f),
-				new (2.5f, SimHashes.Bitumen, 343.15f, storeOutput: true, diseaseWeight: 0.25f)
+				new (5f, SimHashes.Petroleum, 371.15f, storeOutput: true, diseaseWeight: 0.5f),
+				new (2.5f, SimHashes.Naphtha, 367.15f, storeOutput: true, diseaseWeight: 0.25f),
+				new (1f, SimHashes.Methane, 388.15f, storeOutput: true, diseaseWeight: 0.1f),
+				new (0.5f, SimHashes.Bitumen, 343.15f, storeOutput: true, diseaseWeight: 0.05f),
+				new (1f, ModElements.SourWater_Liquid, 307.15f, useEntityTemperature:true ,storeOutput: true, diseaseWeight: 0.1f)
 			];
 			ElementConverter elementConverter2 = go.AddComponent<ElementConverter>();
 			elementConverter2.consumedElements =
 			[
-				new ElementConverter.ConsumedElement(SimHashes.Naphtha.CreateTag(), 5f),
-				new ElementConverter.ConsumedElement(SimHashes.Hydrogen.CreateTag(), 0.25f)
+				new ElementConverter.ConsumedElement(SimHashes.Naphtha.CreateTag(), 2.5f),
+				new ElementConverter.ConsumedElement(SimHashes.Hydrogen.CreateTag(), 0.21f)
 			];
 			elementConverter2.outputElements =
 			[
-				new ElementConverter.OutputElement(2f, SimHashes.Petroleum, 371.15f, storeOutput: true, diseaseWeight: 0.75f),
-				new ElementConverter.OutputElement(0.5f, SimHashes.Methane, 367.15f, storeOutput: true, diseaseWeight: 0.75f),
-				new ElementConverter.OutputElement(2.75f, SimHashes.Bitumen, 343.15f, storeOutput: true, diseaseWeight: 0.25f)
+				new ElementConverter.OutputElement(1.125f, SimHashes.Petroleum, 371.15f, storeOutput: true, diseaseWeight: 0.45f),
+				new ElementConverter.OutputElement(0.25f, SimHashes.Methane, 367.15f, storeOutput: true, diseaseWeight: 0.1f),
+				new ElementConverter.OutputElement(1.125f, SimHashes.Bitumen, 343.15f, storeOutput: true, diseaseWeight: 0.45f)
 			];
 			ElementDropper elementDropper = go.AddComponent<ElementDropper>();
 			elementDropper.emitMass = 50f;
 			elementDropper.emitTag = SimHashes.Bitumen.CreateTag();
 			elementDropper.emitOffset = new Vector3(0.0f, 1f, 0.0f);
+
 			Storage storage = go.AddOrGet<Storage>();
-			storage.SetDefaultStoredItemModifiers(OilRefineryStoredItemModifiers);
+			storage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			storage.showInUI = true;
 
 			PipedConduitDispenser conduitDispenser = go.AddComponent<PipedConduitDispenser>();
@@ -130,23 +128,37 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			conduitDispenser.elementFilter = [SimHashes.Petroleum];
 			conduitDispenser.AssignPort(PetroleumLiquidOutputPort);
 
-			PipedConduitDispenser pipedDispenser1 = go.AddComponent<PipedConduitDispenser>();
-			pipedDispenser1.storage = storage;
-			pipedDispenser1.conduitType = ConduitType.Liquid;
-			pipedDispenser1.alwaysDispense = true;
-			pipedDispenser1.elementFilter = [SimHashes.Naphtha];
-			pipedDispenser1.AssignPort(naphthaLiquidOutputPort);
+			PipedConduitDispenser naphtaDispenser = go.AddComponent<PipedConduitDispenser>();
+			naphtaDispenser.storage = storage;
+			naphtaDispenser.conduitType = ConduitType.Liquid;
+			naphtaDispenser.alwaysDispense = true;
+			naphtaDispenser.elementFilter = [SimHashes.Naphtha];
+			naphtaDispenser.SkipSetOperational = true; //handled by threshold
+			naphtaDispenser.AssignPort(naphthaLiquidOutputPort);
 
-			PipedConduitDispenser pipedDispenser2 = go.AddComponent<PipedConduitDispenser>();
-			pipedDispenser2.storage = storage;
-			pipedDispenser2.conduitType = ConduitType.Gas;
-			pipedDispenser2.alwaysDispense = true;
-			pipedDispenser2.elementFilter = [SimHashes.Methane];
-			pipedDispenser2.AssignPort(methaneGasOutputPort);
+			var sourGasLimit = go.AddComponent<ElementThresholdOperational>();
+			sourGasLimit.Threshold = 100f;
+			sourGasLimit.ThresholdTag = SimHashes.Naphtha.CreateTag();
+
+			PipedConduitDispenser methaneDispenser = go.AddComponent<PipedConduitDispenser>();
+			methaneDispenser.storage = storage;
+			methaneDispenser.conduitType = ConduitType.Gas;
+			methaneDispenser.alwaysDispense = true;
+			methaneDispenser.elementFilter = [SimHashes.Methane];
+			methaneDispenser.AssignPort(methaneGasOutputPort);
+
+
+			PipedConduitDispenser sWaterDispenser = go.AddComponent<PipedConduitDispenser>();
+			sWaterDispenser.conduitType = ConduitType.Liquid;
+			sWaterDispenser.storage = storage;
+			sWaterDispenser.alwaysDispense = true;
+			sWaterDispenser.elementFilter = [ModElements.SourWater_Liquid];
+			sWaterDispenser.AssignPort(SourWaterLiquidOutputPort);
 
 			go.AddOrGet<ElementConversionBuilding>(); //Handles element converter
 			Prioritizable.AddRef(go);
 			this.AttachPort(go);
+
 		}
 
 		private void AttachPort(GameObject go)
@@ -159,6 +171,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			displayController.AssignPort(go, naphthaLiquidOutputPort);
 			displayController.AssignPort(go, methaneGasOutputPort);
 			displayController.AssignPort(go, PetroleumLiquidOutputPort);
+			displayController.AssignPort(go, SourWaterLiquidOutputPort);
 		}
 
 		public override void DoPostConfigureComplete(GameObject go) => go.AddOrGetDef<PoweredActiveController.Def>().showWorkingStatus = true;

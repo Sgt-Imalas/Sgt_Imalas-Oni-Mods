@@ -1,10 +1,4 @@
-﻿using HarmonyLib;
-using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -17,18 +11,6 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		//--[ Base Information ]-----------------------------------------------
 		public static string ID = "Chemical_EndothermicUnit";
 		
-		//--[ Identification and DLC stuff ]-----------------------------------
-		public static readonly List<Storage.StoredItemModifier> EndothermicUnitStoredItemModifiers;
-
-		//--[ Special Settings ]-----------------------------------------------
-		static Chemical_EndothermicUnitConfig()
-		{
-			List<Storage.StoredItemModifier> list1 = new List<Storage.StoredItemModifier>();
-			list1.Add(Storage.StoredItemModifier.Hide);
-			list1.Add(Storage.StoredItemModifier.Seal);
-			list1.Add(Storage.StoredItemModifier.Insulate);
-			EndothermicUnitStoredItemModifiers = list1;
-		}
 
 		//--[ Building Definitions ]-------------------------------------------
 		public override BuildingDef CreateBuildingDef()
@@ -61,16 +43,18 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			go.AddOrGet<LoopingSounds>();
 
 			Storage standardStorage = go.AddOrGet<Storage>();
-			standardStorage.SetDefaultStoredItemModifiers(EndothermicUnitStoredItemModifiers);
-			standardStorage.showCapacityStatusItem = true;
-			standardStorage.showCapacityAsMainStatus = true;
-			standardStorage.showDescriptor = true;
+			standardStorage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
+			//standardStorage.showCapacityStatusItem = true;
+			//standardStorage.showCapacityAsMainStatus = true;
+			//standardStorage.showDescriptor = true;
 
 			ConduitConsumer waterInput = go.AddOrGet<ConduitConsumer>();
 			waterInput.conduitType = ConduitType.Liquid;
 			waterInput.consumptionRate = 10f;
 			waterInput.capacityTag = SimHashes.Water.CreateTag();
 			waterInput.forceAlwaysSatisfied = true;
+			waterInput.alwaysConsume = true;
+			waterInput.capacityKG = 20f;
 			waterInput.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 
 			ManualDeliveryKG nitrateManualDelivery = go.AddComponent<ManualDeliveryKG>();
@@ -78,7 +62,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			nitrateManualDelivery.RequestedItemTag = ModElements.AmmoniumSalt_Solid.Tag;
 			nitrateManualDelivery.capacity = 200f;
 			nitrateManualDelivery.refillMass = 50f;
-			nitrateManualDelivery.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
+			nitrateManualDelivery.choreTypeIDHash = Db.Get().ChoreTypes.MachineFetch.IdHash;
+			nitrateManualDelivery.operationalRequirement = Operational.State.None;
 
 			//-----[ Element Converter Section ]---------------------------------
 			ElementConverter endothermicReaction = go.AddComponent<ElementConverter>();
@@ -108,7 +93,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 				GameComps.StructureTemperatures.SetPayload(handle, ref payload);
 			};
 		}
-		private static readonly CellOffset[] overrideOffsets = [new CellOffset(-1, -1), new CellOffset(1, -1), new CellOffset(-1, 1), new CellOffset(1, 1)];
+		private static readonly CellOffset[] overrideOffsets = [new CellOffset(-1, -1), new CellOffset(2, -1), new CellOffset(-1, 2), new CellOffset(2, 2)];
 	}
 
 	

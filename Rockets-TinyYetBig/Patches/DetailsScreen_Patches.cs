@@ -1,10 +1,6 @@
 ﻿using HarmonyLib;
 using Rockets_TinyYetBig.Content.Scripts.UI.Sidescreens;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UtilLibs;
 
 namespace Rockets_TinyYetBig.Patches
@@ -17,9 +13,15 @@ namespace Rockets_TinyYetBig.Patches
 			public static void Postfix(DetailsScreen __instance)
 			{
 				SgtLogger.l("Registering RE sidescreens");
+				
+				UIUtils.AddCustomSideScreen<UpgradeListSidescreen>("RTB_ModuleUpgradeSidescreen", ModAssets.UpgradeSideScreenWindowPrefab);
 				UIUtils.AddCustomSideScreen<DockingSidescreen>("RTB_DockingSidescreen", ModAssets.DockingSideScreenWindowPrefab);
 				UIUtils.AddCustomSideScreen<SpaceConstructionSidescreen>("RTB_SpaceConstructionSidescreen", ModAssets.SpaceConstructionSideScreenWindowPrefab);
+
+				UIUtils.AddClonedSideScreen<ResourceHarvestModuleHEPSideScreen>("HarvestModuleHEPSideScreen", "HarvestModuleSideScreen", typeof(HarvestModuleSideScreen));
+				UIUtils.AddClonedSideScreen<DisableableCheckboxControlSideScreen>("DisableableCheckboxControlSideScreen", "SingleCheckboxSideScreen", typeof(SingleCheckboxSideScreen));
+				UIUtils.AddClonedSideScreen<SpaceStationSideScreen>("SpaceStationSideScreen", "ClusterGridWorldSideScreen", typeof(ClusterGridWorldSideScreen));
 			}
-		}
+		}   
 	}
 }

@@ -2,15 +2,11 @@
 using Dupes_Industrial_Overhaul.Chemical_Processing.Space;
 using HarmonyLib;
 using Mineral_Processing_Mining.Buildings;
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UtilLibs;
 using UtilLibs.MarkdownExport;
-using static ResearchTypes;
 using static UtilLibs.SupplyClosetUtils;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
@@ -22,13 +18,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		public class MainMenu_OnPrefabInit_Patch
 		{
 			[HarmonyPrepare]
-			public static bool Prepare() => Mod.GenerateWiki && Mod.Instance.mod.IsDev && DlcManager.IsExpansion1Active();
+			public static bool Prepare() => Mod.WriteWikiData;
 			static bool written = false;
 			public static void Postfix(MainMenu __instance)
 			{
-				if(written) return;
+				if(written) 
+					return;
 				written = true;
-
 				WriteWikiData();
 			}
 		}
@@ -57,7 +53,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 						var ModName = Strings.Get($"STRINGS.AIO_MODSOURCE.{sourceMod.ToString().ToUpperInvariant()}").ToString();
 						var folder = exporter.root.SubDir(ModName);
 						submodFolders[sourceMod] = folder;
-						page = folder.File("Buildings");
+						page = folder.File("buildings");
 						buildingPages[sourceMod] = page;
 					}
 
@@ -95,12 +91,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			buildingPages[SourceModInfo.ChemicalProcessing_IO].AddBuilding(MetalRefineryConfig.ID).VanillaModified();
 			buildingPages[SourceModInfo.ChemicalProcessing_IO].AddBuilding(OilWellCapConfig.ID).VanillaModified();
+			buildingPages[SourceModInfo.ChemicalProcessing_IO].AddBuilding(MethaneGeneratorConfig.ID).VanillaModified();
 
 
 			///skins
 
 			var skins = exporter.root
-				.File("blueprints", new TranslationGroup("Building Skins").Add("zh", "建筑外墙"))
+				.File("blueprints", new TranslationGroup("Building Skins").Add("zh", "建筑皮肤"))
 				;
 			foreach(var building in SkinCollection.SkinIds.Keys)
 			{
@@ -126,7 +123,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.Add(new MD_SubstanceTable(ModElements.ChemicalProcessing_IO_Elements))
 				.Add(new MD_Header(reenabledElements, 2))
 				.Add(new MD_Text(reenabledElementsText))
-				.Add(new MD_SubstanceTable([SimHashes.Naphtha, SimHashes.Syngas, SimHashes.Propane, SimHashes.LiquidPropane, SimHashes.SolidPropane, SimHashes.Electrum, SimHashes.PhosphateNodules, SimHashes.CrushedRock]))
+				.Add(new MD_SubstanceTable([SimHashes.Syngas, SimHashes.Propane, SimHashes.LiquidPropane, SimHashes.SolidPropane, SimHashes.Electrum, SimHashes.PhosphateNodules, SimHashes.CrushedRock]))
 				.Add(critterFoodHeader)
 				.Add(new MD_CritterConsumptionsTable(CritterDietsInfo.GetCritterInfo(SourceModInfo.ChemicalProcessing_IO)));
 			;

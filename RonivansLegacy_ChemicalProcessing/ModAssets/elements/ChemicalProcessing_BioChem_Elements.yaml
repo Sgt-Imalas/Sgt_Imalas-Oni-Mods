@@ -31,7 +31,9 @@ elements:
     speed: 100
     solidSurfaceAreaMultiplier: 1
     liquidSurfaceAreaMultiplier: 25
-    gasSurfaceAreaMultiplier: 1
+    gasSurfaceAreaMultiplier: 1    
+    minHorizontalFlow: 0.1
+    minVerticalFlow: 0.1
     strength: 0.7
     highTemp: 574.15
     lowTemp: 257.15
@@ -55,7 +57,7 @@ elements:
 
   - elementId: VegeOilGas
     specificHeatCapacity: 0.846
-    thermalConductivity: 0.0146
+    thermalConductivity: 0.146
     solidSurfaceAreaMultiplier: 25
     liquidSurfaceAreaMultiplier: 1
     gasSurfaceAreaMultiplier: 1
@@ -99,9 +101,11 @@ elements:
     dlcId: ""
 
   - elementId: LiquidBiodiesel
-    specificHeatCapacity: 0.234
-    thermalConductivity: 7
+    specificHeatCapacity: 2.19
+    thermalConductivity: 2
     liquidCompression: 1.01
+    minHorizontalFlow: 0.1
+    minVerticalFlow: 0.1
     speed: 100
     solidSurfaceAreaMultiplier: 1
     liquidSurfaceAreaMultiplier: 25
@@ -123,6 +127,7 @@ elements:
     tags:
     - CombustibleLiquid
     - Slippery
+    - AIO_BioFuel
     isDisabled: false
     state: Liquid
     localizationID: STRINGS.ELEMENTS.LIQUIDBIODIESEL.NAME
@@ -137,8 +142,8 @@ elements:
     strength: 0.3
     highTemp: 377.15
     highTempTransitionTarget: LiquidVegeOil
-    highTempTransitionOreId: CarbonDioxide
-    highTempTransitionOreMassConversion: 0.2
+    highTempTransitionOreId: Water
+    highTempTransitionOreMassConversion: 0.73
     defaultTemperature: 296
     defaultMass: 920
     maxMass: 9200

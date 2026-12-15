@@ -1,12 +1,6 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -51,7 +45,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			string[] ingredient_types = ["BuildableRaw", "RefinedMetal"];
 
 			EffectorValues tier = NOISE_POLLUTION.NOISY.TIER6;
-			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 6, 4, "sourwater_stripper_kanim", 100, 30f, ingredient_mass, ingredient_types, 800f, BuildLocationRule.Anywhere, BUILDINGS.DECOR.PENALTY.TIER2, tier);
+			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 6, 4, "sourwater_stripper_kanim", 100, 30f, ingredient_mass, ingredient_types, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, tier);
 			buildingDef.Overheatable = true;
 			buildingDef.OverheatTemperature = 348.15f;
 			buildingDef.RequiresPowerInput = true;
@@ -73,7 +67,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
 			go.AddOrGet<BuildingComplete>().isManuallyOperated = false;
 
-			Tag filter = SimHashes.Sand.CreateTag();
+			Tag filter = GameTags.Filter;
 
 			ConduitConsumer crudeOilInput = go.AddOrGet<ConduitConsumer>();
 			crudeOilInput.conduitType = ConduitType.Liquid;
@@ -108,7 +102,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			stripping.consumedElements = [
 				new ElementConverter.ConsumedElement(ModElements.SourWater_Liquid.Tag, 5f),
 				new ElementConverter.ConsumedElement(SimHashes.Steam.CreateTag(), 0.25f),
-				new ElementConverter.ConsumedElement(SimHashes.Sand.CreateTag(), 0.1f)];
+				new ElementConverter.ConsumedElement(filter, 0.1f)];
 			stripping.outputElements = [
 				new ElementConverter.OutputElement(4.250f, SimHashes.Water, 321.15f, false, true, 0f, 0.5f, 0.75f, 0xff, 0),
 				new ElementConverter.OutputElement(0.750f, SimHashes.SourGas, 367.15f, false, true, 0f, 0.5f, 0.75f, 0xff, 0),

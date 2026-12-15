@@ -1,11 +1,7 @@
 ﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb.ModIntegrations;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts.Buildings.ConfigInterfaces;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -32,7 +28,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesLogistic
 			def1.RequiresPowerInput = true;
 			def1.EnergyConsumptionWhenActive = Wattage;
 			def1.ExhaustKilowattsWhenActive = 0f;
-			def1.SelfHeatKilowattsWhenActive = HighPressureConduitRegistration.GetLogisticConduitMultiplier()*2f;
+			def1.SelfHeatKilowattsWhenActive = Config.Instance.DupesLogistics_NoSelfHeat_Loader ? 0 : HighPressureConduitRegistration.GetLogisticConduitMultiplier()*2f;
 			def1.Floodable = false;
 			def1.ViewMode = OverlayModes.SolidConveyor.ID;
 			def1.AudioCategory = "Metal";
@@ -64,13 +60,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesLogistic
 			storage.showCapacityAsMainStatus = true;
 			go.AddOrGet<TreeFilterable>();
 			go.AddOrGet<SolidConduitInbox>();
-			go.AddOrGet<ConfigurableSolidConduitDispenser>().massDispensed = Config.Instance.Logistic_Rail_Capacity;
+			go.AddOrGet<ConfigurableSolidConduitDispenser>().massDispensed = HighPressureConduitRegistration.SolidCap_Logistic;
 
 			var requirement = go.AddOrGet<HPA_SolidConduitRequirement>();
 			requirement.RequiresHighPressureOutput = true;
 			requirement.IsLogisticRail = true;
 
-			HysteresisStorage.AddComponent(go);
+			ModIntegrationHelper.RailLoaderStorageIntegations(go);
 		}
 
 		public override void DoPostConfigureUnderConstruction(GameObject go)

@@ -1,13 +1,7 @@
 ﻿using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
-using UtilLibs;
-using static AmbienceManager;
-using static Operational;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
@@ -102,7 +96,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			if (conduitConsumer != null && IsNonSolidConduit)
 				conduitConsumer.isConsuming = false;
 
-			partitionerEntry = GameScenePartitioner.Instance.Add("MultiElementFilterConduitExists", (object)this.gameObject, this.filteredOutputCell, GetConduitPartitionerLayer(), (_ => StartCoroutine(DelayedConduitCheck())));
+			partitionerEntry = GameScenePartitioner.Instance.Add("MultiElementFilterConduitExists", this.gameObject, this.filteredOutputCell, GetConduitPartitionerLayer(), (ctx,data) => (ctx as MultiTagConduitFilter).StartCoroutine(DelayedConduitCheck()), this);
 
 			UpdateConduitBlockedStatus();
 			UpdateConduitExistsStatus();

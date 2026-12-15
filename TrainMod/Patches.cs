@@ -1,15 +1,6 @@
-﻿using Database;
-using HarmonyLib;
-using Klei.AI;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using HarmonyLib;
 using TrainMod.Content.Defs.Buildings;
-using UnityEngine;
 using UtilLibs;
-using static TrainMod.ModAssets;
 
 namespace TrainMod
 {
@@ -22,7 +13,6 @@ namespace TrainMod
         [HarmonyPatch(nameof(GeneratedBuildings.LoadGeneratedBuildings))]
         public static class GeneratedBuildings_LoadGeneratedBuildings_Patch
         {
-
             public static void Prefix()
             {   
                 ModUtil.AddBuildingToPlanScreen(GameStrings.PlanMenuCategory.Utilities, RailStationConfig.ID);

@@ -2,11 +2,12 @@
 using Dupes_Industrial_Overhaul.Chemical_Processing.Buildings;
 using Dupes_Machinery.Biological_Vats;
 using Dupes_Machinery.Ethanol_Still;
-using HarmonyLib;
 using High_Pressure_Applications.BuildingConfigs;
 using Metallurgy.Buildings;
 using Mineral_Processing;
 using Mineral_Processing_Mining.Buildings;
+using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.ChemicalProcessing_BioChem;
+using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.ChemicalProcessing_IO;
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.CustomGenerators;
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.CustomReservoirs;
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineering;
@@ -21,11 +22,11 @@ using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.HighPressureAppli
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.HighPressureApplications.HPA_Solid;
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.MineralProcessing_Metallurgy;
 using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.NuclearProcessing;
+using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using System;
+using System.Collections.Generic;
 using UtilLibs;
-using static ResearchTypes;
-using static RonivansLegacy_ChemicalProcessing.STRINGS.BUILDINGS.PREFABS;
-using static RonivansLegacy_ChemicalProcessing.STRINGS.BUILDINGS.PREFABS.SPACERWALL.FACADES;
+using static RoomProber.RefreshModule;
 using static UtilLibs.GameStrings;
 namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 {
@@ -37,7 +38,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		internal static void RegisterAdditionalBuildingElements()
 		{
 			GameTags.MaterialBuildingElements.Add(SimHashes.Ceramic.CreateTag());
+			GameTags.MaterialBuildingElements.Add(SimHashes.Brick.CreateTag());
 			GameTags.MaterialBuildingElements.Add(SimHashes.Tungsten.CreateTag());
+			GameTags.MaterialBuildingElements.Add(ModElements.Chromium_Solid.Tag);
+			GameTags.MaterialBuildingElements.Add(ModElements.StainlessSteel_Solid.Tag);
+			GameTags.MaterialBuildingElements.Add(ModAssets.Tags.AIO_SulphuricAcidBuildable);
 		}
 		internal static void RegisterExtraStrings()
 		{
@@ -50,22 +55,61 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			Strings.Add("STRINGS.MISC.TAGS.CONCRETEBLOCK", STRINGS.ELEMENTS.CONCRETEBLOCK.NAME);
 			Strings.Add("STRINGS.MISC.TAGS.BRICK", global::STRINGS.ELEMENTS.BRICK.NAME);
 			Strings.Add("STRINGS.MISC.TAGS.BITUMEN", global::STRINGS.ELEMENTS.BITUMEN.NAME);
+			Strings.Add("STRINGS.MISC.TAGS.REFINEDCARBON", global::STRINGS.ELEMENTS.REFINEDCARBON.NAME);
+			Strings.Add("STRINGS.MISC.TAGS.AIO_SULPHURICACIDBUILDABLE", STRINGS.ELEMENTS.LIQUIDSULFURIC.NAME);
+			Strings.Add("STRINGS.MISC.TAGS.AIO_CHROMIUM_SOLID", STRINGS.ELEMENTS.AIO_CHROMIUM_SOLID.NAME);
+			Strings.Add("STRINGS.MISC.TAGS.AIO_STAINLESSSTEEL_SOLID", STRINGS.ELEMENTS.AIO_STAINLESSSTEEL_SOLID.NAME);
+			Strings.Add("STRINGS.MISC.TAGS.AIO_STERILEATMOSPHERE", global::STRINGS.CREATURES.STATUSITEMS.STERILIZINGATMOSPHERE.NAME);
 
 			//renaming the vanilla moulding tile to marble tile
 			global::STRINGS.BUILDINGS.PREFABS.MOULDINGTILE.NAME = STRINGS.BUILDINGS.PREFABS.MARBLETILESTRINGS.NAME;
 			global::STRINGS.BUILDINGS.PREFABS.MOULDINGTILE.DESC = STRINGS.BUILDINGS.PREFABS.MARBLETILESTRINGS.DESC;
 			global::STRINGS.BUILDINGS.PREFABS.MOULDINGTILE.EFFECT = STRINGS.BUILDINGS.PREFABS.MARBLETILESTRINGS.EFFECT;
 
+			var gasPipeStringRadiant = Strings.Get("STRINGS.BUILDINGS.PREFABS.HIGHPRESSUREGASCONDUITRADIANT.EFFECT");
+			gasPipeStringRadiant.String = gasPipeStringRadiant.String.Replace("{CAPACITY}", GameUtil.GetFormattedMass(HighPressureConduitRegistration.GasCap_HP));
+			var liquidPipeStringRadiant = Strings.Get("STRINGS.BUILDINGS.PREFABS.HIGHPRESSURELIQUIDCONDUITRADIANT.EFFECT");
+			liquidPipeStringRadiant.String = liquidPipeStringRadiant.String.Replace("{CAPACITY}", GameUtil.GetFormattedMass(HighPressureConduitRegistration.LiquidCap_HP));
+
 			var gasPipeString = Strings.Get("STRINGS.BUILDINGS.PREFABS.HIGHPRESSUREGASCONDUIT.EFFECT");
-			gasPipeString.String = gasPipeString.String.Replace("{CAPACITY}", GameUtil.GetFormattedMass(Config.Instance.HPA_Capacity_Gas));
+			gasPipeString.String = gasPipeString.String.Replace("{CAPACITY}", GameUtil.GetFormattedMass(HighPressureConduitRegistration.GasCap_HP));
 			var liquidPipeString = Strings.Get("STRINGS.BUILDINGS.PREFABS.HIGHPRESSURELIQUIDCONDUIT.EFFECT");
-			liquidPipeString.String = liquidPipeString.String.Replace("{CAPACITY}", GameUtil.GetFormattedMass(Config.Instance.HPA_Capacity_Liquid));
+			liquidPipeString.String = liquidPipeString.String.Replace("{CAPACITY}", GameUtil.GetFormattedMass(HighPressureConduitRegistration.LiquidCap_HP));
+
+			string refinedLipidName = global::STRINGS.ELEMENTS.REFINEDLIPID.NAME;
+			{
+				string engineEffect = global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINE.EFFECT;
+				string engineEffectText = engineEffect.Replace(refinedLipidName, STRINGS.MISC.TAGS.AIO_BIOFUEL);
+				global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINE.EFFECT = engineEffectText;
+				//SgtLogger.l("EngineEffect:\n" + engineEffect);
+			}
+			{
+				string engineEffectCluster = global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINECLUSTER.EFFECT;
+				//SgtLogger.l("engineEffectCluster:\n" + engineEffectCluster);
+				string engineEffectClusterText = engineEffectCluster.Replace(refinedLipidName, STRINGS.MISC.TAGS.AIO_BIOFUEL);
+				global::STRINGS.BUILDINGS.PREFABS.BIODIESELENGINECLUSTER.EFFECT = engineEffectClusterText;
+				//SgtLogger.l("EngineEffectCluster:\n" + engineEffectClusterText);
+			}
+			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			{
+				string sodaFountainEffect = global::STRINGS.BUILDINGS.PREFABS.SODAFOUNTAIN.EFFECT;
+				//SgtLogger.l("sodaFountainEffect:\n" + sodaFountainEffect);
+				string sodaFountainEffectText = sodaFountainEffect.Replace(global::STRINGS.ELEMENTS.CARBONDIOXIDE.NAME, STRINGS.MISC.TAGS.SODAFOUNTAINGAS);
+				global::STRINGS.BUILDINGS.PREFABS.SODAFOUNTAIN.EFFECT = sodaFountainEffectText;
+				//SgtLogger.l("SodaFountainEffect:\n" + sodaFountainEffectText);
+			}
 		}
 
 		public static void RegisterOilWellCapCustomPiping()
 		{
 			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
 			{
+				var sodaFountain = Assets.GetBuildingDef(SodaFountainConfig.ID);
+				CustomSodaFountain.AttachPorts(sodaFountain.BuildingPreview);
+				CustomSodaFountain.AttachPorts(sodaFountain.BuildingUnderConstruction);
+				CustomSodaFountain.AttachPorts(sodaFountain.BuildingComplete);
+
+
 				var oilWell = Assets.GetBuildingDef(OilWellCapConfig.ID);
 				Custom_OilWellCapConfig.AttachPorts(oilWell.BuildingPreview);
 				Custom_OilWellCapConfig.AttachPorts(oilWell.BuildingUnderConstruction);
@@ -109,18 +153,21 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			.AddToCategory(PlanMenuCategory.Refinement, KilnConfig.ID)
 			.AddToTech(Technology.SolidMaterial.Smelting)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
-			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_AdvancedKiln");
+			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_AdvancedKiln")
+			.SupportedBy(SupportBuildings.FORGE);
 
 			BuildingManager.CreateEntry<Chemical_AdvancedMetalRefineryConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, MetalRefineryConfig.ID)
 			.AddToTech(Technology.SolidMaterial.SuperheatedForging)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
-			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_AdvMetalRefinery");
+			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_AdvMetalRefinery")
+			.SupportedBy(SupportBuildings.FORGE);
 
 			BuildingManager.CreateEntry<Chemical_AmmoniaBreakerConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, WaterPurifierConfig.ID)
 			.AddToTech(Technology.Liquids.LiquidBasedRefinementProcess)
-			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<Chemical_AmmoniaCompressorConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, WaterPurifierConfig.ID)
@@ -130,13 +177,26 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<Chemical_BallCrusherMillConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, RockCrusherConfig.ID)
 			.AddToTech(Technology.SolidMaterial.SuperheatedForging)
-			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.SupportedBy(SupportBuildings.WORKSHOP);
+
+			BuildingManager.CreateEntry<Chemical_ChlorineCompressorConfig>()
+			.AddToCategory(PlanMenuCategory.Refinement, WaterPurifierConfig.ID)
+			.AddToTech(Technology.Gases.TemperatureModulation)
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<Chemical_CarbonDioxideCompressorConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, WaterPurifierConfig.ID)
 			.AddToTech(Technology.Gases.TemperatureModulation)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
 			.AddModFrom(SourceModInfo.DupesRefrigeration); //was already removed in dupes refrigeration, no migration of existing buildings needed
+
+			BuildingManager.CreateEntry<Chemical_ChlorinePumpConfig>()
+			.AddToCategory(PlanMenuCategory.Ventilation, GasMiniPumpConfig.ID)
+			.AddToTech(Technology.Gases.Decontamination)
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<Chemical_Co2PumpConfig>()
 			.AddToCategory(PlanMenuCategory.Oxygen, CO2ScrubberConfig.ID)
@@ -146,14 +206,15 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			BuildingManager.CreateEntry<Chemical_Co2RecyclerConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, OxyliteRefineryConfig.ID)
-			.AddToTech(Technology.Gases.PortableGasses)
+			.AddToTech(Technology.Gases.Catalytics)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
 			.MigrateFrom("Chemical_Co2RecyclerDLC1");
 
 			BuildingManager.CreateEntry<Chemical_CrudeOilRefineryStagedConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
-			.AddToTech(Technology.Power.FossilFuels)
-			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+			.AddToTech(Technology.Power.ValveMiniaturization)
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<Chemical_CrudeOilRefineryConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
@@ -169,18 +230,21 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			.AddToCategory(PlanMenuCategory.Refinement, GlassForgeConfig.ID)
 			.AddToTech(Technology.SolidMaterial.SuperheatedForging)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
-			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_GlassFoundry");
+			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_GlassFoundry")
+			.SupportedBy(SupportBuildings.FORGE);
 
 			BuildingManager.CreateEntry<Chemical_SmallCrusherMillConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, RockCrusherConfig.ID)
 			.AddToTech(Technology.SolidMaterial.BruteForceRefinement)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
-			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_JawCrusherMill");
+			.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy, "Metallurgy_JawCrusherMill")
+			.SupportedBy(SupportBuildings.WORKSHOP);
 
 			BuildingManager.CreateEntry<Chemical_MixingUnitConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, ChemicalRefineryConfig.ID)
 			.AddToTech(Technology.Liquids.Emulsification)
-			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<Chemical_NaphthaReformerConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
@@ -194,8 +258,9 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			BuildingManager.CreateEntry<Chemical_RawGasRefineryStagedConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
-			.AddToTech(Technology.Power.FossilFuels)
-			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+			.AddToTech(Technology.Power.ValveMiniaturization)
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<Chemical_RawGasRefineryConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
@@ -205,12 +270,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<Chemical_RayonLoomConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, EthanolDistilleryConfig.ID)
 			.AddToTech(Technology.Decor.TextileProduction)
-			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.SupportedBy(SupportBuildings.WORKSHOP);
 
 			BuildingManager.CreateEntry<Chemical_SelectiveArcFurnaceConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, SupermaterialRefineryConfig.ID)
 			.AddToTech(Technology.SolidMaterial.Smelting)
-			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.SupportedBy(SupportBuildings.FORGE);
 
 			BuildingManager.CreateEntry<Chemical_SoilMixerConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, CompostConfig.ID)
@@ -244,6 +311,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			.AddToTech(Technology.Liquids.Emulsification)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
 
+			BuildingManager.CreateEntry<Chemical_SourGasSweetenerConfig>()
+			.AddToCategory(PlanMenuCategory.Refinement, ChemicalRefineryConfig.ID)
+			.AddToTech(Technology.Liquids.Emulsification)
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
+
 			BuildingManager.CreateEntry<Chemical_ThermalDesalinatorConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, DesalinatorConfig.ID)
 			.AddToTech(Technology.Liquids.LiquidBasedRefinementProcess)
@@ -266,6 +339,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			.AddToTech(Technology.Power.FossilFuels)
 			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
 			.AddModFrom(SourceModInfo.DupesMachinery, "Coal_Boiler");
+
+			BuildingManager.CreateEntry<Chemical_Liquid_BoilerConfig>()
+			.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
+			.AddToTech(Technology.Power.FossilFuels)
+			.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+			.AddModFrom(SourceModInfo.DupesMachinery)
+			.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<Chemical_Gas_BoilerConfig>()
 			.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
@@ -295,6 +375,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.AddToTech(ModTechs.Biochemistry_RenewableFuel_ID)
 				.AddModFrom(SourceModInfo.ChemicalProcessing_BioChemistry);
 
+
+			BuildingManager.CreateEntry<Biochemistry_SynthesizerPhytoOilConfig>()
+				.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
+				.AddToTech(ModTechs.Biochemistry_RenewableFuel_ID)
+				.AddModFrom(SourceModInfo.ChemicalProcessing_BioChemistry)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
+
 			BuildingManager.CreateEntry<Biochemistry_BiodieselRefineryConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID)
 				.AddToTech(ModTechs.Biochemistry_RenewableFuel_ID)
@@ -305,6 +392,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.AddToTech(Technology.Power.PlasticManufacturing)
 				.AddModFrom(SourceModInfo.ChemicalProcessing_BioChemistry);
 
+
 			BuildingManager.CreateEntry<Biochemistry_ExpellerPressConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, FertilizerMakerConfig.ID)
 				.AddToTech(Technology.SolidMaterial.BruteForceRefinement)
@@ -314,32 +402,36 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		{
 			BuildingManager.CreateEntry<Mining_CNCMachineConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, SupermaterialRefineryConfig.ID)
-				.AddToTech(Technology.SolidMaterial.SolidManagement)
-				.AddModFrom(SourceModInfo.MineralProcessing_Mining);
+				.AddToTech(ModTechs.Mining_Mk2DrillTech_ID)
+				.AddModFrom(SourceModInfo.MineralProcessing_Mining)
+				.SupportedBy(SupportBuildings.WORKSHOP);
 
 			BuildingManager.CreateEntry<Mining_AugerDrillConfig>()
 				.AddToCategory(PlanMenuCategory.Utilities, OilWellCapConfig.ID)
-				.AddToTech(Technology.SolidMaterial.SolidManagement)
+				.AddToTech(ModTechs.Mining_Mk2DrillTech_ID)
 				.AddModFrom(SourceModInfo.MineralProcessing_Mining);
 
 			BuildingManager.CreateEntry<Mining_MineralDrillConfig>()
 				.AddToCategory(PlanMenuCategory.Utilities, OilWellCapConfig.ID)
 				.AddToTech(Technology.SolidMaterial.SolidManagement)
-				.AddModFrom(SourceModInfo.MineralProcessing_Mining);
+				.AddModFrom(SourceModInfo.MineralProcessing_Mining)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 		}
 		private static void RegisterBuildings_MineralProcessingMetallurgy()
 		{
 			BuildingManager.CreateEntry<Metallurgy_PlasmaFurnaceConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, GlassForgeConfig.ID)
-				.AddToTech(Technology.Gases.Catalytics)
+				.AddToTech(ModTechs.Metallurgy_PlasmaBasedRefinementTech_ID)
 				.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy)
-				.AddModFrom(SourceModInfo.ChemicalProcessing_IO);
+				.AddModFrom(SourceModInfo.ChemicalProcessing_IO)
+				.SupportedBy(SupportBuildings.FORGE);
 
 			BuildingManager.CreateEntry<Metallurgy_PyrolysisKilnConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, KilnConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.SolidMaterial.BruteForceRefinement)
 				.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy)
-				.AddModFrom(SourceModInfo.ChemicalProcessing_IO, "Chemical_PlasmaFurnace");
+				.AddModFrom(SourceModInfo.ChemicalProcessing_IO, "Chemical_PlasmaFurnace")
+				.SupportedBy(SupportBuildings.FORGE);
 
 			BuildingManager.CreateEntry<Metallurgy_BasicOilRefineryConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, OilRefineryConfig.ID, ModUtil.BuildingOrdering.Before)
@@ -349,7 +441,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<Metallurgy_BallCrusherMillConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, RockCrusherConfig.ID)
 				.AddToTech(Technology.SolidMaterial.SuperheatedForging)
-				.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy);
+				.AddModFrom(SourceModInfo.MineralProcessing_Metallurgy)
+				.SupportedBy(SupportBuildings.WORKSHOP);
 		}
 		private static void RegisterBuildings_DupesMachinery()
 		{
@@ -387,12 +480,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<HepCalcinatorConfig>()
 				.AddToCategory(PlanMenuCategory.Radiation, UraniumCentrifugeConfig.ID)
 				.AddToTech(Technology.ColonyDevelopment.RadiationRefinement)
-				.AddModFrom(SourceModInfo.NuclearProcessing);
+				.AddModFrom(SourceModInfo.NuclearProcessing)
+				.SupportedBy(SupportBuildings.WORKSHOP);
 
 			BuildingManager.CreateEntry<HepCentrifugeConfig>()
 				.AddToCategory(PlanMenuCategory.Radiation, UraniumCentrifugeConfig.ID)
 				.AddToTech(Technology.ColonyDevelopment.RadiationRefinement)
-				.AddModFrom(SourceModInfo.NuclearProcessing);
+				.AddModFrom(SourceModInfo.NuclearProcessing)
+				.SupportedBy(SupportBuildings.FORGE);
 
 			BuildingManager.CreateEntry<HepProjectorConfig>()
 				.AddToCategory(PlanMenuCategory.Radiation, RadiationLightConfig.ID)
@@ -407,7 +502,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			//BuildingManager.CreateEntry<BigReactorConfig>()
 			//	.AddToCategory(PlanMenuCategory.Radiation, NuclearReactorConfig.ID)
 			//	.AddToTech(Technology.ColonyDevelopment.RadiationRefinement)
-			//	.AddModFrom(SourceModInfo.NuclearProcessing);
+			//	.AddModFrom(SourceModInfo.NuclearProcessing)
+			//	.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 		}
 		private static void RegisterBuildings_DupesEngineering()
@@ -419,7 +515,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.AddToTech(Technology.Exosuits.TransitTubes)
 				.AddModFrom(SourceModInfo.DupesEngineering);
 
-			BuildingManager.CreateEntry<WoodenDoorConfig>()
+			BuildingManager.CreateEntry<AIO_WoodenDoorConfig>()
 				.AddToCategory(PlanMenuCategory.Base, DoorConfig.ID)
 				.AddToTech(Technology.Decor.InteriorDecor)
 				.AddModFrom(SourceModInfo.DupesEngineering);
@@ -459,7 +555,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<CementMixerConfig>()
 				.AddToCategory(PlanMenuCategory.Refinement, MilkPressConfig.ID)
 				.AddToTech(Technology.SolidMaterial.BruteForceRefinement)
-				.AddModFrom(SourceModInfo.DupesEngineering);
+				.AddModFrom(SourceModInfo.DupesEngineering)
+				.SupportedBy(SupportBuildings.WORKSHOP);
 
 			///Tiles
 
@@ -471,7 +568,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			BuildingManager.CreateEntry<MosaicTileConfig>()
 				.AddToCategory(PlanMenuCategory.Base, CarpetTileConfig.ID).ForceCategory()
-				.AddToTech(Technology.Decor.HomeLuxuries)
+				.AddToTech(Technology.Decor.RenaissanceArt)
 				.AddModFrom(SourceModInfo.DupesEngineering);
 
 			BuildingManager.CreateEntry<MonoElementTileConfig>()
@@ -488,12 +585,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<SpacerTileSolidConfig>()
 				.AddToCategory(PlanMenuCategory.Base, TileConfig.ID)
 				.AddToTech(Technology.Exosuits.HazardProtection)
-				.AddModFrom(SourceModInfo.DupesEngineering);
+				.AddModFrom(SourceModInfo.DupesEngineering)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<SpacerTileWindowConfig>()
 				.AddToCategory(PlanMenuCategory.Base, GlassTileConfig.ID)
 				.AddToTech(Technology.Decor.GlassBlowing)
-				.AddModFrom(SourceModInfo.DupesEngineering);
+				.AddModFrom(SourceModInfo.DupesEngineering)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<StructureTileConfig>()
 				.AddToCategory(PlanMenuCategory.Base, MeshTileConfig.ID)
@@ -557,37 +656,47 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.AddModFrom(SourceModInfo.DupesEngineering)
 				.MigrateFrom(["SpacerWindow_A", "SpacerWindow_B"]);
 
+			//Metal Ladder
+			BuildingManager.CreateEntry<MetalLadderConfig>()
+				.AddToCategory(PlanMenuCategory.Base, LadderFastConfig.ID)
+				.AddToTech(Technology.SolidMaterial.Smelting)
+				.AddModFrom(SourceModInfo.DupesEngineering)
+				.MigrateFrom("MetalLadder");
 		}
 		private static void RegisterBuildings_CustomReservoirs()
 		{
+			string menuCategoryGas = Config.Instance.ReservoirsInConduitCategory ? PlanMenuCategory.Ventilation : PlanMenuCategory.Base;
+			string menuCategoryLiquid = Config.Instance.ReservoirsInConduitCategory ? PlanMenuCategory.Plumbing : PlanMenuCategory.Base;
+
+
 			BuildingManager.CreateEntry<SmallGasReservoirWallConfig>()
-				.AddToCategory(PlanMenuCategory.Base, GasReservoirConfig.ID)
+				.AddToCategory(menuCategoryGas, GasReservoirConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.Gases.ImprovedVentilation)
 				.AddModFrom(SourceModInfo.CustomReservoirs);
 
 			BuildingManager.CreateEntry<SmallGasReservoirDefaultConfig>()
-				.AddToCategory(PlanMenuCategory.Base, GasReservoirConfig.ID)
+				.AddToCategory(menuCategoryGas, GasReservoirConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.Gases.Ventilation)
 				.AddModFrom(SourceModInfo.CustomReservoirs);
 
 			BuildingManager.CreateEntry<MedGasReservoirConfig>()
-				.AddToCategory(PlanMenuCategory.Base, GasReservoirConfig.ID)
+				.AddToCategory(menuCategoryGas, GasReservoirConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.Gases.ImprovedVentilation)
 				.AddModFrom(SourceModInfo.CustomReservoirs);
 
 
 			BuildingManager.CreateEntry<SmallLiquidReservoirWallConfig>()
-				.AddToCategory(PlanMenuCategory.Base, LiquidReservoirConfig.ID)
+				.AddToCategory(menuCategoryLiquid, LiquidReservoirConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.Liquids.ImprovedPlumbing)
 				.AddModFrom(SourceModInfo.CustomReservoirs);
 
 			BuildingManager.CreateEntry<SmallLiquidReservoirDefaultConfig>()
-				.AddToCategory(PlanMenuCategory.Base, LiquidReservoirConfig.ID)
+				.AddToCategory(menuCategoryLiquid, LiquidReservoirConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.Liquids.Plumbing)
 				.AddModFrom(SourceModInfo.CustomReservoirs);
 
 			BuildingManager.CreateEntry<MedLiquidReservoirConfig>()
-				.AddToCategory(PlanMenuCategory.Base, LiquidReservoirConfig.ID)
+				.AddToCategory(menuCategoryLiquid, LiquidReservoirConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.Liquids.ImprovedPlumbing)
 				.AddModFrom(SourceModInfo.CustomReservoirs);
 		}
@@ -595,12 +704,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		{
 			///storages
 			BuildingManager.CreateEntry<CabinetFrozenConfig>()
-				.AddToCategory(PlanMenuCategory.Shipping, StorageLockerSmartConfig.ID)
+				.AddToCategory(PlanMenuCategory.Shipping, SolidConduitOutboxConfig.ID)
 				.AddToTech(Technology.SolidMaterial.SolidControl)
 				.AddModFrom(SourceModInfo.DupesLogistics);
 
 			BuildingManager.CreateEntry<CabinetNormalConfig>()
-				.AddToCategory(PlanMenuCategory.Shipping, StorageLockerSmartConfig.ID)
+				.AddToCategory(PlanMenuCategory.Shipping, SolidConduitOutboxConfig.ID)
 				.AddToTech(Technology.SolidMaterial.SolidControl)
 				.AddModFrom(SourceModInfo.DupesLogistics);
 
@@ -650,8 +759,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<LogisticRailValveConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidLogicValveConfig.ID)
 				.AddToTech(Technology.SolidMaterial.SolidTransport)
-				.AddModFrom(SourceModInfo.DupesLogistics);
-
+				.AddModFrom(SourceModInfo.DupesLogistics)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 		}
 		private static void RegisterBuildings_HighPressureApplications()
 		{
@@ -671,6 +780,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.AddToTech(Technology.Gases.HVAC)
 				.AddModFrom(SourceModInfo.HighPressureApplications);
 
+			BuildingManager.CreateEntry<HighPressureGasConduitRadiantConfig>()
+				.AddToCategory(PlanMenuCategory.Ventilation, GasConduitRadiantConfig.ID)
+				.AddToTech(Technology.Gases.HVAC)
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
+
 			BuildingManager.CreateEntry<HighPressureGasConduitConfig>()
 				.AddToCategory(PlanMenuCategory.Ventilation, GasConduitRadiantConfig.ID)
 				.AddToTech(Technology.Gases.ImprovedVentilation)
@@ -684,10 +799,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<HPAFilterGasConfig>()
 				.AddToCategory(PlanMenuCategory.Ventilation, GasFilterConfig.ID)
 				.AddToTech(Technology.Power.ValveMiniaturization)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
-
-
-
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			//liquid
 			BuildingManager.CreateEntry<HPAVentLiquidConfig>()
@@ -705,8 +818,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				.AddToTech(Technology.Liquids.LiquidTuning)
 				.AddModFrom(SourceModInfo.HighPressureApplications);
 
+			BuildingManager.CreateEntry<HighPressureLiquidConduitRadiantConfig>()
+				.AddToCategory(PlanMenuCategory.Plumbing, InsulatedLiquidConduitConfig.ID)
+				.AddToTech(Technology.Liquids.LiquidTuning)
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
+
 			BuildingManager.CreateEntry<HighPressureLiquidConduitConfig>()
-				.AddToCategory(PlanMenuCategory.Plumbing, LiquidConduitRadiantConfig.ID)
+				.AddToCategory(PlanMenuCategory.Plumbing, InsulatedLiquidConduitConfig.ID)
 				.AddToTech(Technology.Liquids.ImprovedPlumbing)
 				.AddModFrom(SourceModInfo.HighPressureApplications);
 
@@ -718,63 +837,77 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<HPAFilterLiquidConfig>()
 				.AddToCategory(PlanMenuCategory.Plumbing, LiquidFilterConfig.ID)
 				.AddToTech(Technology.Power.ValveMiniaturization)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			//solid
-			if (!Config.Instance.HPA_Rails_Mod_Enabled)
-				return;
 
-			if (Config.Instance.HPA_Rails_Insulation_Mod_Enabled)
-			{
-				BuildingManager.CreateEntry<HPARailInsulatedConfig>()
-					.AddToCategory(PlanMenuCategory.Shipping, SolidConduitConfig.ID)
-					.AddToTech(ModTechs.HPA_Rails_Research_ID)
-					.AddModFrom(SourceModInfo.HighPressureApplications);
-			}
+			BuildingManager.CreateEntry<HPARailInsulatedConfig>()
+				.AddToCategory(PlanMenuCategory.Shipping, SolidConduitConfig.ID)
+				.AddToTech(ModTechs.HPA_Rails_Research_ID)
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Insulation_Mod_Enabled && Config.Instance.HPA_Rails_Mod_Enabled);
+
 
 			BuildingManager.CreateEntry<HPARailConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidConduitConfig.ID)
 				.AddToTech(ModTechs.HPA_Rails_Research_ID)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 
 
 			BuildingManager.CreateEntry<HPARailBridgeTileConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidConduitBridgeConfig.ID)
 				.AddToTech(ModTechs.HPA_Rails_Research_ID)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 
 			BuildingManager.CreateEntry<HPARailBridgeConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidConduitBridgeConfig.ID)
 				.AddToTech(ModTechs.HPA_Rails_Research_ID)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 
-			BuildingManager.CreateEntry<HPATransferArmConfig>()
-				.AddToCategory(PlanMenuCategory.Shipping, SolidTransferArmConfig.ID)
-				.AddToTech(Technology.SolidMaterial.SolidControl)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
 
 			BuildingManager.CreateEntry<HPARailMergerConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidLogicValveConfig.ID)
 				.AddToTech(ModTechs.HPA_Rails_Research_ID)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 
 			BuildingManager.CreateEntry<HPARailValveConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidLogicValveConfig.ID)
 				.AddToTech(ModTechs.HPA_Rails_Research_ID)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 
 			BuildingManager.CreateEntry<HPAInBoxConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidConduitInboxConfig.ID)
 				.AddToTech(ModTechs.HPA_Rails_Research_ID)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 
+			BuildingManager.CreateEntry<HPATransferArmConfig>()
+				.AddToCategory(PlanMenuCategory.Shipping, SolidTransferArmConfig.ID)
+				.AddToTech(ModTechs.HPA_Rails_Research_ID)
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 
 			BuildingManager.CreateEntry<HPAFilterSolidConfig>()
 				.AddToCategory(PlanMenuCategory.Shipping, SolidFilterConfig.ID)
 				.AddToTech(Technology.SolidMaterial.SolidManagement)
-				.AddModFrom(SourceModInfo.HighPressureApplications);
+				.AddModFrom(SourceModInfo.HighPressureApplications)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas)
+				.ConfigEnabled(Config.Instance.HPA_Rails_Mod_Enabled);
 		}
-
 		private static void RegisterBuildings_DupesRefrigeration()
 		{
 			BuildingManager.CreateEntry<HightechBigFridgeConfig>()
@@ -823,7 +956,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			BuildingManager.CreateEntry<CustomSolarPanelConfig>()
 				.AddToCategory(PlanMenuCategory.Power, SolarPanelConfig.ID, ModUtil.BuildingOrdering.Before)
 				.AddToTech(Technology.Power.RenewableEnergy)
-				.AddModFrom(SourceModInfo.CustomGenerators);
+				.AddModFrom(SourceModInfo.CustomGenerators)
+				.AddModFrom(SourceModInfo.AddedBySgt_Imalas);
 
 			BuildingManager.CreateEntry<CustomSteamGeneratorConfig>()
 				.AddToCategory(PlanMenuCategory.Power, SteamTurbineConfig2.ID, ModUtil.BuildingOrdering.Before)
@@ -844,12 +978,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			MonoElementTileIgneousRockConfig.RegisterLegacyMigration();
 
 			TryMigrate("WoodenLadder", LadderConfig.ID);
-			TryMigrate("BrickWall", ExteriorWallConfig.ID); 
+			TryMigrate("BrickWall", ExteriorWallConfig.ID);
 			TryMigrate("WoodenDryWall", ExteriorWallConfig.ID);
 			TryMigrate("WoodenDryWall_B", ExteriorWallConfig.ID);
 
-			TryMigrate("Custom_MetalRefinery", MetalRefineryConfig.ID); 
-			TryMigrate("Custom_OilWellCap", OilWellCapConfig.ID); 
+			TryMigrate("Custom_MetalRefinery", MetalRefineryConfig.ID);
+			TryMigrate("Custom_OilWellCap", OilWellCapConfig.ID);
 		}
 		static void TryMigrate(string oldId, string newId)
 		{
@@ -859,6 +993,36 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			var prefab = Assets.TryGetPrefab(newId);
 			if (prefab != null && !savemng.prefabMap.ContainsKey(oldId))
 				savemng.prefabMap.Add(oldId, prefab);
+		}
+
+		internal static void MoveVanillaReservoirs()
+		{
+			if (!Config.Instance.ReservoirsInConduitCategory)
+			{ return; }
+
+			InjectionMethods.MoveExistingBuildingToNewCategory(PlanMenuCategory.Ventilation, GasReservoirConfig.ID, subcategoryID: PlanMenuSubcategory.Storage);
+			InjectionMethods.MoveExistingBuildingToNewCategory(PlanMenuCategory.Plumbing, LiquidReservoirConfig.ID, subcategoryID: PlanMenuSubcategory.Storage);
+		}
+
+		static HashSet<string> registeredSupportBuildings = new HashSet<string>();
+		internal static void RegisterSupportReceiver(string buildingID)
+		{
+			registeredSupportBuildings.Add(buildingID);
+		}
+
+		internal static void ApplySupportRegistrations()
+		{
+			foreach (var _buildingID in registeredSupportBuildings)
+			{
+				var def = Assets.GetBuildingDef(_buildingID);
+				if (def == null)
+				{
+					SgtLogger.warning("Could not find building def for " + _buildingID + " when trying to register support receiver.");
+					return;
+				}
+				def.BuildingComplete.AddOrGet<SupportBuildingReceptor>();
+				def.BuildingPreview.AddOrGet<SupportBuildingReceptor>();
+			}
 		}
 	}
 }

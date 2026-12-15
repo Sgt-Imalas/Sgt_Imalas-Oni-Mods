@@ -1,9 +1,5 @@
-﻿using Database;
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UtilLibs;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.ModDb.BuildingConfigurations
@@ -13,17 +9,21 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb.BuildingConfigurations
 		bool MoveExisting = false;
 		string _buildingID;
         string _techID;
-        string _planScreenCategory;
+        string _supportID;
+		string _planScreenCategory;
         string PlanScreenRelativeBuildingID;
 		public string BuildingID => _buildingID;
 		public string TechID => _techID;
 		public string PlanScreenCategory => _planScreenCategory;
+		internal BuildingConfigurationEntry Source;
 
 		ModUtil.BuildingOrdering BuildingOrdering = ModUtil.BuildingOrdering.After;
 		List<SourceModInfo> modsFrom = new();
 		public List<SourceModInfo> SourceMods => modsFrom;
 
 		public HashSet<string> MigrateOldIdsFrom = [];
+		public bool CanEnableBuildingFromConfig = true;
+
 
 		public static BuildingInjectionEntry Create(string buildingID)
 		{
@@ -39,6 +39,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb.BuildingConfigurations
 		public BuildingInjectionEntry ForceCategory(bool move = true)
 		{
 			MoveExisting = move;
+			return this;
+		}
+		internal BuildingInjectionEntry ConfigEnabled(bool configEnabled)
+		{
+			CanEnableBuildingFromConfig = configEnabled;
 			return this;
 		}
 		public BuildingInjectionEntry AddToCategory(string category, string relativeBuildingID, ModUtil.BuildingOrdering ordering = ModUtil.BuildingOrdering.After)
@@ -79,6 +84,12 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb.BuildingConfigurations
 			}
 			return this;
 		}
+		public BuildingInjectionEntry SupportedBy(string supportEffectId)
+		{
+			_supportID = supportEffectId;
+			BuildingDatabase.RegisterSupportReceiver(_buildingID);
+			return this;
+		}
 
 		public List<SourceModInfo> GetModsFrom()
 		{
@@ -90,11 +101,22 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb.BuildingConfigurations
 			{
 				return;
 			}
-			if (!Config.ModBuildingEnabled(modsFrom))
+			InjectionMethods.AddBuildingToTechnology(_techID, _buildingID);
+		}
+		internal void RegisterSupport()
+		{
+			if (string.IsNullOrEmpty(_supportID))
 			{
 				return;
 			}
-			InjectionMethods.AddBuildingToTechnology(_techID, _buildingID);
+			var boosts = Db.Get().SupportBuildingBoosts;
+			var targetBoost = boosts.TryGet(_supportID);			
+			if (targetBoost == null)
+			{
+				SgtLogger.warning("Could not find support building boost with the id " + _supportID);
+				return;
+			}
+			targetBoost.AddCompatibleReceptorTag(_buildingID);
 		}
 		internal void RegisterPlanscreen()
 		{
@@ -102,11 +124,6 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb.BuildingConfigurations
 			{
 				return;
 			}
-			if(!Config.ModBuildingEnabled(modsFrom))
-			{
-				return;
-			}
-
 			if (MoveExisting)
 				InjectionMethods.MoveExistingBuildingToNewCategory(_planScreenCategory,_buildingID,PlanScreenRelativeBuildingID,ordering: BuildingOrdering);
 			else

@@ -1,14 +1,11 @@
 ﻿using HarmonyLib;
 using Klei;
-using rail;
 using Rockets_TinyYetBig.SpaceStations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Text;
-using System.Threading.Tasks;
 using UtilLibs;
 
 namespace Rockets_TinyYetBig.Patches
@@ -176,7 +173,7 @@ namespace Rockets_TinyYetBig.Patches
 			/// <returns></returns>
 			public static bool HasEnoughGridSpace(Vector2I size)
 			{
-				Vector2I gridOffset = BestFit.GetGridOffset(ClusterManager.Instance.WorldContainers, size, out _);
+				Vector2I gridOffset = BestFit.GetGridOffset(ClusterManager.Instance.WorldContainers, ClusterManager.Instance.PendingRocketInteriorDestructions, size, out _);
 				if (gridOffset.X <= Grid.WidthInCells && gridOffset.Y <= Grid.HeightInCells)
 				{
 					return true;

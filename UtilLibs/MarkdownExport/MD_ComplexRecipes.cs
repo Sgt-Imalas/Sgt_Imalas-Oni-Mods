@@ -1,11 +1,6 @@
-﻿using ClipperLib;
-using HarmonyLib;
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
-using static GameUtil;
 using static UtilLibs.MarkdownExport.MD_Localization;
 
 namespace UtilLibs.MarkdownExport
@@ -72,19 +67,20 @@ namespace UtilLibs.MarkdownExport
 				sb.Append(GameUtil.GetFormattedTime(recipe.time));
 				sb.Append("|");
 
-				if (!hasRandomResults)
-				{
-					foreach (var output in recipe.results)
-					{
-						sb.Append(MarkdownUtil.GetFormattedMass(output.material, output.amount));
-						sb.Append("<br>");
-					}
-				}
-				else if (randomResultsPerInput.TryGetValue(recipe.ingredients[0].material, out var randomResults))
+				
+				if (hasRandomResults && randomResultsPerInput.TryGetValue(recipe.ingredients[0].material, out var randomResults) && randomResults.Any())
 				{
 					foreach (var output in randomResults)
 					{
 						sb.Append(MarkdownUtil.GetTagStringWithIcon(output));
+						sb.Append("<br>");
+					}
+				}
+				else
+				{
+					foreach (var output in recipe.results)
+					{
+						sb.Append(MarkdownUtil.GetFormattedMass(output.material, output.amount));
 						sb.Append("<br>");
 					}
 				}

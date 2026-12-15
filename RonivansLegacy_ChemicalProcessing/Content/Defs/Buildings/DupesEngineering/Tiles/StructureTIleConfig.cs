@@ -1,9 +1,4 @@
-﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -53,13 +48,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineer
 			BuildingConfigManager.Instance.IgnoreDefaultKComponent(typeof(RequiresFoundation), tag);
 
 			var simCellOccupier = go.AddOrGet<SimCellOccupier>();
-			simCellOccupier.notifyOnMelt = true;
+			//simCellOccupier.notifyOnMelt = true;
 			simCellOccupier.doReplaceElement = false;
-			simCellOccupier.strengthMultiplier = 24f;
+			//simCellOccupier.strengthMultiplier = 24f;
 			simCellOccupier.movementSpeedMultiplier = 1.4f; //== DUPLICANTSTATS.MOVEMENT_MODIFIERS.BONUS_5;
 
 			go.AddOrGet<TileTemperature>();
-			go.AddOrGet<KAnimGridTileVisualizer>().blockTileConnectorID = Hash.SDBMLower("tiles_metal_tops");
+			go.AddOrGet<KAnimGridTileVisualizer>().blockTileConnectorID = ModHashes.SDBMLower("tiles_metal_tops");
 			go.AddOrGet<BuildingHP>().destroyOnDamaged = true;
 			//go.AddOrGet<TileTemperature>();
 		}
@@ -67,7 +62,9 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesEngineer
 		{
 			GeneratedBuildings.RemoveLoopingSounds(go);
 			var prefab = go.GetComponent<KPrefabID>();
+			go.AddComponent<SimTemperatureTransfer>();
 			prefab.AddTag(GameTags.FloorTiles, false);
+			go.AddOrGet<StructuralTileMarker>();
 		}
 		public override void DoPostConfigureUnderConstruction(GameObject go)
 		{

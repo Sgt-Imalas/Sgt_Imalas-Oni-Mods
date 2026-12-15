@@ -1,13 +1,6 @@
 ﻿using Klei.AI;
 using KSerialization;
-using Satsuma;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
-using UtilLibs;
 
 namespace BioluminescentDupes.Content.Scripts
 {
@@ -34,7 +27,7 @@ namespace BioluminescentDupes.Content.Scripts
 		public override void OnSpawn()
 		{
 			base.OnSpawn();
-			GameScheduler.Instance.ScheduleNextFrame("BioluminescenceColorSelectable.OnSpawn", (_)=>RefreshLamp());
+			GameScheduler.Instance.ScheduleNextGameTick("BioluminescenceColorSelectable.OnSpawn", (_)=>RefreshLamp());
 		}
 
 		internal void SetColor(Color color)

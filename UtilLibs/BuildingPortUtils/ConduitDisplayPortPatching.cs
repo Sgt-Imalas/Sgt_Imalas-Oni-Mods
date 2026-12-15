@@ -3,9 +3,6 @@ using HarmonyLib;
 using PeterHan.PLib.Core;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using static STRINGS.BUILDING.STATUSITEMS;
 
@@ -47,32 +44,33 @@ namespace UtilLibs.BuildingPortUtils
 				harmony.Patch(injectStatusItemStrings, null, new HarmonyMethod(typeof(ConduitDisplayPortPatching), nameof(CreateStatusItemStrings)));
 				PRegistry.PutData(PLib_Registry_StatusItems, true);
 			}
+
+			PortInfoDrawing.PatchAll(harmony);
 		}
 
-		public static bool PortDrawPrefix(EntityCellVisualizer __instance, HashedString mode)
+		public static void PortDrawPrefix(EntityCellVisualizer __instance, HashedString mode)
 		{
 			if (__instance is BuildingCellVisualizer bcVis && buildings.Contains(bcVis.building.Def.PrefabID))
 			{
 				UnityEngine.GameObject go = bcVis.building.gameObject;
-				PortDisplayController controller = go.GetComponent<PortDisplayController>();
-				if (controller != null)
+				if (go != null && go.TryGetComponent<PortDisplayController>(out var controller))
 				{
-					return controller.Draw(bcVis, mode, go);
+					controller.Draw(bcVis, mode, go);
 				}
 			}
-			return true;
 		}
+
 
 		public static void MarkAreaPostfix(BuildingDef __instance, int cell, Orientation orientation, ObjectLayer layer, GameObject go)
 		{
 			foreach (PortDisplay2 portDisplay in __instance.BuildingComplete.GetComponents<PortDisplay2>())
 			{
-				ConduitType secondaryConduitType2 = portDisplay.type;
-				ObjectLayer objectLayerForConduitType4 = Grid.GetObjectLayerForConduitType(secondaryConduitType2);
-				CellOffset rotatedCellOffset8 = Rotatable.GetRotatedCellOffset(portDisplay.offset, orientation);
-				int cell11 = Grid.OffsetCell(cell, rotatedCellOffset8);
-				__instance.MarkOverlappingPorts(Grid.Objects[cell11, (int)objectLayerForConduitType4], go);
-				Grid.Objects[cell11, (int)objectLayerForConduitType4] = go;
+				ConduitType portConduitType = portDisplay.type;
+				ObjectLayer portConduitTypeObjectLayer = Grid.GetObjectLayerForConduitType(portConduitType);
+				CellOffset rotatedPortOffset = Rotatable.GetRotatedCellOffset(portDisplay.offset, orientation);
+				int portCell = Grid.OffsetCell(cell, rotatedPortOffset);
+				__instance.MarkOverlappingPorts(Grid.Objects[portCell, (int)portConduitTypeObjectLayer], go);
+				Grid.Objects[portCell, (int)portConduitTypeObjectLayer] = go;
 			}
 		}
 		public static void AreConduitPortsInValidPositionsPostfix(BuildingDef __instance, ref bool __result, GameObject source_go, int cell, Orientation orientation, ref string fail_reason)
@@ -92,17 +90,88 @@ namespace UtilLibs.BuildingPortUtils
 			}
 		}
 
+		static class PortInfoDrawing
+		{
+			static bool AddAny = false;
+			static string portText = "";
+			static Sprite portSprite;
+			static Color portColor = Color.white;
+			static TextStyleSetting textStyle = null;
+
+			public static void PatchAll(Harmony harmony)
+			{
+				var target = AccessTools.Method(typeof(EntityCellVisualizer), nameof(EntityCellVisualizer.DrawIcons));
+				harmony.Patch(target, postfix: new HarmonyMethod(typeof(PortInfoDrawing), nameof(EntityCellVisualizer_DrawIcons_Postfix)));
+
+
+				var target2 = AccessTools.Method(typeof(SelectToolHoverTextCard), nameof(SelectToolHoverTextCard.UpdateHoverElements));
+				var target3 = AccessTools.Method(typeof(BuildToolHoverTextCard), nameof(SelectToolHoverTextCard.UpdateHoverElements));
+				///checks if theres sth valid to draw, if yes, sets the "addAny" bool to true, which will be checked in the EndDrawing prefix
+				harmony.Patch(target2, new HarmonyMethod(typeof(PortInfoDrawing), nameof(HoverTextConfiguration_UpdateHoverElements_Prefix)));
+				harmony.Patch(target3, new HarmonyMethod(typeof(PortInfoDrawing), nameof(HoverTextConfiguration_UpdateHoverElements_Prefix)));
+
+				var target4 = AccessTools.Method(typeof(HoverTextDrawer), nameof(HoverTextDrawer.EndDrawing));
+				///Draws port info box right before endDrawing is called and the bool "addAny" was set to true, sets it to false afterwards to not affect other drawers
+				harmony.Patch(target4, new HarmonyMethod(typeof(PortInfoDrawing), nameof(HoverTextDrawer_EndDrawing_Prefix)));
+			}
+
+			static void EntityCellVisualizer_DrawIcons_Postfix(EntityCellVisualizer __instance, HashedString mode)
+			{
+				if (__instance is BuildingCellVisualizer bcVis)
+					PortDisplayController.HandleVanillaPortInfo(bcVis, mode);
+			}
+			static void HoverTextConfiguration_UpdateHoverElements_Prefix(SelectToolHoverTextCard __instance, List<KSelectable> hoverObjects)
+			{
+				if (textStyle == null)
+				{
+					var existingFontStyle = __instance.Styles_Title.Standard;
+					textStyle = ScriptableObject.CreateInstance<TextStyleSetting>();
+					textStyle.sdfFont = existingFontStyle.sdfFont;
+					textStyle.fontSize = existingFontStyle.fontSize;
+					textStyle.textColor = existingFontStyle.textColor;
+					textStyle.style = existingFontStyle.style;
+					textStyle.enableWordWrapping = existingFontStyle.enableWordWrapping;
+					textStyle.fontSize = 16;
+				}
+
+				int mouseCell = Grid.PosToCell(Camera.main.ScreenToWorldPoint(KInputManager.GetMousePos()));
+				if (OverlayScreen.Instance == null || !Grid.IsValidCell(mouseCell))
+					return;
+
+				if (PortDisplayController.TryGetActivePortDesc(mouseCell, out portText, out portSprite, out portColor))
+				{
+					AddAny = true;
+				}
+				else
+				{
+					AddAny = false;
+				}
+			}
+			static void HoverTextDrawer_EndDrawing_Prefix(HoverTextDrawer __instance)
+			{
+				if (!AddAny)
+					return;
+				AddAny = false;
+
+				__instance.BeginShadowBar();
+				__instance.DrawIcon(portSprite, portColor, 20);
+				__instance.DrawText(portText, textStyle);
+				__instance.EndShadowBar();
+			}
+		}
+
+
 
 		public static StatusItem GetInputStatusItem(ConduitType type)
 		{
 			switch (type)
 			{
 				case ConduitType.Gas:
-					if(M_NeedGasIn == null)
+					if (M_NeedGasIn == null)
 						M_NeedGasIn = Db.Get().BuildingStatusItems.Get(M_NeedGasIn_Key);
 					return M_NeedGasIn;
 				case ConduitType.Liquid:
-					if(M_NeedLiquidIn == null)
+					if (M_NeedLiquidIn == null)
 						M_NeedLiquidIn = Db.Get().BuildingStatusItems.Get(M_NeedLiquidIn_Key);
 					return M_NeedLiquidIn;
 				case ConduitType.Solid:
@@ -171,8 +240,18 @@ namespace UtilLibs.BuildingPortUtils
 			M_NeedGasOut = __instance.CreateStatusItem(M_NeedGasOut_Key, "BUILDING", "status_item_need_supply_out", StatusItem.IconType.Custom, NotificationType.BadMinor, allow_multiples: true, OverlayModes.GasConduits.ID);
 			M_NeedGasOut.resolveStringCallback = delegate (string str, object data)
 			{
-				Tuple<ConduitType, List<Tag>> tuple = (Tuple<ConduitType, List<Tag>>)data;
-				foreach(var tag in tuple.second)
+				List<Tag> tags = null;
+				if (data is Tuple<ConduitType, Tag> singularTagInfo)
+				{
+					tags = [singularTagInfo.second];
+				}
+				else if (data is Tuple<ConduitType, List<Tag>> multipleTagsInfo)
+				{
+					tags = multipleTagsInfo.second;
+				}
+				if (tags == null)
+					return str;
+				foreach (var tag in tags)
 				{
 					str += "\n";
 					str += string.Format(NEEDGASIN.LINE_ITEM, tag.ProperName());
@@ -182,8 +261,18 @@ namespace UtilLibs.BuildingPortUtils
 			M_NeedLiquidOut = __instance.CreateStatusItem(M_NeedLiquidOut_Key, "BUILDING", "status_item_need_supply_out", StatusItem.IconType.Custom, NotificationType.BadMinor, allow_multiples: true, OverlayModes.LiquidConduits.ID);
 			M_NeedLiquidOut.resolveStringCallback = delegate (string str, object data)
 			{
-				Tuple<ConduitType, List<Tag>> tuple = (Tuple<ConduitType, List<Tag>>)data;
-				foreach (var tag in tuple.second)
+				List<Tag> tags = null;
+				if (data is Tuple<ConduitType, Tag> singularTagInfo)
+				{
+					tags = [singularTagInfo.second];
+				}
+				else if (data is Tuple<ConduitType, List<Tag>> multipleTagsInfo)
+				{
+					tags = multipleTagsInfo.second;
+				}
+				if (tags == null)
+					return str;
+				foreach (var tag in tags)
 				{
 					str += "\n";
 					str += string.Format(NEEDLIQUIDIN.LINE_ITEM, tag.ProperName());
@@ -193,8 +282,18 @@ namespace UtilLibs.BuildingPortUtils
 			M_NeedSolidOut = __instance.CreateStatusItem(M_NeedSolidOut_Key, "BUILDING", "status_item_need_supply_out", StatusItem.IconType.Custom, NotificationType.BadMinor, allow_multiples: true, OverlayModes.SolidConveyor.ID);
 			M_NeedSolidOut.resolveStringCallback = delegate (string str, object data)
 			{
-				Tuple<ConduitType, List<Tag>> tuple = (Tuple<ConduitType, List<Tag>>)data;
-				foreach (var tag in tuple.second)
+				List<Tag> tags = null;
+				if (data is Tuple<ConduitType, Tag> singularTagInfo)
+				{
+					tags = [singularTagInfo.second];
+				}
+				else if (data is Tuple<ConduitType, List<Tag>> multipleTagsInfo)
+				{
+					tags = multipleTagsInfo.second;
+				}
+				if (tags == null)
+					return str;
+				foreach (var tag in tags)
 				{
 					str += "\n";
 					str += string.Format(NEEDLIQUIDIN.LINE_ITEM, tag.ProperName());
@@ -223,7 +322,6 @@ namespace UtilLibs.BuildingPortUtils
 
 			Strings.Add("STRINGS.BUILDING.STATUSITEMS.M_NEEDSOLIDIN.NAME", STRINGS.BUILDING.STATUSITEMS.NEEDSOLIDIN.NAME);
 			Strings.Add("STRINGS.BUILDING.STATUSITEMS.M_NEEDSOLIDIN.TOOLTIP", STRINGS.BUILDING.STATUSITEMS.NEEDSOLIDIN.TOOLTIP);
-
 		}
 	}
 }

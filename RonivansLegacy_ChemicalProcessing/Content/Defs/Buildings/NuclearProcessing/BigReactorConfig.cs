@@ -1,9 +1,4 @@
 ﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -46,7 +41,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.NuclearProces
 			buildingDef.LogicInputPorts = LogicOperationalController.CreateSingleInputPortList(new CellOffset(1, 0));
 			buildingDef.AudioCategory = "HollowMetal";
 			buildingDef.PowerInputOffset = new CellOffset(0, 0);
-
+			buildingDef.Deprecated = true;//hide it from codex 
 			SoundUtils.CopySoundsToAnim("hep_calcinator_kanim", "suit_maker_kanim");
 			return buildingDef;
 		}
@@ -136,13 +131,13 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.NuclearProces
 			if (DlcManager.IsPureVanilla())
 				return;
 
-			RecipeBuilder.Create(ID, 200)
-				.Input(SimHashes.Water, 4000)
-				.Input(SimHashes.EnrichedUranium, 10)
-				.Output(SimHashes.Steam, 4000, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
-				.Description("Test Reaction")
-				.NameDisplay(ComplexRecipe.RecipeNameDisplay.IngredientToResult)
-				.Build();
+			//RecipeBuilder.Create(ID, 200)
+			//	.Input(SimHashes.Water, 4000)
+			//	.Input(SimHashes.EnrichedUranium, 10)
+			//	.Output(SimHashes.Steam, 4000, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
+			//	.Description("Test Reaction")
+			//	.NameDisplay(ComplexRecipe.RecipeNameDisplay.IngredientToResult)
+			//	.Build();
 
 		}
 

@@ -1,12 +1,5 @@
-﻿using PeterHan.PLib.Options;
-using ProcGen;
-using RonivansLegacy_ChemicalProcessing.Content.Scripts;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts.Buildings.ConfigInterfaces;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -40,7 +33,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.DupesLogistic
 		{
 			GeneratedBuildings.MakeBuildingAlwaysOperational(go);
 			go.AddOrGet<SolidConduitOutbox>();
-			go.AddOrGet<SolidConduitConsumer>().capacityKG = HighPressureConduitRegistration.SolidCap_Logistic;
+			go.AddOrGet<SolidConduitConsumer>().capacityKG = GetStorageCapacity();
 			Storage storage1 = BuildingTemplates.CreateDefaultStorage(go, false);
 			storage1.capacityKg = GetStorageCapacity();
 			storage1.showInUI = true;

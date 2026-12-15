@@ -1,10 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
-using static LogicGateVisualizer;
 
 namespace UtilLibs.BuildingPortUtils
 {
@@ -41,7 +36,10 @@ namespace UtilLibs.BuildingPortUtils
 		internal Sprite sprite;
 
 		public bool Input => input;
-		public ConduitType Type => type;
+		public Sprite Sprite => sprite;
+		public ConduitType ConduitType => type;
+		public CellOffset ConduitOffset => offset;
+		public CellOffset ConduitOffsetFlipped => offsetFlipped;
 
 		internal void AssignPort(DisplayConduitPortInfo port)
 		{
@@ -50,7 +48,7 @@ namespace UtilLibs.BuildingPortUtils
 			this.offsetFlipped = port.offsetFlipped;
 			this.input = port.input;
 			this.color = port.color;
-			this.sprite = GetSprite();
+			this.sprite = SharedConduitUtils.GetSprite(this.input, this.type);
 		}
 
 		internal void Draw(GameObject obj, BuildingCellVisualizer visualizer, bool force)
@@ -66,6 +64,7 @@ namespace UtilLibs.BuildingPortUtils
 				visualizer.DrawUtilityIcon(utilityCell, this.sprite, ref portObject, color);
 			}
 		}
+
 		public int GetUtilityCell(Building building)
 		{
 			return building.GetCellWithOffset(building.Orientation == Orientation.Neutral ? this.offset : this.offsetFlipped);
@@ -75,34 +74,6 @@ namespace UtilLibs.BuildingPortUtils
 			return (building.Orientation == Orientation.Neutral ? this.offset : this.offsetFlipped);
 		}
 
-		private Sprite GetSprite()
-		{
-			var resources = BuildingCellVisualizerResources.Instance();
-			if (input)
-			{
-				if (this.type == ConduitType.Gas)
-				{
-					return resources.gasInputIcon;
-				}
-				else if (this.type == ConduitType.Liquid || this.type == ConduitType.Solid)
-				{
-					return resources.liquidInputIcon;
-				}
-			}
-			else
-			{
-				if (this.type == ConduitType.Gas)
-				{
-					return resources.gasOutputIcon;
-				}
-				else if (this.type == ConduitType.Liquid || this.type == ConduitType.Solid)
-				{
-					return resources.liquidOutputIcon;
-				}
-			}
-
-			return null;
-		}
 
 		internal void DisableIcons()
 		{
@@ -122,6 +93,27 @@ namespace UtilLibs.BuildingPortUtils
 			{
 				UnityEngine.Object.Destroy(this.portObject);
 			}
+		}
+
+		public bool IsAssignedTo(PortConduitDispenserBase dispenser)
+		{
+			if (dispenser == null || this.Input)
+				return false;
+
+			return
+				dispenser.conduitType == ConduitType &&
+				dispenser.conduitOffset == ConduitOffset &&
+				dispenser.conduitOffsetFlipped == ConduitOffsetFlipped;
+		}
+		public bool IsAssignedTo(PortConduitConsumer consumer)
+		{
+			if (consumer == null || !this.Input)
+				return false;
+
+			return
+				consumer.conduitType == ConduitType &&
+				consumer.conduitOffset == ConduitOffset &&
+				consumer.conduitOffsetFlipped == ConduitOffsetFlipped;
 		}
 	}
 }

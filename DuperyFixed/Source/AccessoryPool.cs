@@ -1,34 +1,39 @@
 ﻿using System.Collections.Generic;
+using UtilLibs;
 
 namespace Dupery
 {
 	class AccessoryPool
 	{
-		private Dictionary<string, Dictionary<string, string>> pool;
+		private Dictionary<string, Dictionary<string, Accessory>> pool;
 
 		public AccessoryPool()
 		{
-			pool = new Dictionary<string, Dictionary<string, string>>
+			pool = new Dictionary<string, Dictionary<string, Accessory>>
 			{
-				{ "Hair", new Dictionary<string, string>() }
+				{ "Hair", new Dictionary<string, Accessory>() }
 			};
 		}
-
-		public bool TryGetId(string slotId, string accessoryKey, out string id)
+		public bool TryGetAccessory(string slotId, string accessoryKey, out Accessory accessory)
 		{
-			id = null;
+			accessory = null;
 			if (!pool.ContainsKey(slotId) || accessoryKey == null)
 				return false;
-
-			return pool[slotId].TryGetValue(accessoryKey, out id);
+			return pool[slotId].TryGetValue(accessoryKey, out accessory);
+		}
+		public bool HasCustomAccessory(string slotId, string accessoryKey)
+		{
+			if (!pool.ContainsKey(slotId) || accessoryKey == null)
+				return false;
+			return pool[slotId].ContainsKey(accessoryKey);
 		}
 
-		public void AddId(string slotId, string accessoryKey, string accessoryId)
+		public void Add(string slotId, string accessoryKey, Accessory accessory)
 		{
 			if (!pool.ContainsKey(slotId))
-				pool[slotId] = new Dictionary<string, string>();
+				pool[slotId] = [];
 
-			pool[slotId][accessoryKey] = accessoryId;
+			pool[slotId][accessoryKey] = accessory;
 		}
 	}
 }

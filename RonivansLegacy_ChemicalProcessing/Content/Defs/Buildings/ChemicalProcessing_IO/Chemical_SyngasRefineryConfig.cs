@@ -1,13 +1,7 @@
-﻿using HarmonyLib;
-using KSerialization;
+﻿using KSerialization;
 using RonivansLegacy_ChemicalProcessing;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -23,7 +17,6 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 	{
 		//--[ Base Information ]------------------------------------------------------------------------------------------
 		public static string ID = "Chemical_SyngasRefinery";
-		private static readonly List<Storage.StoredItemModifier> RefineryStorageModifier;
 
 		private static readonly PortDisplayOutput LiquidOilOutputPort = new PortDisplayOutput(ConduitType.Liquid, new CellOffset(0, 0));
 
@@ -32,13 +25,6 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		{
 			Color? OilPortColor = new Color32(255, 216, 43, 255);
 			LiquidOilOutputPort = new PortDisplayOutput(ConduitType.Liquid, new CellOffset(0, 0), null, OilPortColor);
-
-			List<Storage.StoredItemModifier> list1 = new List<Storage.StoredItemModifier>();
-			list1.Add(Storage.StoredItemModifier.Hide);
-			list1.Add(Storage.StoredItemModifier.Preserve);
-			list1.Add(Storage.StoredItemModifier.Insulate);
-			list1.Add(Storage.StoredItemModifier.Seal);
-			RefineryStorageModifier = list1;
 		}
 
 		//--[ Building Definitions ]----------------------------------------------------------------------------------------
@@ -81,8 +67,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			fabricator.heatedTemperature = 326.15f;
 			fabricator.keepExcessLiquids = true;
 			fabricator.keepAdditionalTag = SimHashes.Syngas.CreateTag();
-			fabricator.inStorage.SetDefaultStoredItemModifiers(RefineryStorageModifier);
-			fabricator.buildStorage.SetDefaultStoredItemModifiers(RefineryStorageModifier);
+			fabricator.inStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
+			fabricator.buildStorage.SetDefaultStoredItemModifiers(ModAssets.AllStorageMods);
 			fabricator.outStorage = standardStorage;
 			fabricator.outputOffset = new Vector3(0f, 0f);
 
@@ -113,8 +99,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			//------------------------------------------------------------------------------------------------------------
 			RecipeBuilder.Create(ID,50)
 				.Input(SimHashes.WoodLog,100)
-				.Output(SimHashes.Syngas,25, ComplexRecipe.RecipeElement.TemperatureOperation.Heated,true)
-				.Output(SimHashes.ToxicSand,75, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
+				.Output(SimHashes.Syngas,10, ComplexRecipe.RecipeElement.TemperatureOperation.Heated,true)
+				.Output(SimHashes.ToxicSand,90, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
 				.Description(SYNGASREFINERY_1_1_1,1,2)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
 				.Build();
@@ -127,8 +113,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 
 			RecipeBuilder.Create(ID, 50)
 				.Input(SimHashes.Bitumen, 100)
-				.Output(SimHashes.Syngas, 25, ComplexRecipe.RecipeElement.TemperatureOperation.Heated, true)
-				.Output(SimHashes.RefinedCarbon, 75, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
+				.Output(SimHashes.Syngas, 10, ComplexRecipe.RecipeElement.TemperatureOperation.Heated, true)
+				.Output(SimHashes.RefinedCarbon, 90, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
 				.Description(SYNGASREFINERY_1_1_1, 1, 2)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
 				.Build();
@@ -141,8 +127,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			//-------------------------------------------------------------------------------------------------------------------
 			RecipeBuilder.Create(ID, 50)
 				.Input(ModElements.OilShale_Solid, 100)
-				.Output(SimHashes.Syngas, 50, ComplexRecipe.RecipeElement.TemperatureOperation.Heated, true)
-				.Output(SimHashes.Petroleum, 30, ComplexRecipe.RecipeElement.TemperatureOperation.Heated, true)
+				.Output(SimHashes.Syngas, 30, ComplexRecipe.RecipeElement.TemperatureOperation.Heated, true)
+				.Output(SimHashes.Petroleum, 50, ComplexRecipe.RecipeElement.TemperatureOperation.Heated, true)
 				.Output(SimHashes.RefinedCarbon, 20, ComplexRecipe.RecipeElement.TemperatureOperation.Heated)
 				.Description(SYNGASREFINERY_1_1_2, 1, 3)
 				.NameDisplay(ComplexRecipe.RecipeNameDisplay.Ingredient)
@@ -164,8 +150,6 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 					.Build();
 			}
 		}
-
-
 
 		private void AttachPort(GameObject go)
 		{

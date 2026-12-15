@@ -1,4 +1,5 @@
-﻿using TUNING;
+﻿using RoboRockets.Scripts;
+using TUNING;
 using UnityEngine;
 
 namespace RoboRockets.LearningBrain
@@ -83,6 +84,7 @@ namespace RoboRockets.LearningBrain
 		{
 			BuildingTemplates.ExtendBuildingToRocketModuleCluster(go, (string)null, ROCKETRY.BURDEN.MINOR_PLUS);
 
+			ModAssets.RemoveCountCondition(go);
 			Storage storage = go.AddOrGet<Storage>();
 			storage.capacityKg = 1f;
 			storage.showInUI = false;
@@ -104,8 +106,13 @@ namespace RoboRockets.LearningBrain
 
 			go.AddOrGet<BuildingCellVisualizer>();
 
-			go.GetComponent<ReorderableBuilding>().buildConditions.Add((SelectModuleCondition)new TopOnly());
-			go.GetComponent<ReorderableBuilding>().buildConditions.Add((SelectModuleCondition)new LimitOneCommandModule());
+			if (go.TryGetComponent<ReorderableBuilding>(out var rb))
+			{
+				rb.buildConditions.Add(new TopOnly());
+				rb.buildConditions.Add(new LimitOneCommandModule());
+				rb.buildConditions.Add(new LimitOneAiCommandModule());
+				rb.buildConditions.Add(new LimitOneRoboPilotModule());
+			}
 		}
 
 

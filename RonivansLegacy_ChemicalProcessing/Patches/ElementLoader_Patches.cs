@@ -1,11 +1,8 @@
-﻿using HarmonyLib;
+﻿using ElementData;
+using HarmonyLib;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static ElementLoader;
+using UtilLibs;
 
 namespace RonivansLegacy_ChemicalProcessing.Patches
 {
@@ -18,6 +15,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 			public static void Prefix(Dictionary<string, SubstanceTable> substanceTablesByDlc)
 			{
 				var list = substanceTablesByDlc[DlcManager.VANILLA_ID].GetList();
+				SgtLogger.l("Registering Substances");
 				ModElements.RegisterSubstances(list);
 			}
 		}
@@ -25,7 +23,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 		[HarmonyPatch(typeof(ElementLoader), nameof(ElementLoader.CollectElementsFromYAML))]
 		public class ElementLoader_CollectElementsFromYAML_Patch
 		{
-			public static void Postfix(ElementLoader __instance, ref List<ElementEntry> __result)
+			public static void Postfix(ref List<ElementEntry> __result)
 			{
 				ModElements.ClearReenabledVanillaElementCodexTags(ref __result);
 			}
@@ -36,6 +34,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches
 		{
 			public static void Postfix()
 			{
+				ModElements.HideDisabledModElements();
 				ModElements.ModifyExistingElements();
 			}
 		}

@@ -1,22 +1,8 @@
-﻿using Dupes_Industrial_Overhaul.Chemical_Processing.Chemicals;
-using HarmonyLib;
-using PeterHan.PLib.Options;
-using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.HighPressureApplications;
-using STRINGS;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
-using UtilLibs.BuildingPortUtils;
-using static RonivansLegacy_ChemicalProcessing.STRINGS.BUILDINGS.PREFABS.AIO_FACILITYDOOR.FACADES;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Defs.Buildings.HighPressureApplications;
+using UtilLibs;
 using static RonivansLegacy_ChemicalProcessing.STRINGS.ELEMENTS;
-using static STRINGS.BUILDING.STATUSITEMS;
 using static STRINGS.BUILDINGS.PREFABS;
 using static STRINGS.UI;
-using static STRINGS.UI.NEWBUILDCATEGORIES;
 
 namespace RonivansLegacy_ChemicalProcessing
 {
@@ -38,6 +24,8 @@ namespace RonivansLegacy_ChemicalProcessing
 			public static LocString DUPESREFRIGERATION = "Dupes Refrigeration";
 			public static LocString CUSTOMGENERATORS = "Custom Generators";
 			public static LocString HIGHPRESSUREAPPLICATIONS = "High Pressure Applications";
+
+			public static LocString ADDEDBYSGT_IMALAS = "(Re-)Added by Sgt_Imalas";
 		}
 
 		public class DUPLICANTS
@@ -62,6 +50,16 @@ namespace RonivansLegacy_ChemicalProcessing
 		{
 			public class TECHS
 			{
+				public class MINING_MK2DRILLTECH
+				{
+					public static LocString NAME = FormatAsLink("Deep Core Mining", nameof(MINING_MK2DRILLTECH));
+					public static LocString DESC = "Unlocks the ability to drill into previously unreachable layers of the asteroid for resource extraction.";
+				}
+				public class MINING_SIMPLEDRILLBIT_CRAFTING
+				{
+					public static LocString NAME = $"{PRE_KEYWORD}Simple Drillbit{PST_KEYWORD} Pattern";
+					public static LocString DESC = $"Enables fabrication of {PRE_KEYWORD}Simple Drillbits{PST_KEYWORD} at the " + global::STRINGS.BUILDINGS.PREFABS.CRAFTINGTABLE.NAME;
+				}
 				public class HPA_RAILS_RESEARCH
 				{
 					public static LocString NAME = FormatAsLink("High-Capacity Solid Transport", nameof(HPA_RAILS_RESEARCH));
@@ -71,6 +69,11 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Renewable Combustion Fuels", nameof(BIOCHEMISTRY_RENEWABLEFUEL));
 					public static LocString DESC = "A new generation of renewable fuels that can be produced from organic matter.";
+				}
+				public class METALLURGY_PLASMABASEDREFINEMENTTECH
+				{
+					public static LocString NAME = FormatAsLink("High Energy Plasma Refinement", nameof(METALLURGY_PLASMABASEDREFINEMENTTECH));
+					public static LocString DESC = "Unlocks new high energy plasma based based refinement processes.";
 				}
 			}
 		}
@@ -128,6 +131,15 @@ namespace RonivansLegacy_ChemicalProcessing
 							" as to provide proper environment for the production."
 						]);
 				}
+				public class BIOCHEMISTRY_SYNTHESIZERPHYTOOIL
+				{
+					public static LocString NAME = FormatAsLink("Phyto Oil Mixer", nameof(BIOCHEMISTRY_SYNTHESIZERPHYTOOIL));
+					public static LocString DESC = "A simple device capable of producing high-quality phyto oil.";
+					public static LocString EFFECT =
+						"Produces " + FormatAsLink("Phyto Oil", "PHYTOOIL") + " by diluting " +
+						FormatAsLink("Vegetable Oil", "LIQUIDVEGEOIL") + " with " +
+						FormatAsLink("Water", "WATER") + ".";
+				}
 				public class BIOCHEMISTRY_ANAEROBICDIGESTER
 				{
 					public static LocString NAME = FormatAsLink("Anaerobic Digester", nameof(BIOCHEMISTRY_ANAEROBICDIGESTER));
@@ -143,7 +155,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				}
 				public class BIOCHEMISTRY_BIODIESELGENERATOR
 				{
-					public static LocString NAME = FormatAsLink("Biodiesel Generator", nameof(BIOCHEMISTRY_BIODIESELGENERATOR));
+					public static LocString NAME = FormatAsLink("Eco Diesel Generator", nameof(BIOCHEMISTRY_BIODIESELGENERATOR));
 					public static LocString DESC = "An advanced power generator that uses biofuel. Has a built-in scrubber system that allows it to produce no gaseous exhaust.";
 					public static LocString EFFECT = string.Concat(
 						[
@@ -162,11 +174,11 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString DESC = "A mechanical device built to extract oil from raw materials. The raw materials are squeezed under high pressure through a caged barrel-like cavity.";
 					public static LocString EFFECT = string.Concat(
 						[
-							"Extract ",
+							"Extracts ",
 							FormatAsLink("Vegetable Oil", "LIQUIDVEGEOIL"),
 							" from raw food ingredients. The amount of oil, and the solid waste in the form of ",
 							FormatAsLink("Compressed Biomass", "SOLIDBIOMASS"),
-							" depend of the ingredient choosen.\nCan be diluted with water to produce ",global::STRINGS.ELEMENTS.PHYTOOIL.NAME
+							" depend of the ingredient choosen.\nIt can also be configured to do ",FormatAsLink("Plant Pulverizer", "MILKPRESS")," Recipes.\n",FormatAsLink("Vegetable Oil", "LIQUIDVEGEOIL"),"Can be diluted with water to produce ",global::STRINGS.ELEMENTS.PHYTOOIL.NAME
 						]);
 				}
 				public class BIOCHEMISTRY_BIODIESELREFINERY
@@ -192,7 +204,7 @@ namespace RonivansLegacy_ChemicalProcessing
 							"Synthesizes ",
 							FormatAsLink("Bioplastic", "BIOPLASTIC"),
 							" from ",
-							FormatAsLink("Vegetable Oil", nameof(LIQUIDVEGEOIL)),
+							FormatAsLink("Phyto Oil", "PHYTOOIL"),
 							" and ",
 							FormatAsLink("Carbon Dioxide", "CARBONDIOXIDE"),
 							".\nThe enzymes requires a microbial medium in the form of ",
@@ -218,9 +230,9 @@ namespace RonivansLegacy_ChemicalProcessing
 					FormatAsLink("Metal Ore", "RAWMETAL"),
 					".\n\nSignificantly ",
 					FormatAsLink("Heats", "HEAT"),
-					" and exclusively uses ",
+					" and strongly prefers ",
 					FormatAsLink("Super Coolant", "SUPERCOOLANT"),
-					" piped into it.\n\nDuplicants will not fabricate items unless recipes are queued."
+					" piped into it.\n\nUsing other coolants will cause the refinery to operate at reduced speeds.\n\nDuplicants will not fabricate items unless recipes are queued."
 					);
 				}
 				public class CHEMICAL_AMMONIABREAKER
@@ -235,31 +247,48 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Ammonia Compressor", nameof(CHEMICAL_AMMONIACOMPRESSOR));
 					public static LocString DESC = "An industrial grade rotatory compressor unit that criticaly increase the pressure of a gas by reducing its volume, while cooling it down until liquid state is reached.";
-					public static LocString EFFECT = "Compresses Ammonia gas and cool it down to liquid Ammonia. This device is also capable of storing liquid with complete insulation.";
+					public static LocString EFFECT = "Compresses Ammonia gas and cool it down to " + FormatAsLink("Liquid Ammonia", "LIQUIDAMMONIA") + ". This device is also capable of storing liquid with complete insulation.";
 				}
 				public class CHEMICAL_BALLCRUSHERMILL
 				{
 					public static LocString NAME = FormatAsLink("Ball Crusher Mill (Chemical Washing)", nameof(CHEMICAL_BALLCRUSHERMILL));
-					public static LocString DESC = "A large sized industrial mill that crushes raw ores using steel balls and special mixture of acids. Capable to process much more than the standard mill, as well more efficient in the extraction of valuable minerals from the raw more sludge.";
-					public static LocString EFFECT = string.Concat("Crush down ", FormatAsLink("Raw Minerals", "RAWMINERAL"), " in to useful materials and industrial ingredients.");
+					public static LocString DESC = "A large sized industrial mill that crushes raw ores using steel balls and special mixture of acids. It is capable to process much more than the standard mill, as well as more efficient in the extraction of valuable minerals from the raw ore sludge.";
+					public static LocString EFFECT = string.Concat("Crush down ", FormatAsLink("Raw Minerals", "BUILDABLERAW"), " in to useful materials and industrial ingredients.");
 				}
 
 				public class CHEMICAL_CARBONDIOXIDECOMPRESSOR
 				{
 					public static LocString NAME = FormatAsLink("Carbon Dioxide Compressor", nameof(CHEMICAL_CARBONDIOXIDECOMPRESSOR));
 					public static LocString DESC = "An industrial grade rotatory compressor unit that criticaly increase the pressure of a gas by reducing its volume, while cooling it down until liquid state is reached.";
-					public static LocString EFFECT = "Compresses " + FormatAsLink("Carbon Dioxide", "CARBONDIOXIDE") + " gas and cool it down to" + FormatAsLink("Liquid Carbon Dioxide", "LIQUIDCARBONDIOXIDE") + ". This device is also capable of storing liquid with complete insulation.";
+					public static LocString EFFECT = "Compresses " + FormatAsLink("Carbon Dioxide", "CARBONDIOXIDE") + " gas and cool it down to " + FormatAsLink("Liquid Carbon Dioxide", "LIQUIDCARBONDIOXIDE") + ". This device is also capable of storing liquid with complete insulation.";
 				}
+				public class CHEMICAL_CHLORINECOMPRESSOR
+				{
+					public static LocString NAME = FormatAsLink("Chlorine Gas Compressor", nameof(CHEMICAL_CHLORINECOMPRESSOR));
+					public static LocString DESC = "An industrial grade rotatory compressor unit that criticaly increase the pressure of a gas by reducing its volume, while cooling it down until liquid state is reached.";
+					public static LocString EFFECT = "Compresses " + FormatAsLink("Chlorine Gas", "CHLORINEGAS") + " and cool it down to " + FormatAsLink("Liquid Chlorine", "CHLORINE") + ". This device is also capable of storing liquid with complete insulation.";
+				}
+
 				public class CHEMICAL_CO2PUMP
 				{
 					public static LocString NAME = FormatAsLink("CO2 Filter", nameof(CHEMICAL_CO2PUMP));
-					public static LocString DESC = "A fancy pump capable to detects Carbon Dioxide and pump it.";
+					public static LocString DESC = "A fancy pump capable to detect Carbon Dioxide and pump it.";
 					public static LocString EFFECT = string.Concat(
 						"Automatically detects trace of ",
 						FormatAsLink("Carbon Dioxide", "CARBONDIOXIDE"),
 						" and extract it out of the surroudings."
 							);
+				}
 
+				public class CHEMICAL_AIO_CHLORINEPUMP
+				{
+					public static LocString NAME = FormatAsLink("Chlorine Gas Filter", nameof(CHEMICAL_AIO_CHLORINEPUMP));
+					public static LocString DESC = "A fancy pump capable to detect Chlorine Gas and pump it.";
+					public static LocString EFFECT = string.Concat(
+						"Automatically detects trace of ",
+						FormatAsLink("Chlorine Gas", "CHLORINEGAS"),
+						" and extract it out of the surroudings."
+							);
 				}
 				public class CHEMICAL_CO2RECYCLER
 				{
@@ -331,6 +360,12 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString DESC = "An industrial grade boiler that generates thermal energy by burning solid fossil fuels.";
 					public static LocString EFFECT = string.Concat("Boils ", FormatAsLink("Water", "WATER"), " to ", FormatAsLink("Steam", "STEAM"), " at 200 °C.\nThis particular boiler uses ", FormatAsLink("Combustustable Solids", "COMBUSTIBLESOLID"), " as fuel.");
 				}
+				public class CHEMICAL_SOURGASSWEETENER
+				{
+					public static LocString NAME = FormatAsLink("Sour Gas Sweetener", nameof(CHEMICAL_SOURGASSWEETENER));
+					public static LocString DESC = "A treatment plant that uses activated carbon beds for de-acidification of sour gas.";
+					public static LocString EFFECT = "Uses " + FormatAsLink("\"Activated Carbon\"", "REFINEDCARBON") + " for the adsorbtion the sulphuric compounds from " + FormatAsLink("Sour Gas", "SOURGAS") + ", yielding " + FormatAsLink("Natural Gas", "METHANE") + " and elemental " + FormatAsLink("Sulphur", "SULPHUR") + ".\nActivated carbon requires periodic replacing.";
+				}
 				public class CHEMICAL_CRUDEOILREFINERY
 				{
 					public static LocString NAME = FormatAsLink("Crude Oil Refinery", nameof(CHEMICAL_CRUDEOILREFINERY));
@@ -355,8 +390,9 @@ namespace RonivansLegacy_ChemicalProcessing
 						"- 50% " + FormatAsLink("Petroleum", "PETROLEUM") + "\n" +
 						"- 25% " + FormatAsLink("Naphtha", "NAPHTHA") + "\n" +
 						"- 10% " + FormatAsLink("Natural Gas", "METHANE") + "\n" +
-						"- 15% " + FormatAsLink("Bitumen", "BITUMEN") + ".\n\n" +
-						"Second Stage: " + FormatAsLink("Naphtha", "NAPHTHA") + " is furter refined:\n" +
+						"- 10% " + FormatAsLink("Sour Water", "SOURWATER") + " waste.\n" +
+						"- 5% " + FormatAsLink("Bitumen", "BITUMEN") + ".\n\n" +
+						"Second Stage: " + FormatAsLink("Naphtha", "NAPHTHA") + " is further refined:\n" +
 						"- 45% " + FormatAsLink("Petroleum", "PETROLEUM") + "\n" +
 						"- 10% " + FormatAsLink("Natural Gas", "METHANE") + "\n" +
 						"- 45% " + FormatAsLink("Bitumen", "BITUMEN") + ".\n\n" +
@@ -368,7 +404,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Electric Steam Boiler", nameof(CHEMICAL_ELECTRICBOILER));
 					public static LocString DESC = "A small sized eletric boiler.";
-					public static LocString EFFECT = string.Concat("Boils ", FormatAsLink("Water", "WATER"), " to ", FormatAsLink("Steam", "STEAM"), " at 106 °C. This particular boiler uses electricity.");
+					public static LocString EFFECT = string.Concat("Boils ", FormatAsLink("Water", "WATER"), " to ", FormatAsLink("Steam", "STEAM"), " at 120°C. This particular boiler uses electricity.");
 				}
 				public class CHEMICAL_ENDOTHERMICUNIT
 				{
@@ -380,19 +416,25 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Gas-fueled Steam Boiler", nameof(CHEMICAL_GAS_BOILER));
 					public static LocString DESC = "An industrial grade boiler that generates thermal energy by burning Combustible Gases.";
-					public static LocString EFFECT = string.Concat(["Boils ", FormatAsLink("Water", "WATER"), " to ", FormatAsLink("Steam", "STEAM"), " at 200 °C. This particular boiler uses ", FormatAsLink("Combustible Gases", "COMBUSTIBLEGAS"), " as fuel, but may as well work with other combustible gases."]);
+					public static LocString EFFECT = string.Concat(["Boils ", FormatAsLink("Water", "WATER"), " to ", FormatAsLink("Steam", "STEAM"), " at 200 °C. This particular boiler uses ", FormatAsLink("Combustible Gases", "COMBUSTIBLEGAS"), " as fuel."]);
+				}
+				public class CHEMICAL_LIQUID_BOILER
+				{
+					public static LocString NAME = FormatAsLink("Liquid-fueled Steam Boiler", nameof(CHEMICAL_GAS_BOILER));
+					public static LocString DESC = "An industrial grade boiler that generates thermal energy by burning Combustible Liquids.";
+					public static LocString EFFECT = string.Concat(["Boils ", FormatAsLink("Water", "WATER"), " to ", FormatAsLink("Steam", "STEAM"), " at 200 °C. This particular boiler uses ", FormatAsLink("Combustible Liquids", "COMBUSTIBLELIQUID"), " as fuel."]);
 				}
 				public class CHEMICAL_GLASSFOUNDRY
 				{
 					public static LocString NAME = FormatAsLink("Glass Foundry", nameof(CHEMICAL_GLASSFOUNDRY));
-					public static LocString DESC = "A plasma arc furnace uses low-temperature plasma flow created by an electric arc heater (plasmatron).";
+					public static LocString DESC = "Glass can be used to construct window tiles.";
 					public static LocString EFFECT = string.Concat(
 						[
-							"This techlogical advanced glass foundry is capable more than melt ",
+							"This technologically advanced glass foundry has a wide range of other applications beyond simply melting ",
 							FormatAsLink("Sand", "SAND"),
-							" in to ",
+							" into ",
 							FormatAsLink("Molten Glass", "MOLTENGLASS"),
-							", but a wide range of other applications."
+							"."
 						]);
 				}
 				public class CHEMICAL_SMALLCRUSHERMILL
@@ -402,7 +444,7 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString EFFECT = string.Concat(
 						[
 						"Crush down ",
-						FormatAsLink("Raw Minerals", "RAWMINERAL"),
+						FormatAsLink("Raw Minerals", "BUILDABLERAW"),
 						" in to useful materials and industrial ingredients."
 						]);
 				}
@@ -419,13 +461,14 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString DESC = "An industrial petrochemical plant responsible for rearranging hydrocarbon molecules of Naphtha in to Petroleum.";
 					public static LocString EFFECT = string.Concat(
 						[
-							"This second stage refinement plant is capable of furter refining ",FormatAsLink("Naphtha", "NAPHTHA"), ":\n "+
+							"This second stage refinement plant is capable of further refining ",FormatAsLink("Naphtha", "NAPHTHA"), ":\n"+
 							"- 45% ",FormatAsLink("Petroleum", "PETROLEUM"), "\n" +
 							"- 10% ",FormatAsLink("Natural Gas", "METHANE"), "\n" +
 							"- 45% ",FormatAsLink("Bitumen", "BITUMEN"),".\n\n" +
 
 							"The process requires ", FormatAsLink("Hydrogen", "HYDROGEN")," to buffer the reaction." +
-							"IMPORTANT: The building require all pipes ports to be connected with their respective pipes in order for it to operate."
+							"\nIMPORTANT: The building require all pipes ports to be connected with their respective pipes in order for it to operate."+
+							"\nCan be constructed above refinery buildings with vertical structure beams"
 						]);
 				}
 				public class CHEMICAL_PROPANEREFORMER
@@ -434,13 +477,14 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString DESC = "An industrial petrochemical plant responsible for oxidative steam reforming process of Propane to Hydrogen.";
 					public static LocString EFFECT = string.Concat(
 						[
-							"Reforming process of ",FormatAsLink("Propane", "PROPANE"), " in to:\n "+
+							"Reforming process of ",FormatAsLink("Propane", "PROPANE"), " in to:\n"+
 							"- 60% ",FormatAsLink("Hydrogen", "HYDROGEN"), "\n" +
 							"- 30% ",FormatAsLink("Polluted Water", "DIRTYWATER"), " waste\n" +
 							"- 10% ",FormatAsLink("Carbon Dioxide", "CARBONDIOXIDE")," waste\n" +
 
 							"The process require ",FormatAsLink("Steam", "STEAM")," for the operation.\n\n" +
-							"IMPORTANT: The building require all pipes ports to be connected with their respective pipes in order for it to operate."
+							"IMPORTANT: The building require all pipes ports to be connected with their respective pipes in order for it to operate."+
+							"\nCan be constructed above refinery buildings with vertical structure beams"
 						]);
 				}
 				public class CHEMICAL_RAWGASREFINERY
@@ -465,9 +509,9 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString DESC = "An industrial process plant responsible for refining the impure raw natural gas extracted from wells.";
 					public static LocString EFFECT = "The refinery has three stages:\n\n" +
 						"First Stage: Raw Natural Gas is first refined to: " +
-						"\n- 50% " + FormatAsLink("Natural Gas", "PETROLEUM") +
-						"\n- 40% " + FormatAsLink("Propane", "PROPANE") +
-						"\n- 10% " + FormatAsLink("Sour Gas", "SOURGAS") +
+						"\n- 33% " + FormatAsLink("Natural Gas", "METHANE") +
+						"\n- 27% " + FormatAsLink("Propane", "PROPANE") +
+						"\n- 40% " + FormatAsLink("Sour Gas", "SOURGAS") +
 						"\nSecond Stage: " + FormatAsLink("Propane", "PROPANE") + " is mixed with " + FormatAsLink("Hydrogen", "Hydrogen") + " resulting in a complete conversion to " + FormatAsLink("Methane", "METHANE") +
 						"\nThird Stage reacts the remaining " + FormatAsLink("Sour Gas", "SOURGAS") + " with Nitric Acid, producing Ammonia Gas.";
 
@@ -492,13 +536,20 @@ namespace RonivansLegacy_ChemicalProcessing
 				public class CHEMICAL_SELECTIVEARCFURNACE
 				{
 					public static LocString NAME = FormatAsLink("Selective Arc-Furnace", nameof(CHEMICAL_SELECTIVEARCFURNACE));
-					public static LocString DESC = "A specialized furnace that heats material by means of an electric arc. Its delicate heat control structure allows mixture of metal alloys, as well separating metals from an homogeneous mixture of scraps. Since the furnace is air-cooled, it releases a lot of heat into its surroundings.";
+					public static LocString DESC = "A specialized furnace that heats material by means of an electric arc. Its delicate heat control structure allows mixture of metal alloys, as well separating metals from an homogeneous mixture of scraps. Since the furnace electronics are air-cooled, it releases a lot of heat into its surroundings.";
 					public static LocString EFFECT = string.Concat(
 						[
-							"Special works with ",
+							"Specialy designed to work with ",
 							FormatAsLink("Refined Metals", "REFINEDMETAL"),
-							" and in the manufacture of metal alloys."
+							" and conduct the manufacturing of metal alloys.\n\n",
+							"The building has an insulated internal thermal capacitor that stores the heat produced in recipes.\n",
+							"Heat from the capacitor is dispersed by heating the passing coolant until it is near its boiling point.\n\n",
+							"If the maximum heat capacity is exceeded, it will be rendered nonfunctional until all heat is dispersed again."
 						]);
+					public static LocString REFINEMENT_HEAT_EXHAUST = "Refinement exhaust heat";
+					public static LocString REFINEMENT_SELF_HEAT = "Refinement heat";
+					public static LocString REFINEMENT_HEAT_TOOLTIP_CONTINUOUS = "During refinement of this recipe, the machine will produce a total of " + FormatAsPositiveRate("{0}") + " in additional refinement " + PRE_KEYWORD + "heat" + PST_KEYWORD + ".\nAt normal refinement speed, this amounts to {1} produced per second.";
+					public static LocString REFINEMENT_HEAT_TOOLTIP = FormatAsPositiveRate("{0}") + " of " + PRE_KEYWORD + "Heat" + PST_KEYWORD + " will be produced to cool off the fabricated item\n\nThis heat is then stored in the buildings thermal capacitor and transfered over to the coolant thats pumped through the building.\nCoolant near its boiling point will be prevented from boiling, but have reduced heat dispersion.";
 				}
 				public class CHEMICAL_SOILMIXER
 				{
@@ -525,7 +576,7 @@ namespace RonivansLegacy_ChemicalProcessing
 						"The stripping process also produces "
 						,FormatAsLink("Sour Gas", "SOURGAS"), " from the separation.\n"
 						,FormatAsLink("Sand", "SAND"), " is required to further filter the water from any other contaminants it may still have, which is then released as  "
-						,FormatAsLink("Polluted Dirty", "TOXICSAND"), " afterwards.\n" +
+						,FormatAsLink("Polluted Dirt", "TOXICSAND"), " afterwards.\n" +
 						"IMPORTANT: The building require all pipes ports to be connected with their respective pipes in order for it to operate."
 						]);
 				}
@@ -543,8 +594,8 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString EFFECT = string.Concat(
 						[
 							"Produces industrial grade ",
-							FormatAsLink("Nitric Acid", "LIQUIDNITRIC"), " using provided " +
-							FormatAsLink("Sulfuric Acid", "LIQUIDSULFURIC")," and " +
+							FormatAsLink("Nitric Acid", "LIQUIDNITRIC"), " via the selected chemical reaction, using either " +
+							FormatAsLink("Sulfuric Acid", "LIQUIDSULFURIC")," or " +
 							FormatAsLink("Ammonia", "AMMONIAGAS"),"."
 						]);
 				}
@@ -632,7 +683,7 @@ namespace RonivansLegacy_ChemicalProcessing
 							"An advanced method for the refinement of ",
 							FormatAsLink("Metal Ores", "RAWMETAL"),
 							" and other ",
-							FormatAsLink("Raw Minerals", "RAWMINERAL"),
+							FormatAsLink("Raw Minerals", "BUILDABLERAW"),
 							".\n\nProduces significant amounts of ",
 							FormatAsLink("Heat", "HEAT"),
 							" and consumes ",
@@ -644,7 +695,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Ball Crusher Mill (Mechanical Separation)", nameof(METALLURGY_BALLCRUSHERMILL));
 					public static LocString DESC = "A large sized industrial mill that crushes raw ores using steel balls and special vibrating separation device to sort out possible useful resources.";
-					public static LocString EFFECT = string.Concat("Crush down ", FormatAsLink("Raw Minerals", "RAWMINERAL"), " in to useful materials and industrial ingredients.");
+					public static LocString EFFECT = string.Concat("Crush down ", FormatAsLink("Raw Minerals", "BUILDABLERAW"), " in to useful materials and industrial ingredients.");
 				}
 				public class METALLURGY_BASICOILREFINERY
 				{
@@ -680,7 +731,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("CNC Machining Station", nameof(MINING_CNCMACHINE));
 					public static LocString DESC = "An advanced CNC (Computer Numerical Control) Machining production station. Capable of managing different tools using specific directives by graphical computer-aided design software.";
-					public static LocString EFFECT = "Capable of producing specialty gadgets and other advanced tools. Requires the Mechatronics Engineering knowledge skill to be operated.";
+					public static LocString EFFECT = "Capable of producing specialty gadgets and other advanced tools. Requires the Mechatronics Engineering knowledge skill to be built.";
 				}
 				public class MINING_AUGERDRILL
 				{
@@ -717,7 +768,7 @@ namespace RonivansLegacy_ChemicalProcessing
 						"Treat ",
 						FormatAsLink("Polluted Water", "DIRTYWATER"), " or " +FormatAsLink("Toxic Slurry", "TOXICSLURRY"),
 						" using special filter and chemicals. " +
-						"Sieve process also completely removes", FormatAsLink("Germs", "DISEASE"),"."
+						"Sieve process also completely removes ", FormatAsLink("Germs", "DISEASE"),"."
 					]);
 				}
 				public class SLIMEVAT
@@ -787,7 +838,7 @@ namespace RonivansLegacy_ChemicalProcessing
 						FormatAsLink("Yellow Cake", "YELLOWCAKE"),
 						". The separation process releases small amounts of ",
 						FormatAsLink("Depleted Uranium", "DEPLETEDURANIUM"),
-						"as waste product."
+						" as waste product."
 						]);
 				}
 				public class HEPCALCINATOR
@@ -798,6 +849,13 @@ namespace RonivansLegacy_ChemicalProcessing
 				}
 				#endregion
 				#region DupesEngineering
+				public class AIO_METALLADDER
+				{
+					public static LocString NAME = FormatAsLink("Metal Ladder", nameof(AIO_METALLADDER));
+					public static LocString DESC = "A sturdy and durable ladder wrought from refined metals.";
+					public static LocString EFFECT = "Increases Duplicant climbing speed.";
+				}
+
 				public class AIO_FACILITYDOOR
 				{
 					public static LocString NAME = FormatAsLink("Facility Door", nameof(AIO_FACILITYDOOR));
@@ -826,7 +884,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Alert LED", nameof(LOGICALERTLIGHT));
 					public static LocString DESC = "A white colored alert light.";
-					public static LocString EFFECT = "A led light that servers as alert. Produces no significant luminosity.";
+					public static LocString EFFECT = "A led light that serves as an alert. Produces no significant luminosity.";
 					public class FACADES
 					{
 						public class LOGICALERTLIGHTRED
@@ -858,9 +916,9 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString DESC = "Pips love pressing their face against the glass.\nThe same can be said about Meep.";
 					public static LocString EFFECT = "A simple door made with " + FormatAsLink("Glass", "GLASS") + " panels. Encloses areas without blocking Liquid or Gas flow. Sets Duplicant Access Permissions for area restriction.";
 				}
-				public class WOODENDOOR
+				public class AIO_WOODENDOOR
 				{
-					public static LocString NAME = FormatAsLink("Wooden Door", nameof(WOODENDOOR));
+					public static LocString NAME = FormatAsLink("Wooden Door", nameof(AIO_WOODENDOOR));
 					public static LocString DESC = "Be careful with splinters!";
 					public static LocString EFFECT = "A pretty wooden door that encloses areas without blocking Liquid or Gas flow. Sets Duplicant Access Permissions for area restriction.";
 				}
@@ -922,13 +980,13 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Reinforced Concrete Tile", nameof(REINFORCEDCONCRETETILE));
 					public static LocString DESC = "Concrete tiles are not aesthetically pleasing, but they make up for strength and thermal resistance.";
-					public static LocString EFFECT = "A rock hard composite tile made with coarse aggregate bonded together with a fluid cement.\nThe concrete's relatively low tensile strength and ductility are compensated for by the inclusion of a internal rebar reinforcement having higher tensile strength or ductility.";
+					public static LocString EFFECT = "A rock hard composite tile made with coarse aggregate bonded together with a fluid cement.\nThe concrete's relatively low tensile strength and ductility are compensated for by the inclusion of a internal rebar reinforcement having higher tensile strength or ductility.\n\nImmune against meteor impact damage.";
 				}
 				public class STRUCTURETILE
 				{
-					public static LocString NAME = FormatAsLink("Structure Tile", nameof(REINFORCEDCONCRETETILE));
+					public static LocString NAME = FormatAsLink("Structure Tile", nameof(STRUCTURETILE));
 					public static LocString DESC = "A solid structural tile wrought from refined metal. Use to build the walls and floors of rooms.";
-					public static LocString EFFECT = "This steel structure is commonly used as a simple, yet strong tile for buildings. The frame structure will not hold any gas or liquid.";
+					public static LocString EFFECT = "This steel structure is commonly used as a simple, yet strong tile for buildings. The frame structure will not hold any gas or liquid.\nHigh wattage wires and heavy duty rails are not obstructed.";
 				}
 				public class WOODENCOMPOSITIONTILE
 				{
@@ -964,7 +1022,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Insulation Composite Tile", nameof(INSULATIONCOMPOSITIONTILE));
 					public static LocString DESC = "Used to build the walls and floors of rooms. Reduces heat transfer between walls, retaining ambient heat in an area.";
-					public static LocString EFFECT = "A solid tile assembled in a range of materials and radiative pattern that reduce the heat transfer.";
+					public static LocString EFFECT = "A solid tile assembled in a range of materials and radiative pattern that reduce the heat transfer.\nIt has the same insulating properties as the regular insulated tile, but offers a small run speed bonus to duplicants.";
 				}
 				public class WOODENCEILING
 				{
@@ -1152,7 +1210,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Logistic Solid Bridge", nameof(LOGISTICBRIDGE));
 					public static LocString DESC = "Separating rail systems helps ensure materials go to the intended destinations.";
-					public static LocString EFFECT = "Runs one " + FormatAsLink("Conveyor Rail", "SOLIDCONDUIT") + " section over another without joining them.\n\nCan be run through wall and floor tile.";
+					public static LocString EFFECT = "Runs one " + FormatAsLink("Logistic Rail", "LOGISTICRAIL") + " section over another without joining them.\n\nCan be run through wall and floor tile.";
 				}
 				public class LOGISTICFILTER
 				{
@@ -1210,8 +1268,6 @@ namespace RonivansLegacy_ChemicalProcessing
 							FormatAsLink("Debris", "DECOR"),
 							".\n\nMaterials are automatically delivered to any ",
 							FormatAsLink("Logistic Loader", "LOGISTICLOADER"),
-							", ",
-							FormatAsLink("Logistic Receptacle", "LOGISTICOUTBOX"),
 							", storage, or buildings within range."
 						]);
 				}
@@ -1247,7 +1303,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				public class DECOMPRESSIONGASVALVE
 				{
 					public static LocString NAME = FormatAsLink("Decompression Gas Valve", nameof(DECOMPRESSIONGASVALVE));
-					public static LocString DESC = "A mechanical valve capable of reducing the flow of gas from a pressurized pipe to a normal pipe, avoid it to break.";
+					public static LocString DESC = "A mechanical valve capable of reducing the flow of gas from a pressurized pipe to a normal pipe, avoiding it to break.";
 					public static LocString EFFECT = "Allows " +
 					FormatAsLink("Gases", "ELEMENTS_GAS") +
 					" to be transfered from " +
@@ -1259,7 +1315,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				public class DECOMPRESSIONLIQUIDVALVE
 				{
 					public static LocString NAME = FormatAsLink("Decompression Liquid Valve", nameof(DECOMPRESSIONLIQUIDVALVE));
-					public static LocString DESC = "A mechanical valve capable of reducing the flow of liquid from a pressurized pipe to a normal pipe, avoid it to break.";
+					public static LocString DESC = "A mechanical valve capable of reducing the flow of liquid from a pressurized pipe to a normal pipe, avoiding it to break.";
 					public static LocString EFFECT = string.Concat(
 						[
 							"Allows ",
@@ -1279,7 +1335,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				}
 				public class HIGHPRESSUREGASCONDUIT
 				{
-					public static LocString NAME = FormatAsLink("High Pressure Gas Conduit", nameof(HIGHPRESSUREGASCONDUIT));
+					public static LocString NAME = FormatAsLink("High Pressure Gas Pipe", nameof(HIGHPRESSUREGASCONDUIT));
 					public static LocString DESC = "A reinforced gas pipe capable of handling high pressure flow.\nComposite nature of the pipe prevents gas contents from significantly changing temperature in transit.";
 					public static LocString EFFECT = string.Concat(
 						[
@@ -1290,9 +1346,21 @@ namespace RonivansLegacy_ChemicalProcessing
 							".\n\nCan be run through wall and floor tile."
 						]);
 				}
+				public class HIGHPRESSUREGASCONDUITRADIANT
+				{
+					public static LocString NAME = FormatAsLink("Radiant High Pressure Gas Pipe", nameof(HIGHPRESSUREGASCONDUITRADIANT));
+					public static LocString DESC = "A reinforced gas pipe capable of handling high pressure flow, optimized for temperature exchange.";
+					public static LocString EFFECT = string.Concat(
+						[
+							"Carries a maximum of {CAPACITY} of ",
+							FormatAsLink("Gas", "ELEMENTS_GAS"),
+							$", allowing extreme {FormatAsLink("Temperature", "HEAT")} exchange with the surrounding environment.",
+							".\n\nCan be run through wall and floor tile."
+						]);
+				}
 				public class HIGHPRESSURELIQUIDCONDUITBRIDGE
 				{
-					public static LocString NAME = FormatAsLink("High Pressure Liquid Conduit Bridge", nameof(HIGHPRESSURELIQUIDCONDUITBRIDGE));
+					public static LocString NAME = FormatAsLink("High Pressure Liquid Bridge", nameof(HIGHPRESSURELIQUIDCONDUITBRIDGE));
 					public static LocString DESC = "A reinforced liquid pipe bridge capable of handling high pressure flow. Composite nature of the pipe prevents liquid contents from significantly changing temperature in transit.";
 					public static LocString EFFECT = "Runs one High Pressure Liquid Pipe section over another without joining them.\n\nCan be run through wall and floor tile.";
 				}
@@ -1309,10 +1377,22 @@ namespace RonivansLegacy_ChemicalProcessing
 							".\n\nCan be run through wall and floor tile."
 						]);
 				}
+				public class HIGHPRESSURELIQUIDCONDUITRADIANT
+				{
+					public static LocString NAME = FormatAsLink("Radiant High Pressure Liquid Pipe", nameof(HIGHPRESSURELIQUIDCONDUITRADIANT));
+					public static LocString DESC = "A reinforced liquid pipe capable of handling high pressure flow, optimized for temperature exchange.";
+					public static LocString EFFECT = string.Concat(
+						[
+							"Carries a maximum of {CAPACITY} of ",
+							FormatAsLink("Liquid", "ELEMENTS_LIQUID"),
+							$", allowing extreme {FormatAsLink("Temperature", "HEAT")} exchange with the surrounding environment.",
+							".\n\nCan be run through wall and floor tile."
+						]);
+				}
 				public class PRESSUREGASPUMP
 				{
 					public static LocString NAME = FormatAsLink("High Pressure Gas Pump", nameof(PRESSUREGASPUMP));
-					public static LocString DESC = "An advanced pump that perform mechanical work to compress and move gases. More powerful than the standard pump, this one is capable of moving large amounts of gases, although this is only archived through the " + FormatAsLink("High Pressure Gas Pipe", HighPressureGasConduitConfig.ID) + ".";
+					public static LocString DESC = "An advanced pump that performs mechanical work to compress and move gases. More powerful than the standard pump, this one is capable of moving large amounts of gases, although this is only archived through the " + FormatAsLink("High Pressure Gas Pipe", HighPressureGasConduitConfig.ID) + ".";
 					public static LocString EFFECT = string.Concat(
 						[
 							"Draws in ",
@@ -1327,7 +1407,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				public class PRESSURELIQUIDPUMP
 				{
 					public static LocString NAME = FormatAsLink("High Pressure Liquid Pump", nameof(PRESSURELIQUIDPUMP));
-					public static LocString DESC = "An advanced pump that perform mechanical work to compress and move fluids. More powerful than the standard pump, this one is capable of moving large amounts of liquids, although this is only archived through the " + FormatAsLink("High Pressure Liquid Pipe", HighPressureLiquidConduitConfig.ID) + ".";
+					public static LocString DESC = "An advanced pump that performs mechanical work to compress and move fluids. More powerful than the standard pump, this one is capable of moving large amounts of liquids, although this is only archived through the " + FormatAsLink("High Pressure Liquid Pipe", HighPressureLiquidConduitConfig.ID) + ".";
 					public static LocString EFFECT = string.Concat(
 						[
 							"Draws in ",
@@ -1386,7 +1466,7 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString EFFECT = string.Concat(
 						[
 							"Transports large quantities of ",FormatAsLink("Solid Materials", "ELEMENTS_SOLID"),
-							".\n\nCan not be run through wall and floor tiles.\n\nBeing held in a vaccuum, transported items are fully insulated."
+							".\n\nCan not be run through wall and floor tiles.\n\nBeing held in a vaccuum, transported items fully insulated and sealed from their surroundings (prevents offgassing)."
 						]);
 				}
 				public class HPA_SOLIDRAILBRIDGETILE
@@ -1443,8 +1523,6 @@ namespace RonivansLegacy_ChemicalProcessing
 							FormatAsLink("Debris", "DECOR"),
 							".\n\nMaterials are automatically delivered to any ",
 							FormatAsLink("Heavy-Duty Loader", "HPA_INBOX"),
-							", ",
-							FormatAsLink("Heavy-Duty Receptacle", "HPA_OUTBOX"),
 							", storage, or buildings within range.\n\nComes with increased range, capacity and rotation speed."
 						]);
 				}
@@ -1543,13 +1621,13 @@ namespace RonivansLegacy_ChemicalProcessing
 				public class CUSTOMPETROLEUMGENERATOR
 				{
 					public static LocString NAME = FormatAsLink("Custom Combustion Generator", nameof(CUSTOMPETROLEUMGENERATOR));
-					public static LocString DESC = "A small, custom Combustible Liquid generator. This rather versatile generator has piped outputs.";
+					public static LocString DESC = "A small, custom Combustible Liquid generator. This rather versatile generator has optional piped outputs.";
 					public static LocString EFFECT = "Converts " + FormatAsLink("Combustable Fuel", "COMBUSTIBLELIQUID") + " into Power.\nThe waste products are either released into the world or inserted into pipes.";
 				}
 				public class CUSTOMMETHANEGENERATOR
 				{
 					public static LocString NAME = FormatAsLink("Custom Gas Generator", nameof(CUSTOMMETHANEGENERATOR));
-					public static LocString DESC = "A small, custom Combustible Gas generator. This rather versatile generator has piped outputs.";
+					public static LocString DESC = "A small, custom Combustible Gas generator. This rather versatile generator has optional piped outputs.";
 					public static LocString EFFECT = "Converts " + FormatAsLink("Combustible Gas", "COMBUSTIBLEGAS") + " into Power.\nThe waste products are either released into the world or inserted into pipes.";
 				}
 				public class CUSTOMSOLARPANEL
@@ -1573,7 +1651,6 @@ namespace RonivansLegacy_ChemicalProcessing
 				#endregion
 			}
 		}
-
 		public class BUILDING
 		{
 			public class EFFECTS
@@ -1587,6 +1664,11 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = "Maximum Item Weight: {0}";
 					public static LocString TOOLTIP = "This conveyor rail can transport items up to {0}.";
+				}
+				public class PREFERRED_COOLANT
+				{
+					public static LocString NAME = "High Performance Coolant Requirement";
+					public static LocString TOOLTIP = "This refinery requires a high performance coolant like {0} to function properly.\nUsing lesser coolants will result in suboptimal cooling performances, resulting in a reduction in refinement speed.";
 				}
 			}
 			public class STATUSITEMS
@@ -1647,7 +1729,22 @@ namespace RonivansLegacy_ChemicalProcessing
 				public class ALGAEGROWER_LIGHTEFFICIENCY
 				{
 					public static LocString NAME = "Growth Efficiency: {0}";
-					public static LocString TOOLTIP = "The algae growth in this building is currently at {0} efficiency.\nThis is dependent on the light the building receives.\nRequires at minimum {1}.";
+					public static LocString TOOLTIP = "The algae growth in this building is currently at {0} efficiency.\nThis is dependent on the light the building receives.\nRequires at minimum {1} averaged over all light receiving tiles to operate at full speed.";
+				}
+				public class ALGAEGROWER_BONUSLIGHT
+				{
+					public static LocString NAME = "Thriving Growth (+{0})";
+					public static LocString TOOLTIP = "With this much light, the algae in this building are truly thriving.\nThe building currently produces an additional {0} more algae.";
+				}
+				public class CONVERTER_IDLE
+				{
+					public static LocString NAME = "Idle";
+					public static LocString TOOLTIP = "This building is not producing anything right now.";
+				}
+				public class CONVERTER_STORAGEFULL
+				{
+					public static LocString NAME = "Storage Full: {0}";
+					public static LocString TOOLTIP = "The building's internal storage for {0} is at maximum capacity.";
 				}
 				public class HPA_PROHIBITGAS
 				{
@@ -1664,11 +1761,45 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString NAME = "Mass Throughput Exceeded!";
 					public static LocString TOOLTIP = "This building cannot handle the solid mass throughput of the connected rails!";
 				}
-
+				public class THERMALBATTERY_STORAGEFULL
+				{
+					public static LocString NAME = "Thermal capacitor overloaded!";
+					public static LocString TOOLTIP = "Insufficient cooling has overloaded the buildings internal heat capacitor.\nIt needs to be fully cooled down before the building can be operational again.";
+				}
+				public class THERMALBATTERY_STORAGELEVEL
+				{
+					public static LocString NAME = "Thermal capacitor level: {0}";
+					public static LocString TOOLTIP = "This buildings internal heat capacitor stores heat energy to transfer it to the piped in coolant.\nCapillary structures will prevent coolant from boiling at the cost of reduced heat transfer.\nIf the capacitor fills up completely, the building will be rendered inoperational until its fully cooled down again.";
+				}
+				public class AIO_ADVREFINERY_NOSUPERCOOLANT
+				{
+					public static LocString NAME = "Thermal Throttling active!";
+					public static LocString TOOLTIP = "The use of a lower-grade coolant has caused this refinery to throttle its refinement speed.\nChanging to Supercoolant will resolve this issue.";
+				}
+				public class AIO_PRINTING
+				{
+					public static LocString NAME = "Printing {ITEM} {PERCENTAGE}";
+					public static LocString TOOLTIP = "Currently configured to print {ITEM}.";
+				}
+				public class AIO_FREEZERATMOSPHERE
+				{
+					public static LocString TOOLTIP = "Food inside this building is under sterile atmospheric conditions from the gas pumped into it ({0})";
+				}
 			}
 		}
 		public class CREATURES
 		{
+			public class MODIFIERS
+			{
+				public class AIO_NITROGENIZED
+				{
+					public static LocString NAME = "Atmospheric Fertilization";
+					public static LocString TOOLTIP = $"Consumption of atmospheric {FormatAsLink("Nitrogen", "NITROGENGAS")} boosts the growth of this {PRE_KEYWORD}Plant{PST_KEYWORD}.\n\nConsuming Nitrogen: {{0}}";
+
+					public static LocString CODEX_FORMAT = "{0}% Growth Speed Boost";
+				}
+			}
+
 			public class SPECIES
 			{
 				public class GEYSER
@@ -1719,21 +1850,23 @@ namespace RonivansLegacy_ChemicalProcessing
 		public class ELEMENTS
 		{
 			//===== [ Zinc ] ================================
+			//gone vanilla now
+			//kept for compatibility due to different id
 			public class SOLIDZINC
 			{
-				public static LocString NAME = FormatAsLink("Zinc", nameof(SOLIDZINC));
-				public static LocString DESC = "(Zn) Zinc is a bluish-white, lustrous, diamagnetic metal, slightly brittle metal.";
+				public static LocString NAME = FormatAsLink("Zinc (Legacy)", nameof(SOLIDZINC));
+				public static LocString DESC = "(Zn) Zinc is a bluish-white, lustrous, diamagnetic metal, slightly brittle metal.\nThis modded version of the element has now been superceded by the vanilla version";
 			}
-			public class MOLTENZINC
-			{
-				public static LocString NAME = FormatAsLink("Molten Zinc", nameof(MOLTENZINC));
-				public static LocString DESC = "(Zn) Zinc is a bluish-white, lustrous, diamagnetic metal in its molten state.";
-			}
-			public class ZINCGAS
-			{
-				public static LocString NAME = FormatAsLink("Zinc Gas", nameof(ZINCGAS));
-				public static LocString DESC = "(Zn) Zinc is a bluish-white, lustrous, diamagnetic metal in its gaseous state.";
-			}
+			//public class MOLTENZINC
+			//{
+			//	public static LocString NAME = FormatAsLink("Molten Zinc", nameof(MOLTENZINC));
+			//	public static LocString DESC = "(Zn) Zinc is a bluish-white, lustrous, diamagnetic metal in its molten state.";
+			//}
+			//public class ZINCGAS
+			//{
+			//	public static LocString NAME = FormatAsLink("Zinc Gas", nameof(ZINCGAS));
+			//	public static LocString DESC = "(Zn) Zinc is a bluish-white, lustrous, diamagnetic metal in its gaseous state.";
+			//}
 			//===== [ Silver ] ==============================
 			public class SOLIDSILVER
 			{
@@ -1780,7 +1913,7 @@ namespace RonivansLegacy_ChemicalProcessing
 			public class NITROGENGAS
 			{
 				public static LocString NAME = FormatAsLink("Nitrogen", nameof(NITROGENGAS));
-				public static LocString DESC = "(N<sub>2</sub>) Nitrogen is a nonmetal and the lightest member of group 15 of the periodic table.";
+				public static LocString DESC = "(N<sub>2</sub>) Nitrogen is a nonmetal and the lightest member of group 15 of the periodic table.\nSome plants benefit from growing in a nitrogenized atmosphere.";
 			}
 			//===== [ Toxic Waste ] ==========================
 			public class TOXICCLAY
@@ -1814,11 +1947,59 @@ namespace RonivansLegacy_ChemicalProcessing
 				public static LocString NAME = FormatAsLink("Plasteel", nameof(PLASTEEL));
 				public static LocString DESC = "A composite of " + FormatAsLink("Plastic", "POLYPROPYLENE") + " stabilized fibers grown into a " + FormatAsLink("Steel", "Steel") + " crystal structure. It is much more stronger and lighter than standard metals alloys, and has a very low thermal conductivity.";
 			}
+			public class AIO_PERMENDUR_SOLID
+			{
+				public static LocString NAME = FormatAsLink("Permendur", nameof(AIO_PERMENDUR_SOLID));
+				public static LocString DESC = "Permendur is a cobalt-iron soft ferromagnetic alloy with equal parts of " + FormatAsLink("Cobalt", "COBALT") + " and " + FormatAsLink("Iron", "IRON") + " which is notable for its high magnetic saturation level.\nHeat treatment gives this material a high structural stability.";
+			}
+			public class AIO_INVAR_SOLID
+			{
+				public static LocString NAME = FormatAsLink("Invar", nameof(AIO_INVAR_SOLID));
+				public static LocString DESC = "Invar is a nickel-iron alloy, composed of 35% " + FormatAsLink("Nickel", "NICKEL") + " and 65% " + FormatAsLink("Iron", "IRON") + " which is notable for its uniquely low coefficient of thermal expansion.";
+			}
+			///Chrome refinement
+			public class AIO_CHROMITEORE_SOLID
+			{
+				public static LocString NAME = FormatAsLink("Chromite", nameof(AIO_CHROMITEORE_SOLID));
+				public static LocString DESC = "Chromite is a crystalline mineral composed primarily of " + FormatAsLink("Iron", "IRON") + " and " + FormatAsLink("Chromium", "AIO_CHROMIUM_SOLID") + " compounds.";
+			}
+			public class AIO_STAINLESSSTEEL_SOLID
+			{
+				public static LocString NAME = FormatAsLink("Stainless Steel", nameof(AIO_STAINLESSSTEEL_SOLID));
+				public static LocString DESC = "Stainless Steel is an " + FormatAsLink("Iron", "IRON") + " based alloy that contains " + FormatAsLink("Chromium", "AIO_CHROMIUM_SOLID") + ", making it highly resistant to rust and corrosion.";
+			}
+			public class AIO_FERROCHROME_SOLID
+			{
+				public static LocString NAME = FormatAsLink("Ferrochrome", nameof(AIO_FERROCHROME_SOLID));
+				public static LocString DESC = "Ferrochrome is an alloy of " + FormatAsLink("Iron", "IRON") + " and " + FormatAsLink("Chromium", "AIO_CHROMIUM_SOLID") + ", used in the production of stainless steel and other alloys.";
+			}
+			public class AIO_FERROCHROME_LIQUID
+			{
+				public static LocString NAME = FormatAsLink("Molten Ferrochrome", nameof(AIO_FERROCHROME_LIQUID));
+				public static LocString DESC = "Ferrochrome is an alloy of " + FormatAsLink("Iron", "IRON") + " and " + FormatAsLink("Chromium", "AIO_CHROMIUM_SOLID") + ", used in the production of stainless steel and other alloys, currently in its molten state.";
+			}
+
+			public class AIO_CHROMIUM_SOLID
+			{
+				public static LocString NAME = FormatAsLink("Chromium", nameof(AIO_CHROMIUM_SOLID));
+				public static LocString DESC = "(Cr) Chromium is a steely-grey, lustrous, hard and brittle transition metal.";
+			}
+			public class AIO_CHROMIUM_LIQUID
+			{
+				public static LocString NAME = FormatAsLink("Molten Chromium", nameof(AIO_CHROMIUM_LIQUID));
+				public static LocString DESC = "(Cr) Chromium is a steely-grey, lustrous, hard and brittle transition metal in its molten state.";
+			}
+			public class AIO_CHROMIUM_GAS
+			{
+				public static LocString NAME = FormatAsLink("Chromium Gas", nameof(AIO_CHROMIUM_GAS));
+				public static LocString DESC = "(Cr) Chromium is a steely-grey, lustrous, hard and brittle transition metal in its gaseous state.";
+			}
+
 			//===== [ Special ] ==============================
 			public class ISOPROPANEGAS
 			{
 				public static LocString NAME = FormatAsLink("Isopropane", nameof(ISOPROPANEGAS));
-				public static LocString DESC = "(HC(CH<sub>3</sub>)<sub>3</sub>) Isopropane is a petrochemical refrigerant gas suitable for a variety of purposes. Degrades to " + FormatAsLink("Propane", "PROPANE") + " at higher temperatures.";
+				public static LocString DESC = "(C(CH<sub>4</sub>)<sub>2</sub>) Isopropane is a petrochemical refrigerant gas suitable for a variety of purposes. Degrades to " + FormatAsLink("Propane", "PROPANE") + " at higher temperatures.";
 			}
 			public class SOLIDSLAG
 			{
@@ -1848,7 +2029,7 @@ namespace RonivansLegacy_ChemicalProcessing
 			public class AMMONIUMWATER
 			{
 				public static LocString NAME = FormatAsLink("Ammonium Water", nameof(AMMONIUMWATER));
-				public static LocString DESC = "(NH<sub>4</sub>OH) Ammonium hydroxide is a solution of " + FormatAsLink("Ammonia", "AMMONIAGAS") + " and " + FormatAsLink("Salt Water", "SALTWATER") + ".";
+				public static LocString DESC = "(NH<sub>4</sub>OH) Ammonium hydroxide is a solution of " + FormatAsLink("Ammonia", "AMMONIAGAS") + " and " + FormatAsLink("Water", "WATER") + ".";
 			}
 			public class AMMONIUMSALT
 			{
@@ -1873,7 +2054,7 @@ namespace RonivansLegacy_ChemicalProcessing
 			public class SOURWATER
 			{
 				public static LocString NAME = FormatAsLink("Sour Water", nameof(SOURWATER));
-				public static LocString DESC = "An aqueous solution of Hydrogen Sulfide (H<sub>2</sub>S>) and Ammonia (NH<sub>3</sub>). May occur naturally from aquifers exposed to hydrogen sulfide sources, but it is more common as a wastewater from industrial processes.";
+				public static LocString DESC = "An aqueous solution of Hydrogen Sulfide (H<sub>2</sub>S) and Ammonia (NH<sub>3</sub>). May occur naturally from aquifers exposed to hydrogen sulfide sources, but it is more common as a wastewater from industrial processes.";
 			}
 			//===== [ Metallic Sands ] =======================
 			public class LOWGRADESAND
@@ -1915,13 +2096,8 @@ namespace RonivansLegacy_ChemicalProcessing
 			}
 			public class AURICHALCITEORE
 			{
-				public static LocString NAME = FormatAsLink("Zinc Ore", nameof(AURICHALCITEORE));
-				public static LocString DESC = "((Zn,Cu)<sub>5</sub>(CO<sub>3</sub>)<sub>2</sub>(OH)<sub>6</sub>) Aurichalcite is a carbonate mineral, and the main source of refined " + FormatAsLink("Zinc", "SOLIDZINC") + " metal.";
-			}
-			public class GALENA
-			{
-				public static LocString NAME = FormatAsLink("Galena", nameof(GALENA));
-				public static LocString DESC = "Galena is the natural mineral form of lead(II) sulfide (PbS).It is the most important ore of " + FormatAsLink("Lead", "LEAD") + " and an important source of " + FormatAsLink("Silver", "SOLIDSILVER") + ".";
+				public static LocString NAME = FormatAsLink("Aurichalcite", nameof(AURICHALCITEORE));
+				public static LocString DESC = "((Zn,Cu)<sub>5</sub>(CO<sub>3</sub>)<sub>2</sub>(OH)<sub>6</sub>) Aurichalcite is a carbonate mineral, mainly composed of " + FormatAsLink("Zinc", "ZINC") + " and " + FormatAsLink("Copper", "COPPER")+".";
 			}
 			public class CHLOROSCHIST
 			{
@@ -1979,8 +2155,15 @@ namespace RonivansLegacy_ChemicalProcessing
 		}
 		public class MISC
 		{
+			public class CODEXINFO
+			{
+				public static LocString COMBINED_RECIPE_TOOLTIP = "This recipe ingredient requirement can be satisfied by any of the following items:";
+			}
 			public class TAGS
 			{
+				public static LocString SODAFOUNTAINGAS = FormatAsLink("Soda Gas", nameof(SODAFOUNTAINGAS));
+				public static LocString SODAFOUNTAINGAS_DESC = "Gasses that can be used by the " + FormatAsLink("Soda Fountain", "SODAFOUNTAIN") + " to create a sparkling soda.";
+
 				public static LocString CHEMICALPROCESSING_RANDOMSAND = FormatAsLink("Metallic Sand", nameof(CHEMICALPROCESSING_RANDOMSAND));
 				public static LocString CHEMICALPROCESSING_RANDOMSAND_DESC = "Sandy materials composed of a various number of metallic grains";
 
@@ -1988,20 +2171,26 @@ namespace RonivansLegacy_ChemicalProcessing
 				public static LocString MINERALPROCESSING_GUIDANCEUNIT_DESC = "Guidance Devices allow the the mining drillhead to be programmed to target mine specific asteroid sectors.";
 
 				public static LocString MINERALPROCESSING_DRILLBIT = FormatAsLink("Drillbit", nameof(MINERALPROCESSING_DRILLBIT));
-				public static LocString MINERALPROCESSING_DRILLBIT_DESC = "Self-Propelled Drillbits that are used by the Asteroid Drill Rig to extract resources from otherwise unreachable sectors of the asteroid.";
+				public static LocString MINERALPROCESSING_DRILLBIT_DESC = "Drillbits that are used by the Asteroid Drills to extract resources from otherwise unreachable sectors of the asteroid.";
 
 
 				public static LocString RANDOMRECIPEINGREDIENT_DESTROYONCANCEL = FormatAsLink("Non-refundable Ingredient", nameof(RANDOMRECIPEINGREDIENT_DESTROYONCANCEL));
 				public static LocString RANDOMRECIPEINGREDIENT_DESTROYONCANCEL_DESC = "This ingredient gets used up during its use, if a recipe with it gets canceled, it is lost.";
 
 				public static LocString AIO_HARDENEDALLOY = FormatAsLink("Hardened Alloy", nameof(AIO_HARDENEDALLOY));
-				public static LocString AIO_HARDENEDALLOY_DESC = "Hardened Alloys are a fusion of two or more materials.\nTheir high material strength allows them to be used as a substitute to " + global::STRINGS.ELEMENTS.STEEL.NAME;
+				public static LocString AIO_HARDENEDALLOY_DESC = "Hardened Alloys are a fusion of two or more materials.\nTheir high material strength allows them to be used as a substitute to " + global::STRINGS.ELEMENTS.STEEL.NAME + ".";
 
 				public static LocString AIO_CARRIERGAS = FormatAsLink("Carrier Gas", nameof(AIO_CARRIERGAS));
 				public static LocString AIO_CARRIERGAS_DESC = "Carrier Gases are inert or semi-inert gases that are used in plasma related processes.";
 
+				public static LocString AIO_RADEMITTERINPUTMATERIAL = "Radioactive Material";
+				public static LocString AIO_RADEMITTERINPUTMATERIAL_DESC = "Radioactive Material that can be used to fuel the Rad Projector.";
 
+				public static LocString AIO_BIOFUEL = FormatAsLink("Renewable Biofuel", nameof(AIO_BIOFUEL));
+				public static LocString AIO_BIOFUEL_DESC = "Combustible liquid fuels made frome regenerative materials.";
 
+				public static LocString AIO_ACID = FormatAsLink("Acid", nameof(AIO_ACID));
+				public static LocString AIO_ACID_DESC = "Acids are highly corrosive substances.";
 			}
 		}
 		public class ITEMS
@@ -2012,7 +2201,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				{
 					public static LocString NAME = FormatAsLink("Rayon Fiber", nameof(RAYONFIBER));
 					public static LocString NAME_PLURAL = FormatAsLink("Rayon Fibers", nameof(RAYONFIBER));
-					public static LocString DESC = "Rayon is a synthetic fiber, chemically made from regenerated cellulose extracted from Lumber.";
+					public static LocString DESC = "Rayon is a synthetic fiber, chemically made from plant based regenerated cellulose.";
 					public static LocString RECIPE_DESC = "Produces " + NAME_PLURAL + " from the pulp of {0}.";
 				}
 			}
@@ -2027,32 +2216,99 @@ namespace RonivansLegacy_ChemicalProcessing
 				}
 				public class MINING_DRILLBITS_STEEL_ITEM
 				{
-					public static LocString NAME = FormatAsLink("Steel Drillbits", nameof(MINING_DRILLBITS_STEEL_ITEM));
+					public static LocString NAME = FormatAsLink("Hardened Drillbits", nameof(MINING_DRILLBITS_STEEL_ITEM));
 					public static LocString DESC = "A set of sturdy drill bits made for hard rock mining operations.\nHas no own guidance system and can drill through hard rocks stratum.";
-					public static LocString RECIPE_DESC = "Instruct the computer to produce Steel Drillbits.";
+					public static LocString RECIPE_DESC = "Instruct the computer to produce Hardened Drillbits.";
 				}
 				public class MINING_DRILLBITS_BASIC_ITEM
 				{
 					public static LocString NAME = FormatAsLink("Basic Drillbits", nameof(MINING_DRILLBITS_BASIC_ITEM));
 					public static LocString DESC = "A set of sturdy drill bits made for basic mining operations.\nHas no own guidance system and can drill through soft rocks stratum.";
-					public static LocString RECIPE_DESC = "Instruct the computer to produce Basic Drillbits.\nThis instruction is meant for Copper variation.";
+					public static LocString RECIPE_DESC = "Instruct the computer to produce Basic Drillbits.";
 				}
+
+				public class AIO_SIMPLEDRILLBIT_BASIC
+				{
+					public static LocString NAME = FormatAsLink("Simple Basic Drillbits", nameof(AIO_SIMPLEDRILLBIT_BASIC));
+					public static LocString DESC = "A set of drill bits made for simple mining operations.";
+					public static LocString RECIPE_DESC = "Instruct the computer to produce Simple Basic Drillbits.";
+					public static LocString RECIPE_DESC_CRAFTINGTABLE = "Instruct a duplicant to produce Simple Basic Drillbits.";
+				}
+				public class AIO_SIMPLEDRILLBIT_IRON
+				{
+					public static LocString NAME = FormatAsLink("Simple Iron Drillbits", nameof(AIO_SIMPLEDRILLBIT_IRON));
+					public static LocString DESC = "A set of drill bits made for simple mining operations.";
+					public static LocString RECIPE_DESC = "Instruct the computer to produce Simple Iron Drillbits.";
+					public static LocString RECIPE_DESC_CRAFTINGTABLE = "Instruct a duplicant to produce Simple Iron Drillbits.";
+				}
+				public class AIO_SIMPLEDRILLBIT_HARDENED
+				{
+					public static LocString NAME = FormatAsLink("Simple Hardened Drillbits", nameof(AIO_SIMPLEDRILLBIT_HARDENED));
+					public static LocString DESC = "A set of drill bits made for simple mining operations.";
+					public static LocString RECIPE_DESC = "Instruct the computer to produce Simple Hardened Drillbits.";
+					public static LocString RECIPE_DESC_CRAFTINGTABLE = "Instruct a duplicant to produce Simple Hardened Drillbits.";
+				}
+
 				public class MINING_DRILLBITS_GUIDANCEDEVICE_ITEM
 				{
 					public static LocString NAME = FormatAsLink("Guidance Device (Unprogrammed)", "MINERALPROCESSING_GUIDANCEUNIT");
 					public static LocString NAME_PROGRAMMED = FormatAsLink("Guidance Device (Target: {0})", "MINERALPROCESSING_GUIDANCEUNIT");
-					public static LocString DESC = "A sophisticated electronic module that aids the Mining Drillhead to navigate while operating.\nIn general, the guidance system computes the instructions for the Drillhead control system, which comprises its actuators, increasing the performance and detecting element resources from its surroundings.\n\nIt can be programmed by a skilled Duplicant or by the CNC machine.";
-					public static LocString DESC_PROGRAMMED = "A sophisticated electronic module that aids the Mining Drillhead to navigate while operating.\nIn general, the guidance system computes the instructions for the Drillhead control system, which comprises its actuators, increasing the performance and detecting element resources from its surroundings.\n\nThis guidance device is programmed to target the {0}.";
+					public static LocString DESC = "A sophisticated electronic module that aids the Mining Drillhead to navigate while operating.\nIn general, the guidance system computes the instructions for the Drillhead control system, allowing for an improved drill performance and the ability to detect and target specific element resources from its surroundings.\n\nIt can be programmed by a skilled Duplicant or by the CNC machine.";
+					public static LocString DESC_PROGRAMMED = "A sophisticated electronic module that aids the Mining Drillhead to navigate while operating.\nIn general, the guidance system computes the instructions for the Drillhead control system, allowing for an improved drill performance and the ability to detect and target specific element resources from its surroundings.\n\nThis guidance device is programmed to target the {0}.";
 					public static LocString RECIPE_DESC = "Instruct the computer to produce a Guidance Device.";
 					public static LocString RECIPE_DESC_PROGRAM = "Instruct the computer to load the target program for the {0} into the Guidance Device";
+				}
+				public class AIO_BIOPLASTICGASKET
+				{
+					public static LocString NAME = FormatAsLink("Bioplastic Gasket", "AIO_BIOPLASTICGASKET");
+					public static LocString DESC = "A flexible " + FormatAsLink("Bioplastic", "BIOPLASTIC") + " seal, made at the " + FormatAsLink("Crafting Station", "CRAFTINGTABLE") + ".\n\nPrevents unwanted " + FormatAsLink("Liquid", "ELEMENTS_LIQUID") + " leakage.";
+				}
+				public class AIO_FIBERGLASSGASKET
+				{
+					public static LocString NAME = FormatAsLink("Fiberglass Gasket", "AIO_FIBERGLASSGASKET");
+					public static LocString DESC = "A robust " + FormatAsLink("Fiberglass", "SOLIDFIBERGLASS") + " seal, made at the " + FormatAsLink("Crafting Station", "CRAFTINGTABLE") + ".\n\nPrevents unwanted " + FormatAsLink("Liquid", "ELEMENTS_LIQUID") + " leakage.";
+				}
+				public class AIO_HARDPOLYPROPYLENEGASKET
+				{
+					public static LocString NAME = FormatAsLink("Plastium Gasket", "AIO_HARDPOLYPROPYLENEGASKET");
+					public static LocString DESC = "A robust " + FormatAsLink("Plastium", "HARDPOLYPROPYLENE") + " seal, made at the " + FormatAsLink("Crafting Station", "CRAFTINGTABLE") + ".\n\nPrevents unwanted " + FormatAsLink("Liquid", "ELEMENTS_LIQUID") + " leakage.";
 				}
 			}
 		}
 		public class UI
 		{
+			public static LocString TOOLTIP_ADDON_RONIVANAIO = UIUtils.ColorText(UIUtils.EmboldenText("Industrial Revolution"), "ff9d8d") + " Content"; //rusty red color
+			public class AIO_THRESHOLD_VALVE_SIDESCREEN
+			{
+				public static LocString TITLE = "Package Mass Threshold";
+				public static LocString TOOLTIP = "Sets the minimum package size of outgoing packages";
+			}
+			public class LOGIC_PORTS
+			{
+				public class COOLANT_BATTERY_THRESHOLD
+				{
+					public static LocString LOGIC_PORT = "Thermal Capacitor Threshold";
+					public static LocString LOGIC_PORT_ACTIVE = ("Sends a " + FormatAsAutomationState("Green Signal", AutomationState.Active) + " when the thermal capacitor is above the threshold.");
+					public static LocString LOGIC_PORT_INACTIVE = ("Otherwise, sends a " + FormatAsAutomationState("Red Signal", AutomationState.Standby));
+				}
+				public class FABRICATOR_ACTIVE
+				{
+					public static LocString LOGIC_PORT = "Machine Active";
+					public static LocString LOGIC_PORT_ACTIVE = ("Sends a " + FormatAsAutomationState("Green Signal", AutomationState.Active) + " when the machine is actively producing something.");
+					public static LocString LOGIC_PORT_INACTIVE = ("Otherwise, sends a " + FormatAsAutomationState("Red Signal", AutomationState.Standby));
+				}
+				public class ENERGYSAVER_ACTIVE
+				{
+					public static LocString LOGIC_PORT = "Energy Saver";
+					public static LocString LOGIC_PORT_ACTIVE = ("Sends a " + FormatAsAutomationState("Green Signal", AutomationState.Active) + " when all contents have been cooled down to the target temperature and the building has gone into energy saver mode.");
+					public static LocString LOGIC_PORT_INACTIVE = ("Otherwise, sends a " + FormatAsAutomationState("Red Signal", AutomationState.Standby));
+				}
+			}
 			public class TOOLTIPS
 			{
 				public static LocString HELP_BUILDLOCATION_HPA_RAIL = "Obstructed by Heavy-Duty Rail";
+				public static LocString AIO_OPTIONAL_PORT_INFO = "Port connection is optional";
+				public static LocString AIO_EXHAUSTS_OTHERWISE = "Exhausts elements into world when not connected";
 			}
 			public class KLEI_INVENTORY_SCREEN
 			{
@@ -2065,7 +2321,6 @@ namespace RonivansLegacy_ChemicalProcessing
 			{
 				public static LocString TITLE = "Building Configuration Editor";
 
-				public static LocString PARENT_MOD_DISABLED = "Building disabled by category.\nThe parent mod this building is from is turned off in the config.";
 				public static LocString MOD_ORIGIN_TEXT = "This building is part of:";
 				public static LocString BUILDINGCONFIGURABLE = "This building has settings that can be modified.";
 				public class RESETALLCHANGES
@@ -2073,7 +2328,13 @@ namespace RonivansLegacy_ChemicalProcessing
 					public static LocString TITLE = "Reset Changes";
 					public static LocString TEXT = "Are you sure you want to reset all modifications you have done to the building configuration?";
 				}
-
+				public class BUILDINGENABLEDREASONS
+				{
+					public static LocString IS_ENABLED = "The building is currently enabled";
+					public static LocString IS_DISABLED = "You disabled the building.";
+					public static LocString NO_MODS_ACTIVE = "Building disabled by category.\nNone of the mods this building is added by are currently active.\nYou can force enable it, but there is a chance it won't work properly";
+					public static LocString IS_ENABLED_FORCE = "You enabled the building by force,\nnone of its source mods are marked as active.";
+				}
 
 
 				public class HORIZONTALLAYOUT
@@ -2115,11 +2376,18 @@ namespace RonivansLegacy_ChemicalProcessing
 							{
 								public static LocString ENABLEBUILDING = "Enable Building:";
 								public static LocString CAPACITYSETTINGS = "Storage Capacity:";
+								public static LocString CAPACITYSETTINGS_TOOLTIP = "The upper limit of the storage is capped at {0} due to the game's maximum mass of items.\nUse the mod config option \"Maximum liquid/gas element stack size\" to increase that limit if you want to have a larger storage.";
 								public static LocString WATTAGESETTINGS = "Power Consumption:";
 								public static LocString WATTAGESETTINGS_GENERATOR = "Power Generation:";
 								public static LocString RANGESETTINGS = "Building Range:";
 								public static LocString RANGESETTINGS_SWEEPER = "Sweeper Range:";
 								public static LocString RANGESETTINGS_PUMP = "Pump Range:";
+								public static LocString RATESETTING_GENERATOR = "Generator Rate:";
+								public static LocString RATESETTING_GENERATOR_TOOLTIP = "This generator building will work at a rate of {PERCENTAGE}.\nIt will generate {WATTAGE} while consuming {FUEL} at a rate of {RATE}.";
+								public class RESETBUTTON
+								{
+									public static LocString TEXT = "Reset To Default";
+								}
 							}
 						}
 
@@ -2154,6 +2422,10 @@ namespace RonivansLegacy_ChemicalProcessing
 				public static LocString AQUIFER = "Aquifer";
 				public static LocString OIL_RESERVES = "Oil Reserves";
 				public static LocString CRYOSPHERE = "Cryosphere";
+
+				public static LocString DLC2 = "Frosty Stratum";
+				public static LocString DLC4 = "Prehistoric Stratum";
+				public static LocString DLC5 = "Aquatic Stratum";
 			}
 			public class MINING_AUGUR_DRILL
 			{
@@ -2174,6 +2446,7 @@ namespace RonivansLegacy_ChemicalProcessing
 
 			public class CHEMICAL_COMPLEXFABRICATOR_STRINGS
 			{
+
 				public static LocString HEAT_REFINE = "Refine {0} with intense heat, producing {1}.";
 				public static LocString HEAT_COOK = "Cook {0} at high temperature, and produces {1}.";
 				public static LocString THREE_MIXTURE_COMPRESS_COOKING = "Compress a mixture of {0}, {1} and {2}.\nCooking the mixture at high temperature produces {3}";
@@ -2199,6 +2472,9 @@ namespace RonivansLegacy_ChemicalProcessing
 				public static LocString CRUSHEDROCK_FROM_RAW_MINERAL_NAME = FormatAsLink("Raw Mineral", "BUILDABLERAW") + " to " + global::STRINGS.ELEMENTS.CRUSHEDROCK.NAME;
 				public static LocString CRUSHEDROCK_FROM_RAW_MINERAL_DESCRIPTION = "Crushes " + FormatAsLink("Raw Minerals", "BUILDABLERAW") + " into " + global::STRINGS.ELEMENTS.CRUSHEDROCK.NAME;
 
+				public static LocString BAD_RECIPE_PRODUCT_NAME = "Crude {0}";
+				public static LocString BAD_RECIPE_PRODUCT_DESC = "This recipe comes with reduced yield,\nsince the machine is unable to provide the proper environmental conditions.\n\nOther machines might be more suitable for this refinement process.";
+
 				public static LocString ARCFURNACE_SMELT_2_1 = "Smelt {0} and {1} to produce {2}";
 				public static LocString ARCFURNACE_SMELT_3_1 = "Smelt {0} and {1} with addition of {2} to produce {3}";
 				public static LocString ARCFURNACE_STEEL_1 = "Refine {0} to {3} with a mixture of of {1} and {2}";
@@ -2206,7 +2482,7 @@ namespace RonivansLegacy_ChemicalProcessing
 				public static LocString ARCFURNACE_RANDOM_RECIPE =
 					"Smelt {0} into random products.\n" +
 					"The Furnace system will separate the mixture in different portions based on each layer composition.\n" +
-					"The smelting process has a random chance of yelding the following materials: {1}\n" +
+					"The smelting process has a random chance of yielding the following materials: {1}\n" +
 					"\nProduces {2} as waste.";
 				public static LocString ARCFURNACE_NIOBIUM = "Smelt down {0} alloy to basic {1} metal.";
 
@@ -2272,6 +2548,10 @@ namespace RonivansLegacy_ChemicalProcessing
 					{
 						public static LocString NAME = "Aurichalcite Meteor";
 					}
+					public class CHROMITE
+					{
+						public static LocString NAME = "Chromite Meteor";
+					}
 					public class SILVERCOMET
 					{
 						public static LocString NAME = "Argentite Meteor";
@@ -2289,10 +2569,25 @@ namespace RonivansLegacy_ChemicalProcessing
 				public static LocString TOOLTIP_ELEMENTS = "The mod is enabled, this includes buildings, research, recipes, elements, comets and other mod specific mechanics.\nYou can still disable individual buildings of the mod in the building editor, separate from this setting.\nWarning: when this mod is enabled, worldgen will be altered by new elements";
 
 			}
+			public class OLDREFINERIES
+			{
+				public static LocString NAME = "Reenable old multi-stage refineries";
+				public static LocString TOOLTIP = "Reenables the two old Multi-Stage refineries in chemical processing";
+			}
+			public class DRYWALL_HIDES_PIPES
+			{
+				public static LocString NAME = "All Walls hide pipes";
+				public static LocString TOOLTIP = "Like with the mod \"Drywall hides Pipes\", all backwall buildings are rendered in front of pipes and wires.";
+			}
+			public class OVERRIDE_PRIMARYELEMENT_MAXSTACK
+			{
+				public static LocString NAME = "Maximum liquid/gas element stack size";
+				public static LocString TOOLTIP = "Overrides the game's internal maximum stack size value of element chunks\nThis is required if you want to set reservoir capacity above 100T, as the game will otherwise cut off any mass above that limit.\nIf any other mod sets a higher value, that higher value will be used instead.\n\nRequires confirming the config with \"Ok\" to affect the building editor capacity limit in the same game session.";
+			}
 			public class GEYSERS
 			{
-				public static LocString NAME = "Generic Mod Geysers";
-				public static LocString TOOLTIP = "New Geysers are added to the pool of randomly spawned geysers.\nThis will affect worldgen if active (different random geysers are chosen compared to vanilla)\nTurning it off will prevent those geysers from showing up from worldgen naturally unless you use a different mod to add them manually (e.g. customize geyser or CGM)";
+				public static LocString NAME = "Mod Geysers spawn from worldgen";
+				public static LocString TOOLTIP = "New Geysers are added to the pool of randomly spawned geysers.\nThis will affect worldgen if active (different random geysers are chosen compared to vanilla)\nTurning it off will prevent those geysers from showing up from worldgen naturally unless you use a different mod to add them manually (e.g. customize geyser or CGM)\n\nRevealing a random geyser (those spawned on classic asteroids and by the geoactive trait) in an already existing world WILL be affected by this, turn off this option if you don't want existing saves to be affected.";
 			}
 			public class MODELEMENTSWORLDGEN
 			{
@@ -2307,8 +2602,8 @@ namespace RonivansLegacy_ChemicalProcessing
 			}
 			public class LOGISTIC_RAIL_CAPACITY
 			{
-				public static LocString NAME = "Logistic Rail Capacity";
-				public static LocString TOOLTIP = "Logistic Rails serve as an early game version to conveyor rails, lacking the mechatronic requirements and unlocking earlier at the cost of lower maximum throughput.";
+				public static LocString NAME = "Logistic Rail Capacity Multiplier";
+				public static LocString TOOLTIP = "Logistic Rails serve as an early game version to conveyor rails, lacking the mechatronic requirements and unlocking earlier at the cost of lower maximum throughput.\nTotal Capacity is calculated based on the base rail capacity (includes compatibility with CustomizeBuildings)";
 			}
 			public class LOGISTIC_SWEEPER_RANGE
 			{
@@ -2317,8 +2612,8 @@ namespace RonivansLegacy_ChemicalProcessing
 			}
 			public class HP_GAS_CAPACITY
 			{
-				public static LocString NAME = "High Pressure Gas Capacity";
-				public static LocString TOOLTIP = "High pressure gas pipes allow pumping gases at much higher pipe throughput than regular pipes, at the cost of more expensive building materials.";
+				public static LocString NAME = "High Pressure Gas Capacity Multiplier";
+				public static LocString TOOLTIP = "High pressure gas pipes allow pumping gases at much higher pipe throughput than regular pipes, at the cost of more expensive building materials.\nTotal Capacity is calculated based on the base pipe capacity (includes compatibility with CustomizeBuildings)";
 			}
 			public class HP_GAS_PUMPCOST
 			{
@@ -2327,8 +2622,8 @@ namespace RonivansLegacy_ChemicalProcessing
 			}
 			public class HP_LIQUID_CAPACITY
 			{
-				public static LocString NAME = "High Pressure Liquid Capacity";
-				public static LocString TOOLTIP = "High pressure liquid pipes allow pumping liquids at much higher pipe throughput than regular pipes, at the cost of more expensive building materials.";
+				public static LocString NAME = "High Pressure Liquid Capacity Multiplier";
+				public static LocString TOOLTIP = "High pressure liquid pipes allow pumping liquids at much higher pipe throughput than regular pipes, at the cost of more expensive building materials.\nTotal Capacity is calculated based on the base pipe capacity (includes compatibility with CustomizeBuildings)";
 			}
 			public class HP_LIQUID_PUMPCOST
 			{
@@ -2343,12 +2638,12 @@ namespace RonivansLegacy_ChemicalProcessing
 			public class HP_SOLID_INSULATION_ENABLE
 			{
 				public static LocString NAME = "Insulated Heavy-Duty Rails";
-				public static LocString TOOLTIP = "Enable an insulated variant of the heavy-duty conveyor rail";
+				public static LocString TOOLTIP = "Enable an insulated variant of the heavy-duty conveyor rail.\nToggling this option also toggles all patches related to changing the insulation state of rail items, so it is not recommended to disable it for games with existing insulated rails.";
 			}
 			public class HP_SOLID_CAPACITY
 			{
-				public static LocString NAME = "Heavy-Duty Rail Capacity";
-				public static LocString TOOLTIP = "Heavy-Duty Rails serve as an late game upgrade to conveyor rails, having a much higher throughput at the cost of more complex build requirements.";
+				public static LocString NAME = "Heavy-Duty Rail Capacity Multiplier";
+				public static LocString TOOLTIP = "Heavy-Duty Rails serve as an late game upgrade to conveyor rails, having a much higher throughput at the cost of more complex build requirements.\nTotal Capacity is calculated based on the base rail capacity (includes compatibility with CustomizeBuildings)";
 			}
 			public class HP_SOLID_ARMRANGE
 			{
@@ -2359,6 +2654,80 @@ namespace RonivansLegacy_ChemicalProcessing
 			{
 				public static LocString NAME = "Anaerobic Digester Natgas Multiplier";
 				public static LocString TOOLTIP = "Multiply the natural gas output amounts of the anaerobic digester by this value.";
+			}
+			public class BIOCHEM_OILMULTIPLIER
+			{
+				public static LocString NAME = "Expeller Press Oil Multiplier";
+				public static LocString TOOLTIP = "Multiply the vegetable oil output amounts of the expeller press by this value.";
+			}
+			public class CUSTOMRES_MOVETOCONDUITCATEGORY
+			{
+				public static LocString NAME = "Move all Reservoirs to their piping category";
+				public static LocString TOOLTIP = "Moves all vanilla and mod reservoirs into the respective piping category:\nLiquid Reservoirs are found under \"Plumbing\"\nGas Reservoirs are found under\"Ventilation\"";
+			}
+			public class BIOCHEM_OILPRESSREBALANCE
+			{
+				public static LocString NAME = "Expeller Press Rebalance";
+				public static LocString TOOLTIP = "Rebalances the yield of the Expeller Press Recipes to yield larger amounts of oil and biomass." +
+					"\nThis give the building a better purpose, as its current yields are quite low, compared to the seakomb, which has its balance defined by the game." +
+					"\nTurn off to get the old yields back";
+			}
+			public class CHEMPROC_REFINERYFUDGE
+			{
+				public static LocString NAME = "Metal Refinery Thermal Fudge";
+				public static LocString TOOLTIP = "The Metal refinery only puts a percentage of its recipes heat into the coolant.\nThe vanilla value for this is 80%.\nThe default value for the mod is 60%";
+			}
+			public class CHEMPROC_REFINERYFUDGEADV
+			{
+				public static LocString NAME = "Advanced Refinery Thermal Fudge";
+				public static LocString TOOLTIP = "The Advanced Metal refinery only puts a percentage of its recipes heat into the coolant.\nThe default value for the mod is 90%";
+			}
+			public class CHEMPROC_ARCFUDGE
+			{
+				public static LocString NAME = "Arc Furnace Thermal Fudge";
+				public static LocString TOOLTIP = "The selective arc furnace only puts a percentage of its recipes heat into its internal heat capacitor.\nThe default value for the mod is 90%";
+			}
+			public class CHEMPROC_ARC_CAPACITOR
+			{
+				public static LocString NAME = "Arc Furnace Thermal Capacitor Size";
+				public static LocString TOOLTIP = "The total heat capacity of the arc-furnace's internal thermal capacitor";
+				public static LocString FORMAT = "0" + global::STRINGS.UI.UNITSUFFIXES.ELECTRICAL.MEGAJOULE;
+			}
+			public class HPA_TEMPIMMUNE_PUMPS
+			{
+				public static LocString NAME = "Overheat Immune High-Pressure-Pumps";
+				public static LocString TOOLTIP = "Makes high pressure pumps immune to overheating.\n(Restores old behavior for existing save compatibility)";
+			}
+			public class LOGISTICS_NOSELFHEATING
+			{
+				public static LocString LOGISTIC_SWEEPER = "No Self Heating: Logistic Sweeper";
+				public static LocString LOGISTIC_LOADER = "No Self Heating: Logistic Loader";
+				public static LocString TOOLTIP = "Makes this building no longer produce any heat.";
+			}
+			public class HPA_HARDENEDALLOY
+			{
+				public static LocString NAME = "Steel substitution in hp building recipes";
+				public static LocString TOOLTIP = "Allows Thermium as an alternative to steel in the construction of High Pressure Buildings.\nAutomatically active with \"Chemical Processing-Industrial Overhaul\"";
+			}
+			public class HPA_RAILINWALLS
+			{
+				public static LocString NAME = "Allow Heavy-Duty Rails in walls";
+				public static LocString TOOLTIP = "Allows placement of heavy-duty rails inside of walls like regular rails.";
+			}
+			public class HPA_NOPRESSUREDAMAGE
+			{
+				public static LocString NAME = "Disable Overpressurization Mechanic";
+				public static LocString TOOLTIP = "Overpressurization mechanic gets disabled; regular pipes directly connected to a high pressure input without a reduction valve do not get damaged by the pressure.";
+			}
+			public class REFRIGERATION_ATMOSPHEREINPUT
+			{
+				public static LocString NAME = "High-Tech Fridge atmosphere ports";
+				public static LocString TOOLTIP = "Adds a gas port to high tech fridges that allows pumping in sterile gases\nIf you use a germ killing gas like chlorine, it will also kill germs on the food items inside.\nThe pumped in atmosphere gets consumed slowly.";
+			}
+			public class REFRIGERATION_ATMOSPHEREINPUTRATE
+			{
+				public static LocString NAME = "sterile atmosphere consumption rate";
+				public static LocString TOOLTIP = "Rate in g/s at which the sterile atmosphere input gets consumed";
 			}
 		}
 	}

@@ -1,15 +1,9 @@
 ﻿using HarmonyLib;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb.HPA;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
-using static RonivansLegacy_ChemicalProcessing.Patches.HPA.ValveBase_Patches;
 
 namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 {
@@ -18,11 +12,14 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 		//Integrate a max flow rate specifically for ConduitBridges (i.e. Gas Bridge)
 		//Normally, a Gas Bridge can move any amount of gas from one pressurized pipe to another pressurized pipe, since inputs and outputs for buildings have no built in limiter to their flow rate.
 		//For ConduitBridges, limit standard bridges to the same standard max flow rate as their respective conduits (1KG for gas bridge and 10KG for liquid bridge).
+
 		[HarmonyPatch(typeof(ConduitBridge), nameof(ConduitBridge.ConduitUpdate))]
         public class ConduitBridge_ConduitUpdate_Patch
 		{
 			[HarmonyPrepare]
 			public static bool Prepare() => Config.Instance.HighPressureApplications_Enabled;
+
+			[HarmonyPriority(Priority.HigherThanNormal)]
 			internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 			{
 				MethodInfo ConduitFlow_GetContents = AccessTools.Method(typeof(ConduitFlow), nameof(ConduitFlow.GetContents));
@@ -71,14 +68,13 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 				targetConduitCapacity = HighPressureConduitRegistration.GetMaxConduitCapacityAt(targetCell, type);
 
 				//no pipe at output cell of bridge
-				if (!HighPressureConduitRegistration.HasConduitAt(targetCell,type))
+				if (!HighPressureConduitRegistration.HasConduitAt(targetCell, type))
 					return contents;
 
 				targetBridgeCapacity = HighPressureConduitRegistration.GetMaxConduitCapacityAt(targetCell, type,true);
 
-				//damage the bridge when the target pipe is a HPA bridge 
-				if (conduitMass > targetBridgeCapacity * 1.1f)
-					HighPressureConduitEventHandler.ScheduleForDamage(bridge.gameObject, (int)conduitMass, (int)targetBridgeCapacity);
+				//damage the bridge when the target bridge is not a HPA bridge
+				HighPressureConduitEventHandler.PressureDamageHandlingBridge(bridge.gameObject, conduitMass, targetBridgeCapacity);
 
 				//If the ConduitBridge is not supposed to support the amount of fluid currently in the contents, only make the bridge's intended max visible
 				//Also immediately deal damage if the current contents are higher than 110% of the intended max (110% is set because at 100%, a system with no pressurized pipes would seem to randomly deal damage as if the contents
@@ -88,7 +84,7 @@ namespace RonivansLegacy_ChemicalProcessing.Patches.HPA
 					float initial = contents.mass;
 					float removed = contents.RemoveMass(initial - targetBridgeCapacity);
 					float ratio = removed / initial;
-					contents.diseaseCount = (int)((float)contents.diseaseCount * ratio);
+					contents.diseaseCount = (int)(contents.diseaseCount * ratio);
 				}
 				///damage target conduit if it got too much mass transfered to it
 				HighPressureConduitEventHandler.PressureDamageHandling(targetCell, type, contents.mass, targetConduitCapacity);

@@ -1,10 +1,5 @@
 ﻿using ComplexFabricatorRibbonController.Content.Defs.Buildings;
 using HarmonyLib;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using UtilLibs;
 
 namespace ComplexFabricatorRibbonController.Patches
@@ -18,6 +13,7 @@ namespace ComplexFabricatorRibbonController.Patches
             public static void Postfix(Db __instance)
 			{
 				InjectionMethods.AddBuildingToTechnology(GameStrings.Technology.Computers.ParallelAutomation, ComplexFabricatorRecipeControlAttachmentConfig.ID);
+                ModAssets.StatusItems.RegisterStatusItems(__instance.BuildingStatusItems);
 			}
         }
     }

@@ -1,15 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
-	internal class RotatablePump : KMonoBehaviour
+	internal class RotatablePump : FilterablePump
 	{
-		[MyCmpReq] ElementConsumer pump;
 		[MyCmpReq] Building building;
 
 		[SerializeField]
@@ -17,7 +11,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		public override void OnSpawn()
 		{
 			base.OnSpawn();
-			pump.sampleCellOffset = building.GetRotatedOffset(PumpOffset).ToVector3();
+			consumer.sampleCellOffset = building.GetRotatedOffset(PumpOffset).ToVector3();
 		}
 	}
 }

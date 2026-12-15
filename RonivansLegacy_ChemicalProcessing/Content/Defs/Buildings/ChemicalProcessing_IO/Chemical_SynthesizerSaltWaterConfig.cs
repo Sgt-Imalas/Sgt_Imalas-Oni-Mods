@@ -1,10 +1,4 @@
-﻿using HarmonyLib;
-using RonivansLegacy_ChemicalProcessing.Content.Scripts;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RonivansLegacy_ChemicalProcessing.Content.Scripts;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -18,26 +12,11 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		//--[ Base Information ]-----------------------------------------------
 		public static string ID = "Chemical_SynthesizerSaltWater";
 
-
-		//--[ Identification and DLC stuff ]-----------------------------------
-		public static readonly List<Storage.StoredItemModifier> StoredItemModifiers;
-
-		//--[ Special Settings ]-----------------------------------------------
-		static Chemical_SynthesizerSaltWaterConfig()
-		{
-			List<Storage.StoredItemModifier> list1 = new List<Storage.StoredItemModifier>();
-			list1.Add(Storage.StoredItemModifier.Hide);
-			list1.Add(Storage.StoredItemModifier.Seal);
-			list1.Add(Storage.StoredItemModifier.Insulate);
-			StoredItemModifiers = list1;
-		}
-
 		//--[ Building Definitions ]-------------------------------------------
 		public override BuildingDef CreateBuildingDef()
 		{
 			EffectorValues tier = NOISE_POLLUTION.NOISY.TIER5;
 			BuildingDef buildingDef = BuildingTemplates.CreateBuildingDef(ID, 1, 4, "mixer_saltwater_kanim", 100, 30f, BUILDINGS.CONSTRUCTION_MASS_KG.TIER4, MATERIALS.ALL_METALS, 800f, BuildLocationRule.OnFloor, BUILDINGS.DECOR.PENALTY.TIER2, tier);
-			buildingDef.Overheatable = false;
 			buildingDef.RequiresPowerInput = true;
 			buildingDef.EnergyConsumptionWhenActive = 90f;
 			buildingDef.ExhaustKilowattsWhenActive = 4f;
@@ -56,7 +35,7 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 		{
 			go.GetComponent<KPrefabID>().AddTag(RoomConstraints.ConstraintTags.IndustrialMachinery);
 			Storage storage = BuildingTemplates.CreateDefaultStorage(go, false);
-			storage.SetDefaultStoredItemModifiers(StoredItemModifiers);
+			storage.SetDefaultStoredItemModifiers(Storage.StandardInsulatedStorage);
 			storage.capacityKg = 300f;
 			go.AddOrGet<ElementConversionBuilding>();
 			Prioritizable.AddRef(go);
@@ -73,7 +52,8 @@ namespace Dupes_Industrial_Overhaul.Chemical_Processing.Buildings
 			salt_delivery.RequestedItemTag = SimHashes.Salt.CreateTag();
 			salt_delivery.capacity = 200f;
 			salt_delivery.refillMass = 50f;
-			salt_delivery.choreTypeIDHash = Db.Get().ChoreTypes.FetchCritical.IdHash;
+			salt_delivery.choreTypeIDHash = Db.Get().ChoreTypes.MachineFetch.IdHash;
+			salt_delivery.operationalRequirement = Operational.State.None;
 
 			//-----[ Element Converter Section ]---------------------------------
 			ElementConverter converter = go.AddOrGet<ElementConverter>();

@@ -34,8 +34,8 @@ namespace Cheese.CheeseGerms
 				if (initalized)
 					return;
 
-				Dictionary<string, Color32> namedLookup = Traverse.Create(__instance).Field("namedLookup").GetValue<Dictionary<string, Color32>>();
-				namedLookup.Add(CheeseMakingBacteria.ID, ModAssets.CheeseColor);
+				//	Dictionary<string, Color32> namedLookup = Traverse.Create(__instance).Field("namedLookup").GetValue<Dictionary<string, Color32>>();
+				__instance.namedLookup.Add(CheeseMakingBacteria.ID, ModAssets.CheeseColor);
 
 				initalized = true;
 			}

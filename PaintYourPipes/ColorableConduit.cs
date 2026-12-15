@@ -1,13 +1,15 @@
 ﻿using KSerialization;
 using Newtonsoft.Json.Linq;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UtilLibs;
 
 namespace PaintYourPipes
 {
 	[SerializationConfig(MemberSerialization.OptIn)]
-	internal class ColorableConduit : KMonoBehaviour, ISidescreenButtonControl
+	internal class ColorableConduit : KMonoBehaviour, ISidescreenButtonControl, ICheckboxControl
 	{
 
 		/// <summary>
@@ -19,16 +21,11 @@ namespace PaintYourPipes
 		{
 			if (source.TryGetComponent<ColorableConduit>(out var behavior))
 			{
-				var t1 = data.GetValue("colorHex");
-				if (t1 == null)
-					return;
-				var colorHex = t1.Value<string>(); //"Value1"
+				if (data.TryGetTokenValue("colorHex", out string colorHex) && data.TryGetTokenValue("secondaryColorHex", out string secondaryColorHex))
+					behavior.SetColorHexValues(colorHex, secondaryColorHex);
 
-				var t2 = data.GetValue("secondaryColorHex");
-				if (t2 == null)
-					return;
-				var secondaryColorHex = t1.Value<string>(); //"Value2"
-				behavior.SetColorHexValues(colorHex, secondaryColorHex);
+				if(data.TryGetTokenValue("useGreyscaleAnim", out bool useGreyscaleAnim))
+					behavior.SetCheckboxValue(useGreyscaleAnim);
 			}
 		}
 		/// <summary>
@@ -38,12 +35,13 @@ namespace PaintYourPipes
 		/// <returns>JObject of all the data to be stored in the blueprint</returns>
 		public static JObject Blueprints_GetData(GameObject source)
 		{
-			if (source.TryGetComponent<ColorableConduit>(out var behavior))
+			if (source.TryGetComponent<ColorableConduit>(out var behavior) && behavior.IsTinted)
 			{
 				return new JObject()
 				{
 					{ "colorHex", behavior.colorHex},
 					{ "secondaryColorHex", behavior.secondaryColorHex},
+					{ "useGreyscaleAnim", behavior.useGreyscaleAnim},
 				};
 			}
 			return null;
@@ -158,7 +156,8 @@ namespace PaintYourPipes
 
 		[MyCmpAdd]
 		CopyBuildingSettings buildingSettings;
-
+		[MyCmpGet]
+		BuildingFacade facade;
 		[MyCmpGet]
 		KPrefabID prefab;
 		[MyCmpGet]
@@ -169,10 +168,15 @@ namespace PaintYourPipes
 		[Serialize]
 		private string secondaryColorHex = string.Empty;
 
+		[Serialize]
+		private bool useGreyscaleAnim = false;
+		public bool GreyScaleActive => useGreyscaleAnim;
 		[MyCmpGet]
-		KBatchedAnimController _animController;
-		public KBatchedAnimController AnimController => _animController;
-		private static readonly EventSystem.IntraObjectHandler<ColorableConduit> OnCopySettingsDelegate = new EventSystem.IntraObjectHandler<ColorableConduit>((component, data) => component.OnCopySettings(data));
+		KBatchedAnimController kbac;
+		public KBatchedAnimController AnimController => kbac;
+		private static readonly Action<object, object> OnCopySettingsDelegate = (component, data) => ((ColorableConduit)component).OnCopySettings(data);
+
+		public bool IsTinted => ColorHex != null && ColorHex != "FFFFFF";
 
 		public Color TintColor => GetColor();
 		public Color? SecondaryTintColor => GetSecondaryColor();
@@ -219,11 +223,26 @@ namespace PaintYourPipes
 		{
 			if (obj != null && obj is GameObject go && go.TryGetComponent<ColorableConduit>(out var SourceBuilding) && SameConduitType(SourceBuilding, this))
 			{
+				SetCheckboxValue(SourceBuilding.useGreyscaleAnim);
 				SetColor(SourceBuilding.TintColor);
 				if (SourceBuilding.SecondaryTintColor.HasValue)
 					SetSecondaryColor(SourceBuilding.SecondaryTintColor.Value);
 				RefreshColor();
 			}
+		}
+		void RefreshAnim()
+		{
+			string currentAnim = kbac.animFiles[0].name;
+			if (currentAnim.Contains("PYP_"))
+				return;
+
+			if (useGreyscaleAnim && ModAssets.TryGetGreyScaleAnim(currentAnim, out var greyscale))
+			{
+				facade.ClearFacade();
+				facade.ChangeBuilding([greyscale], string.Format(STRINGS.SKININFO.NAME, buildingComplete.Def.Name), buildingComplete.Def.Desc);
+			}
+			else
+				facade.ClearFacade();
 		}
 
 		public void RefreshColor(Color Override = default)
@@ -236,15 +255,15 @@ namespace PaintYourPipes
 
 			if (Override != default)
 			{
-				_animController.TintColour = Override;
+				kbac.TintColour = Override;
 			}
 			else
-				_animController.TintColour = TintColor;
+				kbac.TintColour = TintColor;
 
-			if (_animController.enabled)
+			if (kbac.enabled)
 			{
-				_animController.enabled = false;
-				_animController.enabled = true;
+				kbac.enabled = false;
+				kbac.enabled = true;
 			}
 		}
 		private void OnNewConstruction(object data)
@@ -277,15 +296,17 @@ namespace PaintYourPipes
 
 			AllConduits.Add(this);
 			base.OnSpawn();
-			//GameScheduler.Instance.ScheduleNextFrame("deayed initial refresh", (_) => RefreshColor());
+			//GameScheduler.Instance.ScheduleNextGameTick("deayed initial refresh", (_) => RefreshColor());
 			NetworkItem = this.GetComponent<IBridgedNetworkItem>();
 			RefreshColor();
+			if (useGreyscaleAnim)
+				RefreshAnim();
 		}
 		public override void OnPrefabInit()
 		{
 			base.OnPrefabInit();
-			Subscribe((int)GameHashes.CopySettings, OnCopySettingsDelegate);
-			Subscribe((int)GameHashes.NewConstruction, OnNewConstruction);
+			this.Sub((int)GameHashes.CopySettings, OnCopySettingsDelegate);
+			this.Sub((int)GameHashes.NewConstruction, OnNewConstruction);
 		}
 
 		public override void OnCleanUp()
@@ -293,7 +314,7 @@ namespace PaintYourPipes
 			ConduitsByLayer[(int)buildingComplete.Def.ObjectLayer].Remove((buildingComplete.PlacementCells.Min()));
 			ConduitsByLayer[(int)buildingComplete.Def.ObjectLayer].Remove((buildingComplete.PlacementCells.Max()));
 			AllConduits.Remove(this);
-			Unsubscribe((int)GameHashes.CopySettings, OnCopySettingsDelegate);
+			this.UnsubAll();
 			base.OnCleanUp();
 		}
 
@@ -515,6 +536,7 @@ namespace PaintYourPipes
 							target.SetSecondaryColor(SecondaryTargetPaint);
 						else
 							target.ClearSecondaryColor();
+						target.SetCheckboxValue(useGreyscaleAnim);
 					}
 					else if (solidConduit != null && target.solidConduit != null && allNetworks.Contains(target.solidConduit.GetNetwork()))
 					{
@@ -523,6 +545,7 @@ namespace PaintYourPipes
 							target.SetSecondaryColor(SecondaryTargetPaint);
 						else
 							target.ClearSecondaryColor();
+						target.SetCheckboxValue(useGreyscaleAnim);
 					}
 
 				}
@@ -569,5 +592,27 @@ namespace PaintYourPipes
 		}
 
 		#endregion
+
+
+		#region greyscaleCheckbox
+
+		public string CheckboxTitleKey => "STRINGS.PYP_GREYSCALESKIN.TITLE";
+
+		public string CheckboxLabel => STRINGS.PYP_GREYSCALESKIN.LABEL;
+
+		public string CheckboxTooltip => STRINGS.PYP_GREYSCALESKIN.TOOLTIP;
+
+		public bool GetCheckboxValue() => useGreyscaleAnim;
+
+		public void SetCheckboxValue(bool value)
+		{
+			if(useGreyscaleAnim != value)
+			{
+				useGreyscaleAnim = value;
+				RefreshAnim();
+			}	
+		}
+		#endregion
+
 	}
 }

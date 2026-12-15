@@ -34,12 +34,13 @@ namespace SetStartDupes
 
 		OpenedFrom openedFrom;
 		AccessorySlot openedFromSlot;
+		Tag MinionModel;
 
 
 		Dictionary<Trait, GameObject> TraitContainers = new Dictionary<Trait, GameObject>();
 		Dictionary<SkillGroup, GameObject> DupeInterestContainers = new Dictionary<SkillGroup, GameObject>();
 		Dictionary<Effect, GameObject> EffectContainers = new Dictionary<Effect, GameObject>();
-		Dictionary<AccessorySlot, Dictionary<HashedString, GameObject>> BodypartContainers = new();
+		Dictionary<AccessorySlot, Dictionary<string, GameObject>> BodypartContainers = new();
 
 		Dictionary<OpenedFrom, List<GameObject>> CategoryEntries = new();
 
@@ -54,7 +55,7 @@ namespace SetStartDupes
 		}
 
 
-		public static void ShowWindow(OpenedFrom from, System.Action<object> OnSelect, System.Action onClose, AccessorySlot accessorySlot = null)
+		public static void ShowWindow(Tag minionModel, OpenedFrom from, System.Action<object> OnSelect, System.Action onClose, AccessorySlot accessorySlot = null)
 		{
 			if (Instance == null)
 			{
@@ -63,7 +64,7 @@ namespace SetStartDupes
 				Instance.Init();
 			}
 			Instance.OnSelect = OnSelect;
-			Instance.SetOpenedType(from, accessorySlot);
+			Instance.SetOpenedType(minionModel, from, accessorySlot);
 			Instance.Show(true);
 			Instance.ConsumeMouseScroll = true;
 			Instance.transform.SetAsLastSibling();
@@ -83,15 +84,16 @@ namespace SetStartDupes
 			{
 				this.Show(false);
 			}
-			if (e.TryConsume(Action.DebugToggleClusterFX))
+			if (e.TryConsume(Action.Find))
 			{
 				Searchbar.ExternalStartEditing();
 			}
 
 			base.OnKeyDown(e);
 		}
-		private void SetOpenedType(OpenedFrom from = OpenedFrom.Undefined, AccessorySlot slot = null)
+		private void SetOpenedType(Tag minionModel, OpenedFrom from = OpenedFrom.Undefined, AccessorySlot slot = null)
 		{
+			MinionModel = minionModel;
 			openedFrom = from;
 			openedFromSlot = slot;
 			foreach (var cat in CategoryEntries)
@@ -100,10 +102,18 @@ namespace SetStartDupes
 
 				if (!enable)
 				{
+					HashSet<GameObject> invalids = [];
 					foreach (var entry in cat.Value)
 					{
+						if (entry.IsNullOrDestroyed())
+						{
+							invalids.Add(entry);
+							continue;
+						}
+
 						entry.SetActive(false);
 					}
+					cat.Value.RemoveAll(x => invalids.Contains(x));
 				}
 			}
 
@@ -205,7 +215,7 @@ namespace SetStartDupes
 			ToReplaceColour = transform.Find("ToReplace/CurrentlyActive/Background").FindComponent<Image>();
 
 			Searchbar = transform.Find("SearchBar/Input").FindOrAddComponent<FInputField2>();
-			Searchbar.OnValueChanged.AddListener(ApplyFilter);
+			Searchbar.AddListener(ApplyFilter);
 			Searchbar.Text = string.Empty;
 
 
@@ -245,7 +255,9 @@ namespace SetStartDupes
 
 
 			var traitsDb = Db.Get().traits;
-			var interests = Db.Get().SkillGroups.resources;
+			var interests = new List<SkillGroup>(Db.Get().SkillGroups.resources);
+			interests.RemoveAll(interest => !interest.allowAsAptitude);
+			var sortedInterests = interests.OrderBy(interest => interest.Name);
 
 			var orderedNextTypes = new List<NextType>()
 			{
@@ -253,10 +265,11 @@ namespace SetStartDupes
 				NextType.stress,
 				NextType.special,
 				NextType.geneShufflerTrait,
+				NextType.congenital,
 				NextType.posTrait,
-				//NextType.bionic_boost,
+				NextType.bionic_boost,
 				NextType.needTrait,
-				//NextType.bionic_bug,
+				NextType.bionic_bug,
 				NextType.negTrait,
 				NextType.undefined,
 			};
@@ -275,10 +288,11 @@ namespace SetStartDupes
 
 				}
 			}
+			if (ModAssets.TraitAllowedInCurrentDLC(ModAssets.MINNOW_DLC_LOCKED))
+				CategoryEntries[OpenedFrom.Trait].Add(AddUIContainer(traitsDb.TryGet(ModAssets.MINNOW_DLC_LOCKED.id), NextType.congenital));
+
 			foreach (var item in interests)
 			{
-				if(item.choreGroupID == null) continue;
-
 				CategoryEntries[OpenedFrom.Interest].Add(AddUIContainer(item));
 			}
 			HashSet<string> validMinionAttributes = new(AttributeHelper.GetValidMinionAttributeIDs());
@@ -304,12 +318,12 @@ namespace SetStartDupes
 			}
 			foreach (var slot in AccessorySlotHelper.GetAllChangeableSlot())
 			{
-				BodypartContainers[slot] = new Dictionary<HashedString, GameObject>();
+				BodypartContainers[slot] = new();
 				foreach (var accessory in slot.accessories)
 				{
-					if (!BodypartContainers[slot].ContainsKey(accessory.IdHash))
+					if (!BodypartContainers[slot].ContainsKey(accessory.Id))
 					{
-						BodypartContainers[slot].Add(accessory.IdHash,
+						BodypartContainers[slot].Add(accessory.Id,
 							AddUiContainer(
 								accessory.Id,
 								"",
@@ -397,14 +411,14 @@ namespace SetStartDupes
 
 		List<string> GetAllowedTraits()
 		{
-			var traits = ModAssets.TryGetTraitsOfCategory(NextType.allTraits, GameTags.Minions.Models.Standard, overrideShowAll: true);
+			var traits = ModAssets.TryGetTraitsOfCategory(NextType.allTraits, MinionModel, overrideShowAll: true);
 
 			DuplicityMainScreen.Instance.ReactionInfo(out var hasJoy, out var hasStress);
 
 			if (!hasJoy)
-				traits = ModAssets.TryGetTraitsOfCategory(NextType.joy, null).Concat(traits).ToList();
+				traits = ModAssets.TryGetTraitsOfCategory(NextType.joy, MinionModel).Concat(traits).ToList();
 			if (!hasStress)
-				traits = ModAssets.TryGetTraitsOfCategory(NextType.stress, null).Concat(traits).ToList();
+				traits = ModAssets.TryGetTraitsOfCategory(NextType.stress, MinionModel).Concat(traits).ToList();
 
 
 			var allowedTraits = traits.Select(t => t.id).ToList();

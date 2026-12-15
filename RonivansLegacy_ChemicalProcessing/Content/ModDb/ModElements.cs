@@ -1,10 +1,11 @@
-﻿using ElementUtilNamespace;
+﻿using ElementData;
+using ElementUtilNamespace;
 using Klei.AI;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using TUNING;
 using UnityEngine;
 using UtilLibs;
 using UtilLibs.ElementUtilNamespace;
@@ -13,8 +14,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 {
 	class ModElements
 	{
+		public static readonly float VeggiOilToWaterRatio = 0.15f;
+
 		public static ElementGrouping PlasticGroup;
 
+		public static string SteelAndTungstenMaterial => ModAssets.GetHPASteelIngredient() + "&" + SimHashes.Tungsten;
 
 		/// Chemical Processing Industrial overhaul
 		public static readonly Color32 LOWGRADESAND_COLOR = new Color32(59, 46, 12, 255);
@@ -48,6 +52,17 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		public static readonly Color32 ZINC_COLOR = new Color32(201, 201, 195, 255);
 		//unburied from older version:
 		public static readonly Color32 NITROGEN_COLOR = new Color32(205, 194, 255, 255);
+		///Permendur, alloy of cobalt and iron
+		public static readonly Color32 PERMENDUR_COLOR = UIUtils.rgb(140, 207, 255);
+
+		//chromium color
+		public static readonly Color32 CHROMIUM_COLOR = UIUtils.rgb(223, 236, 247);
+		//chrome ore
+		public static readonly Color32 CHROMITE_COLOR = UIUtils.rgb(87, 89, 83);
+		//Ferrochrome color
+		public static readonly Color32 FERROCHROME_COLOR = UIUtils.rgb(255, 167, 156);
+		public static readonly Color32 INVAR_COLOR = UIUtils.rgb(248, 243, 185);
+		public static readonly Color32 STAINLESSSTEEL_COLOR = UIUtils.rgb(213, 216, 221);
 
 
 		/// Chemical Processing BioChemistry
@@ -82,7 +97,8 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			Chloroschist_Solid = ElementInfo.Solid("Chloroschist", "raw_chloroschist_kanim", CHLOROSCHIST_COLOR),
 			ConcreteBlock_Solid = ElementInfo.Solid("ConcreteBlock", "slabs_new_kanim", CONCRETEBLOCK_COLOR),
 			FiberGlass_Solid = ElementInfo.Solid("SolidFiberglass", "solid_fiberglass_kanim", FIBERGLASS_COLOR),
-			Galena_Solid = ElementInfo.Solid("Galena", "raw_galena_kanim", GALENA_COLOR),
+			///Vanilla now
+			//Galena_Solid = ElementInfo.Solid("Galena", "raw_galena_kanim", GALENA_COLOR),
 			Isopropane_Gas = ElementInfo.Gas("IsopropaneGas", ISOPROPANE_COLOR),
 			MeteorOre_Solid = ElementInfo.Solid("MeteorOre", "raw_meteor_ore_kanim", METEOR_COLOR),
 			//Nitric Acid
@@ -109,16 +125,32 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			ToxicMix_Gas = ElementInfo.Gas("ToxicGas", TOXIC_COLOR),
 
 			Zinc_Solid = ElementInfo.Solid("SolidZinc", "solid_zinc_kanim", ZINC_COLOR),
-			Zinc_Liquid = ElementInfo.Liquid("MoltenZinc", ZINC_COLOR),
-			Zinc_Gas = ElementInfo.Gas("ZincGas", ZINC_COLOR),
+			///Vanilla now
+			//Zinc_Liquid = ElementInfo.Liquid("MoltenZinc", ZINC_COLOR),
+			//Zinc_Gas = ElementInfo.Gas("ZincGas", ZINC_COLOR),
 
 			//unburied from older version:
 			Nitrogen_Solid = ElementInfo.Solid("SolidNitrogen", "solid_nitrogen_kanim", NITROGEN_COLOR),
 			Nitrogen_Liquid = ElementInfo.Liquid("LiquidNitrogen", NITROGEN_COLOR),
-			Nitrogen_Gas = ElementInfo.Gas("NitrogenGas", NITROGEN_COLOR)
+			Nitrogen_Gas = ElementInfo.Gas("NitrogenGas", NITROGEN_COLOR),
+
+			///Permendur, alloy of cobalt and iron, added as an alloy for swampy starts
+			Permendur_Solid = ElementInfo.Solid("AIO_Permendur_Solid", "solid_permendur_kanim", PERMENDUR_COLOR),
+
+			///Chromite ore, for Ferrochrome production
+			ChromiteOre_Solid = ElementInfo.Solid("AIO_ChromiteOre_Solid", "solid_chromite_kanim", CHROMITE_COLOR),
+			///Ferrochrome, alloy of iron and chromium, used in stainless steel production, acts as an alloy on its own already
+			FerroChrome_Solid = ElementInfo.Solid("AIO_FerroChrome_Solid", "solid_ferrochrome_kanim", FERROCHROME_COLOR),
+			FerroChrome_Liquid = ElementInfo.Liquid("AIO_FerroChrome_Liquid", FERROCHROME_COLOR),
+			///Chromium, fallback element if someone is wild enough to boil molten ferrochrome
+			Chromium_Solid = ElementInfo.Solid("AIO_Chromium_Solid", "solid_chromium_kanim", CHROMIUM_COLOR),
+			Chromium_Liquid = ElementInfo.Liquid("AIO_Chromium_Liquid", CHROMIUM_COLOR),
+			Chromium_Gas = ElementInfo.Gas("AIO_Chromium_Gas", CHROMIUM_COLOR),
+			///Stainless steel
+			StainlessSteel_Solid = ElementInfo.Solid("AIO_StainlessSteel_Solid", "solid_stainless_steel_kanim", STAINLESSSTEEL_COLOR),
+			///alloy of nickel and iron
+			Invar_Solid = ElementInfo.Solid("AIO_Invar_Solid", "solid_invar_kanim", INVAR_COLOR)
 			;
-
-
 
 		//Chemical Processing Bio Chemistry
 		public static ElementInfo
@@ -139,10 +171,24 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			Rottable.AtmosphereModifier.Add((int)element, quality);
 		}
 
-		public static HashSet<Substance> ChemicalProcessing_IO_Elements, ChemicalProcessing_BioChem_Elements;
-
+		public static HashSet<Substance> ChemicalProcessing_IO_Elements = [], ChemicalProcessing_BioChem_Elements = [];
+		public static HashSet<SimHashes> ChemicalProcessing_IO_ElementIds = [], ChemicalProcessing_BioChem_ElementIds = [];
+		public static HashSet<SimHashes> DisabledModElements = [];
+		public static HashSet<Tag> DisabledModElementTags = [];
+		static void HideElement(Element element)
+		{
+			element.disabled = true;
+			element.oreTags = element.oreTags.Append(GameTags.HideFromCodex);
+			element.oreTags = element.oreTags.Append(GameTags.DeprecatedContent);
+			element.oreTags = element.oreTags.Append(GameTags.HideFromSpawnTool);
+			DisabledModElements.Add(element.id);
+			DisabledModElementTags.Add(element.id.CreateTag());
+			//SgtLogger.l("hiding " + element.name);
+		}
 		public static void RegisterSubstances(List<Substance> list)
 		{
+			var oreMaterial = list.Find(e => e.elementID == SimHashes.AluminumOre).material;
+
 			ChemicalProcessing_IO_Elements = new HashSet<Substance>()
 			{
 				BaseGradeSand_Solid.CreateSubstanceFromElementTinted(SimHashes.FoolsGold),
@@ -150,14 +196,16 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				LowGradeSand_Solid.CreateSubstanceFromElementTinted(SimHashes.Cuprite),
 
 				Ammonia_Solid.CreateSubstanceFromElementTinted(SimHashes.SolidOxygen),
-				Ammonia_Liquid.CreateSubstance(),
+				Ammonia_Liquid.CreateSubstance().MakeLiquidifedAtmosphericGas(),
 				Ammonia_Gas.CreateSubstance(),
 
 				AmmoniumSalt_Solid.CreateSubstanceFromElementTinted(SimHashes.SolidOxygen),
-				AmmoniumWater_Liquid.CreateSubstance(),
+				AmmoniumWater_Liquid.CreateSubstance().CausticSwirls(),
 
-				Argentite_Solid.CreateSubstanceFromElementTinted(SimHashes.Electrum, SILVER_COLOR),
-				Aurichalcite_Solid.CreateSubstanceFromElementTinted(SimHashes.Lead),
+				//Argentite_Solid.CreateSubstanceFromElementTinted(SimHashes.Electrum, SILVER_COLOR),
+				Argentite_Solid.CreateSubstance(true,oreMaterial),
+				//Aurichalcite_Solid.CreateSubstanceFromElementTinted(SimHashes.Lead),
+				Aurichalcite_Solid.CreateSubstance(true,oreMaterial),
 				Borax_Solid.CreateSubstanceFromElementTinted(SimHashes.SolidCarbonDioxide),
 				Brass_Solid.CreateSubstanceFromElementTinted(SimHashes.Aluminum),
 				CarbonFiber_Solid.CreateSubstanceFromElementTinted(SimHashes.Algae),
@@ -165,54 +213,69 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				ConcreteBlock_Solid.CreateSubstanceFromElementTinted(SimHashes.Aerogel),
 				FiberGlass_Solid.CreateSubstanceFromElementTinted(SimHashes.Fullerene),
 				Isopropane_Gas.CreateSubstance(),
-				Galena_Solid.CreateSubstanceFromElementTinted(SimHashes.Rust),
+				//Galena_Solid.CreateSubstanceFromElementTinted(SimHashes.Rust),
 				MeteorOre_Solid.CreateSubstanceFromElementTinted(SimHashes.CrushedRock),
-				NitricAcid_Liquid.CreateSubstance(),
 				OilShale_Solid.CreateSubstanceFromElementTinted(SimHashes.SolidCrudeOil),
 				PhosphorBronze.CreateSubstanceFromElementTinted(SimHashes.FoolsGold),
 				Plasteel_Solid.CreateSubstanceFromElementTinted(SimHashes.Aluminum),
+
+				Permendur_Solid.CreateSubstanceFromElementTinted(SimHashes.Aluminum),
+				Invar_Solid.CreateSubstanceFromElementTinted(SimHashes.Iron),
+				StainlessSteel_Solid.CreateSubstanceFromElementTinted(SimHashes.Steel),
+
+				ChromiteOre_Solid.CreateSubstanceFromElementTinted(SimHashes.IronOre),
+				FerroChrome_Solid.CreateSubstanceFromElementTinted(SimHashes.Iron),
+				FerroChrome_Liquid.CreateSubstance().MakeMoltenMetal(),
+
+				Chromium_Solid.CreateSubstanceFromElementTinted(SimHashes.Steel),
+				Chromium_Liquid.CreateSubstance().MakeMoltenMetal(),
+				Chromium_Gas.CreateSubstance(),
+
+
 				RawNaturalGas_Gas.CreateSubstance(),
 
 				Silver_Solid.CreateSubstanceFromElementTinted(SimHashes.Gold),
-				Silver_Liquid.CreateSubstance(),
+				Silver_Liquid.CreateSubstance().MakeMoltenMetal(),
 				Silver_Gas.CreateSubstance(),
 
 				Slag_Solid.CreateSubstanceFromElementTinted(SimHashes.Regolith),
-				Slag_Liquid.CreateSubstance(),
+				Slag_Liquid.CreateSubstance().Glows().Opaque().Texture(Substance.SubstanceTexture.Magma),
 
-				SourWater_Liquid.CreateSubstance(),
+				SourWater_Liquid.CreateSubstance().CausticSwirls().Texture(Substance.SubstanceTexture.Polluted),
 
-				SulphuricAcid_Liquid.CreateSubstance(),
+				NitricAcid_Liquid.CreateSubstance().CausticSwirls().Texture(Substance.SubstanceTexture.Thick),
+				SulphuricAcid_Liquid.CreateSubstance().CausticSwirls().Texture(Substance.SubstanceTexture.Thick),
 				SulphuricAcid_Gas.CreateSubstance(),
 
 				ToxicMix_Solid.CreateSubstanceFromElementTinted(SimHashes.Clay),
-				ToxicMix_Liquid.CreateSubstance(),
+				ToxicMix_Liquid.CreateSubstance().CausticSwirls().Texture(Substance.SubstanceTexture.PollutedBrine),
 				ToxicMix_Gas.CreateSubstance(),
 
 				Zinc_Solid.CreateSubstanceFromElementTinted(SimHashes.Gold),
-				Zinc_Liquid.CreateSubstance(),
-				Zinc_Gas.CreateSubstance(),
+				//Zinc_Liquid.CreateSubstance(),
+				//Zinc_Gas.CreateSubstance(),
 
 				//unburied from older version:
 				Nitrogen_Solid.CreateSubstanceFromElementTinted(SimHashes.SolidHydrogen),
-				Nitrogen_Liquid.CreateSubstance(),
+				Nitrogen_Liquid.CreateSubstance().MakeLiquidifedAtmosphericGas(),
 				Nitrogen_Gas.CreateSubstance(),
 			};
+			ChemicalProcessing_IO_ElementIds = ChemicalProcessing_IO_Elements.Select(e => e.elementID).ToHashSet();
 
 			ChemicalProcessing_BioChem_Elements = new HashSet<Substance>()
 			{
 				BioDiesel_Solid.CreateSubstanceFromElementTinted(SimHashes.SuperInsulator),
-				BioDiesel_Liquid.CreateSubstance(),
+				BioDiesel_Liquid.CreateSubstance().CausticSwirls().Texture(Substance.SubstanceTexture.Oil),
 
 				BioMass_Solid.CreateSubstanceFromElementTinted(SimHashes.Algae),
 
 				BioPlastic_Solid.CreateSubstanceFromElementTinted(SimHashes.Polypropylene),
 
 				VegetableOil_Solid.CreateSubstanceFromElementTinted(SimHashes.Isoresin),
-				VegetableOil_Liquid.CreateSubstance(),
+				VegetableOil_Liquid.CreateSubstance().CausticSwirls().Texture(Substance.SubstanceTexture.Oil),
 				VegetableOil_Gas.CreateSubstance(),
 			};
-
+			ChemicalProcessing_BioChem_ElementIds = ChemicalProcessing_BioChem_Elements.Select(e => e.elementID).ToHashSet();
 			list.AddRange(ChemicalProcessing_IO_Elements);
 			list.AddRange(ChemicalProcessing_BioChem_Elements);
 
@@ -328,14 +391,48 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			}
 		}
 
-		public static void ClearReenabledVanillaElementCodexTags(ref List<ElementLoader.ElementEntry> elementList)
+		public static void HideDisabledWaters()
+		{
+			bool noChemprocIO = !Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled;
+
+			var waters = PLANTS.SAFE_ELEMENTS.AllWaters.ToList();
+			waters.RemoveAll(e => noChemprocIO && ChemicalProcessing_IO_ElementIds.Contains(e));
+			PLANTS.SAFE_ELEMENTS.AllWaters = waters.ToArray();
+
+			var murkyWaters = PLANTS.SAFE_ELEMENTS.MurkyWaters.ToList();
+			murkyWaters.RemoveAll(e => noChemprocIO && ChemicalProcessing_IO_ElementIds.Contains(e));
+			PLANTS.SAFE_ELEMENTS.MurkyWaters = murkyWaters.ToArray();
+		}
+
+		public static void HideDisabledModElements()
+		{
+			bool noChemprocIO = !Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled;
+			bool noChemprocBiochem = !Config.Instance.ChemicalProcessing_BioChemistry_Enabled;
+			if (noChemprocIO)
+				SgtLogger.l(ChemicalProcessing_IO_Elements.Count + " elements in disabled Chemproc IO, hiding them");
+			if (noChemprocBiochem)
+				SgtLogger.l(ChemicalProcessing_BioChem_Elements.Count + " elements in disabled Chemproc biochem, hiding them");
+
+			foreach (var element in ElementLoader.elements)
+			{
+				if (noChemprocIO && ChemicalProcessing_IO_ElementIds.Contains(element.id))
+					HideElement(element);
+				if (noChemprocBiochem && ChemicalProcessing_BioChem_ElementIds.Contains(element.id))
+					HideElement(element);
+			}
+		}
+
+
+		public static void ClearReenabledVanillaElementCodexTags(ref List<ElementData.ElementEntry> elementList)
 		{
 			HashSet<string> ToUnhide = [];
-			
+
 
 			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
 			{
 				UnhideElement(SimHashes.Syngas);
+				UnhideElement(SimHashes.MoltenSyngas);
+				UnhideElement(SimHashes.SolidSyngas);
 
 				UnhideElement(SimHashes.Propane);
 				UnhideElement(SimHashes.LiquidPropane);
@@ -359,9 +456,10 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				UnhideElement(SimHashes.Brick);
 				UnhideElement(SimHashes.Cement);
 			}
-			foreach(var element in elementList)
+
+			foreach (var element in elementList)
 			{
-				if(ToUnhide.Contains(element.elementId) && element.tags != null)
+				if (ToUnhide.Contains(element.elementId) && element.tags != null)
 				{
 					var oreTags = element.tags.ToList();
 					oreTags.Remove(GameTags.HideFromCodex.ToString());
@@ -373,58 +471,101 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			{
 				ToUnhide.Add(element.ToString());
 			}
+
 		}
 
 		static void FixCachedStateTransitions()
 		{
 			var isopropane = ElementLoader.FindElementByHash(Isopropane_Gas);
 			if (isopropane != null)
-				isopropane.highTempTransition =  ElementLoader.FindElementByHash(SimHashes.Propane);
+				isopropane.highTempTransition = ElementLoader.FindElementByHash(SimHashes.Propane);
+		}
+
+		static Dictionary<SimHashes, bool> CachedModElements = [];
+		public static bool IsModElement(SimHashes element)
+		{
+			if (CachedModElements.TryGetValue(element, out var isModElement))
+				return isModElement;
+
+			bool modElement = false;
+			if (ChemicalProcessing_IO_Elements.Any(s => s.elementID == element))
+				modElement = true;
+			else if (ChemicalProcessing_BioChem_Elements.Any(s => s.elementID == element))
+				modElement = true;
+
+			CachedModElements.Add(element, modElement);
+			return modElement;
 		}
 
 		internal static void ModifyExistingElements()
 		{
 			PlasticGroup = ElementGrouping.GroupAllWith(GameTags.Plastic);
+			bool ChemProcEnabled = Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled;
+			bool HPA_Enabled = Config.Instance.HighPressureApplications_Enabled;
 
-			if(Config.Instance.MineralProcessing_Metallurgy_Enabled)
+			if (Config.Instance.MineralProcessing_Metallurgy_Enabled)
 			{
 				AddTagToElementAndEnable(SimHashes.Hydrogen, ModAssets.Tags.AIO_CarrierGas);
 				AddTagToElementAndEnable(SimHashes.Helium, ModAssets.Tags.AIO_CarrierGas);
 			}
 
-			if (Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			///needs to always be active or fullerene page crashes
+			FixCachedStateTransitions();
+
+			if (ChemProcEnabled || (Config.Instance.HPA_HardenedAlloy && HPA_Enabled))
+				AddTagToElementAndEnable(SimHashes.TempConductorSolid, ModAssets.Tags.AIO_HardenedAlloy);
+
+			if (ChemProcEnabled)
 			{
 				//=[ SYNGAS ENABLING PATCH ]===============================================
 				AddTagToElementAndEnable(SimHashes.Syngas, GameTags.CombustibleGas);
+				AddTagToElementAndEnable(SimHashes.MoltenSyngas, GameTags.CombustibleLiquid);
 
 				//=[ PROPANE PATCH ]=======================================================
 				AddTagToElementAndEnable(SimHashes.Propane, GameTags.CombustibleGas);
 				AddTagToElementAndEnable(SimHashes.LiquidPropane);
 				AddTagToElementAndEnable(SimHashes.SolidPropane);
 
-				FixCachedStateTransitions();
 
-				//=[ NAPHTHA PATCH ]=======================================================
-				AddTagToElementAndEnable(SimHashes.Naphtha, GameTags.CombustibleLiquid);
+				////=[ NAPHTHA PATCH ]=======================================================
+				///disabled, its kinda op
+				//AddTagToElementAndEnable(SimHashes.Naphtha, GameTags.CombustibleLiquid);
 
 				//=[ ENABLING ELECTRUM ]===================================================
+
+				var gold = ElementLoader.FindElementByHash(SimHashes.Gold);
+				var silver = ElementLoader.FindElementByHash(ModElements.Silver_Solid);
+				float ratio = 0.6f;
+				float highTempLerp = Mathf.Lerp(silver.highTemp, gold.highTemp, ratio);
+
 				Element electrum_material = ElementLoader.FindElementByHash(SimHashes.Electrum);
-				electrum_material.highTempTransitionOreID = ModElements.Silver_Solid;
+				electrum_material.highTemp = highTempLerp;
+				electrum_material.highTempTransitionTarget = ModElements.Silver_Liquid;
+				electrum_material.highTempTransition = ElementLoader.FindElementByHash(Silver_Liquid);
+				electrum_material.highTempTransitionOreID = SimHashes.Gold;
 				electrum_material.highTempTransitionOreMassConversion = 0.6f;
 				electrum_material.disabled = false;
+				electrum_material.oreTags = electrum_material.oreTags.Append(GameTags.UseSmeltingByproducts).ToArray();
+
+				//PYRITE: add sulphur physically accurate percentage
+				var pyriteElement = ElementLoader.FindElementByHash(SimHashes.FoolsGold);
+				pyriteElement.highTempTransitionOreID = SimHashes.Sulfur;
+				pyriteElement.highTempTransitionOreMassConversion = 0.53f;
+				pyriteElement.oreTags = pyriteElement.oreTags.Append(GameTags.UseSmeltingByproducts).ToArray();
+
 
 				//=[ BITUMEN PATCH ]=======================================================
-				Element bitumen_material = ElementLoader.FindElementByHash(SimHashes.Bitumen);
-				bitumen_material.materialCategory = GameTags.ManufacturedMaterial;
-				AddTagToElementAndEnable(SimHashes.PhosphateNodules, GameTags.ManufacturedMaterial);
+				AddTagsToElementAndEnable(SimHashes.Bitumen, [GameTags.ManufacturedMaterial, GameTags.BuildableAny], true);
 
 				//=[ PHOSPHATE NODULES PATCH ]================================================
 				AddTagToElementAndEnable(SimHashes.PhosphateNodules, GameTags.ConsumableOre);
 
 				//=[ MAFIC ROCK PATCH ]==========================================================
 				AddTagToElementAndEnable(SimHashes.MaficRock, GameTags.Crushable);
+
+				///add hardened alloy tag to thermium
 			}
-			if (Config.Instance.DupesEngineering_Enabled || Config.Instance.DupesMachinery_Enabled || Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled)
+			if (Config.Instance.DupesEngineering_Enabled || Config.Instance.DupesMachinery_Enabled || ChemProcEnabled)
 			{
 				//=[ CRUSHED ROCK PATCH ]====================================================
 				Element crushedRock_material = ElementLoader.FindElementByHash(SimHashes.CrushedRock);
@@ -432,10 +573,14 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 				AddTagToElementAndEnable(SimHashes.CrushedRock, GameTags.ConsumableOre);
 			}
 			if (DlcManager.IsExpansion1Active() && Config.Instance.NuclearProcessing_Enabled)
-			{//=[ ENABLING RADIUM ]===================================================
-				AddTagToElementAndEnable(SimHashes.Radium, GameTags.ConsumableOre);
+			{
+				//=[ ENABLING RADIUM ]===================================================
+				AddTagToElementAndEnable(SimHashes.Radium, GameTags.ConsumableOre, true);
 				//=[ ENABLING YellowCake ]===================================================
-				AddTagToElementAndEnable(SimHashes.Yellowcake, GameTags.ManufacturedMaterial);
+				AddTagToElementAndEnable(SimHashes.Yellowcake, GameTags.ManufacturedMaterial, true);
+
+				AddTagToElementAndEnable(SimHashes.UraniumOre, ModAssets.Tags.AIO_RadEmitterInputMaterial);
+				AddTagToElementAndEnable(SimHashes.EnrichedUranium, ModAssets.Tags.AIO_RadEmitterInputMaterial);
 			}
 
 			if (Config.Instance.DupesEngineering_Enabled)
@@ -456,24 +601,112 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 
 			// adding combustible solid tag to coal and peat
 			AddTagToElementAndEnable(SimHashes.Carbon, GameTags.CombustibleSolid);
+			AddTagToElementAndEnable(SimHashes.RefinedCarbon, GameTags.CombustibleSolid);
 			AddTagToElementAndEnable(SimHashes.Peat, GameTags.CombustibleSolid);
-		}
-		static void AddTagToElementAndEnable(SimHashes element, Tag? tag = null) => AddTagsToElementAndEnable(element, tag.HasValue ? [tag.Value] : null);
+			AddTagToElementAndEnable(SimHashes.RefinedLipid, ModAssets.Tags.AIO_BioFuel);
 
-		static void AddTagsToElementAndEnable(SimHashes element, Tag[] tags = null)
+			AddTagToElementAndEnable(SimHashes.CarbonDioxide, ModAssets.Tags.SodaFountainGas);
+
+			//SgtLogger.l("Amount of elements with an atmosphere modifier: " + Rottable.AtmosphereModifier.Count);
+			foreach (var atmosphereModifier in Rottable.AtmosphereModifier)
+			{
+				//SgtLogger.l("Atmosphere modifier for element " + ((SimHashes)atmosphereModifier.Key).ToString() + " is " + atmosphereModifier.Value.ToString());
+				if (atmosphereModifier.Value != Rottable.RotAtmosphereQuality.Sterilizing)
+					continue;
+				var elementId = (SimHashes)atmosphereModifier.Key;
+				var element = ElementLoader.FindElementByHash(elementId);
+				if (element == null || !element.IsGas || element.lowTemp > UtilMethods.GetKelvinFromC(95))
+					continue;
+
+				AddTagToElementAndEnable(elementId, ModAssets.Tags.AIO_SterileAtmosphere);
+			}
+
+			foreach (var element in ElementLoader.elements)
+			{
+				if (element.HasTag(ModAssets.Tags.AIO_SterileAtmosphere))
+					SterilizingElements.Add(element.id);
+			}
+		}
+		public static HashSet<SimHashes> SterilizingElements = [];
+
+		static Dictionary<byte, HashSet<SimHashes>> DiseaseKilledByElementsCache = null;
+
+		public static bool DoesDiseaseKillGerm(byte diseaseIdx, SimHashes element)
+		{
+			if (DiseaseKilledByElementsCache == null)
+				InitializeSterileGermKilling();
+			return DiseaseKilledByElementsCache.TryGetValue(diseaseIdx, out var cached) && cached.Contains(element);
+
+		}
+		public static void InitializeSterileGermKilling()
+		{
+			SgtLogger.l("Caching Disease infos");
+			DiseaseKilledByElementsCache = [];
+			var diseases = Db.Get().Diseases;
+			foreach (var disease in diseases.resources)
+			{
+				DiseaseKilledByElementsCache[diseases.GetIndex(disease.id)] = [];
+
+				var rules = disease.exposureRules;
+				if (rules == null)
+					continue;
+				foreach (var elementId in SterilizingElements)
+				{
+					var element = ElementLoader.FindElementByHash(elementId);
+					if (element == null)
+					{
+						SgtLogger.warning("Could not find element " + elementId);
+						continue;
+					}
+
+					foreach (var rule in rules)
+					{
+						if (rule.Test(element))
+						{
+							if (!rule.populationHalfLife.HasValue)
+								continue;
+							var halfLife = rule.populationHalfLife.Value;	
+
+							if(halfLife > 0 && halfLife != float.PositiveInfinity)
+							{
+								SgtLogger.l(disease.Name + " dies on " + element.id);
+								DiseaseKilledByElementsCache[diseases.GetIndex(disease.id)].Add(elementId);
+							}
+						}
+					}					
+				}
+			}
+		}
+
+		static void AddTagToElementAndEnable(SimHashes element, Tag? tag = null, bool setMatCat = false) => AddTagsToElementAndEnable(element, tag.HasValue ? [tag.Value] : null, setMatCat);
+
+		static void AddTagsToElementAndEnable(SimHashes element, Tag[] tags = null, bool setMatCat = false)
 		{
 			var elementMaterial = ElementLoader.FindElementByHash(element);
 			if (elementMaterial == null)
 				return;
 			elementMaterial.disabled = false;
 
-			if(tags == null || tags.Length == 0)
+			if (tags == null || tags.Length == 0)
 				return;
+
+			if (setMatCat)
+			{
+				elementMaterial.materialCategory = tags.FirstOrDefault();
+			}
 
 			if (elementMaterial.oreTags == null)
 				elementMaterial.oreTags = tags;
-			else if (tags.Any())
-				elementMaterial.oreTags = elementMaterial.oreTags.Concat(tags).ToArray();
+
+			List<Tag> newTags = new List<Tag>();
+			foreach (var tag in tags)
+			{
+				if (elementMaterial.oreTags.Contains(tag))
+					continue;
+				newTags.Add(tag);
+			}
+			if (tags.Any())
+				elementMaterial.oreTags = elementMaterial.oreTags.Concat(newTags).ToArray();
 		}
 
 		public static void AddElementOverheatModifier(SimHashes element, float degreeIncrease)
@@ -496,8 +729,19 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 		}
 		internal static void ConfigureElements()
 		{
+			if (Config.Instance.ChemicalProcessing_BioChemistry_Enabled)
+			{
+				//Warning: this needs to be done after Db.Init()!
+				var veggyOilLubeEffect = BionicOilMonitor.CreateFreshOilEffectVariation(VegetableOil_Liquid.Tag.ToString(), -1f / 60f, 3f);
+				//power delta doesnt work, its handled in BionicBatteryMonitor.DischargeUpdate
+				//veggyOilLubeEffect.Add(new AttributeModifier(Db.Get().Amounts.BionicInternalBattery.deltaAttribute.Id, stressBonus, global::STRINGS.DUPLICANTS.MODIFIERS.FRESHOIL.NAME));
+				BionicOilMonitor.LUBRICANT_TYPE_EFFECT[VegetableOil_Liquid] = veggyOilLubeEffect;
+			}
+
+
+
 			AddElementOverheatModifier(ConcreteBlock_Solid, 100);
-			AddElementDecorModifier(ConcreteBlock_Solid, -0.25f);
+			AddElementDecorModifier(ConcreteBlock_Solid, -0.15f);
 
 			AddElementOverheatModifier(SimHashes.Brick, 100);
 			AddElementDecorModifier(SimHashes.Brick, 0.1f);
@@ -507,14 +751,15 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			AddElementOverheatModifier(Brass_Solid, 80);
 
 			//=: Giving Galena Temperature modifications :==============================================================
-			AddElementDecorModifier(Galena_Solid, 0.1f);
-			AddElementOverheatModifier(Galena_Solid, -30);
+			AddElementDecorModifier(SimHashes.Galena, 0.1f);
+			AddElementOverheatModifier(SimHashes.Galena, -30);
 
 			//=: Giving Carbon Fibre Temperature modifications :========================================================
 			AddElementOverheatModifier(CarbonFiber_Solid, 5000);
 
 			//=: Giving Plasteel Temperature modifications :============================================================
-			AddElementOverheatModifier(Plasteel_Solid, 800);
+			AddElementOverheatModifier(Plasteel_Solid, 400);
+			//AddElementOverheatModifier(Plasteel_Solid, 800);
 
 
 			float silverDegreeBonus = 40;
@@ -536,9 +781,91 @@ namespace RonivansLegacy_ChemicalProcessing.Content.ModDb
 			AddElementOverheatModifier(SimHashes.Electrum, silverDegreeBonus);
 
 			///mirroring brass, less heat because it contains lead, compensating with higher decor
-			AddElementDecorModifier(PhosphorBronze, 0.35f);
-			AddElementOverheatModifier(PhosphorBronze, 30);
+			AddElementDecorModifier(PhosphorBronze, 0.5f);
+			AddElementOverheatModifier(PhosphorBronze, 35);
+
+			///permendur, cobalt+iron based "steel lite"
+			AddElementOverheatModifier(Permendur_Solid, 125);
+			AddElementDecorModifier(Permendur_Solid, 0.20f);
+
+
+			///the following values are somewhat WIP and bound to change.
+
+			///invar: mirror permendur
+			AddElementOverheatModifier(Invar_Solid, 125);
+			AddElementDecorModifier(Invar_Solid, 0.20f);
+
+			///chromite ore, unrefined ferrochrome
+			AddElementOverheatModifier(ChromiteOre_Solid, 75);
+			AddElementDecorModifier(ChromiteOre_Solid, 0.30f);
+
+			///ferrochrome, iron+chromium alloy
+			AddElementOverheatModifier(FerroChrome_Solid, 150);
+			AddElementDecorModifier(FerroChrome_Solid, 0.60f);
+
+			///raw chromium,
+			AddElementOverheatModifier(Chromium_Solid, 225);
+			AddElementDecorModifier(Chromium_Solid, 1.00f);
+
+			///stainless steel, iron+chromium+nickel alloy, the "better" steel
+			AddElementOverheatModifier(StainlessSteel_Solid, 250);
+			AddElementDecorModifier(StainlessSteel_Solid, 0.75f);
 		}
 
+		internal static void RegisterTraitElementBandModifications()
+		{
+			foreach (var worldTrait in ProcGen.SettingsCache.GetCachedWorldTraits())
+			{
+				if (worldTrait.elementBandModifiers == null || !worldTrait.elementBandModifiers.Any())
+					continue;
+				var copperOreMods = worldTrait.elementBandModifiers.FirstOrDefault(modifier => modifier.element == SimHashes.Cuprite.ToString());
+
+				if (copperOreMods != null)
+				{
+					float massMult = copperOreMods.massMultiplier;
+					float bandMult = copperOreMods.bandMultiplier;
+
+					foreach (var element in RefinementRecipeHelper.GetAllOres())
+					{
+						if (worldTrait.elementBandModifiers.Any(band => band.element == element.id.ToString()))
+							continue;
+
+						///is an ore and not an alloy
+						if (element.HasTag(GameTags.Metal) && !element.HasTag(GameTags.RefinedMetal))
+						{
+							SgtLogger.l("adding " + element.id + " ore band multiplier to " + worldTrait.filePath);
+							worldTrait.elementBandModifiers.Add(new() { element = element.id.ToString(), bandMultiplier = bandMult, massMultiplier = massMult });
+						}
+					}
+				}
+			}
+		}
+
+		internal static void LoadYaml(ref List<ElementEntry> result)
+		{
+			try
+			{
+				foreach (var file in new DirectoryInfo(Path.Combine(IO_Utils.ModPath, "mod_elements")).GetFiles("*.yaml"))
+				{
+					var fileName = file.Name;
+					if (fileName.StartsWith("~") || fileName.StartsWith("."))
+					{
+						continue;
+					}
+					if (KYaml.LoadFile<ElementEntryCollection>(file.FullName, out ElementEntryCollection elementCollection, (KYaml.ErrorHandler)((path, exception) => { })))
+					{
+						result.AddRange(elementCollection.elements);
+					}
+					else
+					{
+						SgtLogger.error("Failed to load custom elements from yaml: " + file.FullName);
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				SgtLogger.error("Failed to load custom elements from yaml: " + e);
+			}
+		}
 	}
 }

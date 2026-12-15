@@ -25,13 +25,13 @@ namespace Imalas_TwitchChaosEvents.Events
 
 			if (TargetWorld == null)
 			{
-				ToastManager.InstantiateToast(
+				ToastHelper.InstantiateToast(
 		  STRINGS.CHAOSEVENTS.HUNGRYROACHES.TOAST,
 		   STRINGS.CHAOSEVENTS.HUNGRYROACHES.EVENTFAIL);
 				return;
 			}
 
-			ToastManager.InstantiateToast(
+			ToastHelper.InstantiateToast(
 				STRINGS.CHAOSEVENTS.HUNGRYROACHES.TOAST,
 				 string.Format(STRINGS.CHAOSEVENTS.HUNGRYROACHES.TOASTTEXT, TargetWorld.GetProperName())
 				 );
@@ -41,7 +41,7 @@ namespace Imalas_TwitchChaosEvents.Events
 			List<Pickupable> pickupables = TargetWorld.worldInventory.GetPickupables(GameTags.Edible).ToList();
 			if (pickupables != null)
 			{
-				for (int i = pickupables.Count - 1; i > 0; --i)
+				for (int i = pickupables.Count - 1; i >= 0; --i)
 				{
 
 					var item = pickupables[i];

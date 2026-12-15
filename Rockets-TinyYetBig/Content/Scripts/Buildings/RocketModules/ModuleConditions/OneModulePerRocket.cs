@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace Rockets_TinyYetBig.Behaviours
 {
@@ -9,16 +10,19 @@ namespace Rockets_TinyYetBig.Behaviours
 		{
 			moduleID = id;
 		}
+		static readonly List<GameObject> _modulesPool = [];
 		public override bool EvaluateCondition(
 			GameObject existingModule,
 			BuildingDef selectedPart,
 			SelectModuleCondition.SelectionContext selectionContext)
 		{
-			if ((Object)existingModule == (Object)null)
+			if (existingModule == null|| !existingModule.TryGetComponent<AttachableBuilding>(out var attachable))
 				return true;
-			foreach (GameObject gameObject in AttachableBuilding.GetAttachedNetwork(existingModule.GetComponent<AttachableBuilding>()))
+			_modulesPool.Clear();
+			AttachableBuilding.CollectAttachedBuildings(attachable, _modulesPool);
+			foreach (GameObject gameObject in _modulesPool)
 			{
-				if ((selectionContext != SelectModuleCondition.SelectionContext.ReplaceModule || !((Object)gameObject == (Object)existingModule.gameObject)) && gameObject.HasTag(RTGModuleConfig.RTB_RTG) || (Object)gameObject.GetComponent<BuildingUnderConstruction>() != (Object)null && gameObject.GetComponent<BuildingUnderConstruction>().Def.BuildingComplete.PrefabID() == moduleID)
+				if ((selectionContext != SelectModuleCondition.SelectionContext.ReplaceModule || !(gameObject == existingModule.gameObject)) && gameObject.HasTag(RTGModuleConfig.RTB_RTG) || gameObject.GetComponent<BuildingUnderConstruction>() != null && gameObject.GetComponent<BuildingUnderConstruction>().Def.BuildingComplete.PrefabID() == moduleID)
 					return false;
 			}
 			return true;

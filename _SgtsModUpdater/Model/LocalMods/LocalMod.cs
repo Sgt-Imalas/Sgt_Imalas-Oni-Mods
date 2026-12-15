@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.IO;
 
 namespace _SgtsModUpdater.Model.LocalMods
 {
@@ -19,13 +14,11 @@ namespace _SgtsModUpdater.Model.LocalMods
         public string DllVersion = string.Empty;
         public bool Deletable => ModType.ToUpperInvariant() == "LOCAL"; //no steam mod deletion!
 
-
 		public LocalMod(ModYaml modYaml, ModInfoYaml modInfoYaml, string path)
         {
             FolderPath = path;
 			ModInfoYaml = modInfoYaml;
             ModYaml = modYaml;
-
             ModType = new DirectoryInfo(path).Parent.Name;
         }
     }

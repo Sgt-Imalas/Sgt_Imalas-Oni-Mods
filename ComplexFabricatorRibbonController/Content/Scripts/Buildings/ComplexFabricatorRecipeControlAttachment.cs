@@ -2,19 +2,19 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using KSerialization;
 using ComplexFabricatorRibbonController.Content.Defs.Buildings;
 using UnityEngine;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
+using System.Runtime.InteropServices;
 
 namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 {
-	class ComplexFabricatorRecipeControlAttachment : KMonoBehaviour
+	class ComplexFabricatorRecipeControlAttachment : KMonoBehaviour//, ICheckboxControl
 	{
 		[MyCmpReq] LogicPorts logicPorts;
+		[MyCmpReq] BuildingComplete building;
 		[MyCmpGet] KSelectable selectable;
 		[MyCmpGet] KBatchedAnimController kbac;
 
@@ -27,54 +27,123 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 		[Serialize]
 		public string[] selectedRecipeIds = [null, null, null, null];
 		bool[] RibbonBits = null;
+		bool[] noSelectedRecipesWithOnBits = [false, false, false, false];
+
+		bool anyGreenBitNoRecipe = false;
 
 		public int Cell => _cell;
 		private int _cell = -1;
+		private int handle = -1;
+		private HandleVector<int>.Handle partitionerEntry;
+		Coroutine PendingReattachmentCheck = null;
 
 		public override void OnSpawn()
 		{
 			_cell = Grid.PosToCell(this);
 			base.OnSpawn();
 			TryReattach();
+			handle = Subscribe((int)GameHashes.LogicEvent, OnLogicValueChanged);
 			AllAttachments.Add(this);
-			Subscribe((int)GameHashes.LogicEvent, OnLogicValueChanged);
+			partitionerEntry = GameScenePartitioner.Instance.Add("ComplexFabricatorRecipeControlAttachment.RefreshAttachement", (object)this.gameObject, building.GetExtents(), GameScenePartitioner.Instance.objectLayers[(int)ObjectLayer.Building], (ctx, data) => (ctx as ComplexFabricatorRecipeControlAttachment).OnAttachableBuildingChanged(data), this);
+
+			UpdateSymbolColors();
+			StartCoroutine(FrameDelayedSpawn());
+		}
+		IEnumerator FrameDelayedSpawn()
+		{
+			yield return null;
+			TryReattach();
+			RefreshStatusItems();
 			UpdateSymbolColors();
 			RefreshRecipeOrders();
 		}
 		public override void OnCleanUp()
 		{
+			if (PendingReattachmentCheck != null)
+				StopCoroutine(PendingReattachmentCheck);
+			GameScenePartitioner.Instance.Free(ref this.partitionerEntry);
 			AllAttachments.Remove(this);
 			base.OnCleanUp();
-			Unsubscribe((int)GameHashes.LogicEvent, OnLogicValueChanged);
+			Unsubscribe(handle);
 		}
 
-		void SetStatusItem()
+		void RefreshStatusItems()
 		{
-			selectable.SetStatusItem(Db.Get().StatusItemCategories.Role, HasParentFab ? null : ModAssets.NotAttachedToFabricator);
+			selectable.SetStatusItem(Db.Get().StatusItemCategories.Role, HasParentFab ? null : ModAssets.StatusItems.NotAttachedToFabricator);
+			selectable.SetStatusItem(Db.Get().StatusItemCategories.Power, anyGreenBitNoRecipe ? ModAssets.StatusItems.GreenBitNoRecipe : null, this);
+		}
+		public static string GreenBitRecipeCallback(string text, object data)
+		{
+			if (data is not ComplexFabricatorRecipeControlAttachment attachment)
+				return text;
+			var builder = KleiStringBuilder.BorrowFromPool();
+
+			var recipeCount = attachment.selectedRecipeIds.Length;
+			for (int i = 0; i < recipeCount; i++)
+			{
+				bool bitAffected = attachment.noSelectedRecipesWithOnBits[i];
+				if (bitAffected)
+				{
+					builder.Append(i + 1);
+					if (i < recipeCount - 1)
+						builder.Append(',');
+				}
+			}
+			return string.Format(text, builder.TakeContent());
 		}
 
 		void RefreshRecipeOrders()
 		{
-			SetStatusItem();
-			if (!HasParentFab)
+			if(ParentFab == null)
 				return;
+
+			var recipeManager = ComplexRecipeManager.Get();
+			anyGreenBitNoRecipe = false;
 
 			for (int i = 0; i < selectedRecipeIds.Length; i++)
 			{
-				if (selectedRecipeIds[i] == null)
-					continue;
-				var recipe = ComplexRecipeManager.Get().GetRecipe(selectedRecipeIds[i]);
-				if (recipe == null)
-					continue;
 				bool bitOn = GetBitState(i);
+
+				if (selectedRecipeIds[i] == null)
+				{
+					if (bitOn)
+						anyGreenBitNoRecipe = true;
+					noSelectedRecipesWithOnBits[i] = true;
+					continue;
+				}
+				var recipe = recipeManager.GetRecipe(selectedRecipeIds[i]);
+				if (recipe == null)
+				{
+					if (bitOn)
+						anyGreenBitNoRecipe = true;
+					noSelectedRecipesWithOnBits[i] = true;
+					continue;
+				}
+				noSelectedRecipesWithOnBits[i] = false;
 				ParentFab.SetRecipeQueueCount(recipe, bitOn ? ComplexFabricator.QUEUE_INFINITE : 0);
 			}
+			RefreshStatusItems();
 		}
 
 		public void Detatch()
 		{
 			ParentFab = null;
-			SetStatusItem();
+			RefreshStatusItems();
+		}
+
+		void OnAttachableBuildingChanged(object _)
+		{
+			if (PendingReattachmentCheck != null)
+				return;
+			PendingReattachmentCheck = StartCoroutine(DelayedReattach());
+		}
+
+		IEnumerator DelayedReattach()
+		{
+			yield return null;
+			TryReattach();
+			RefreshStatusItems();
+			PendingReattachmentCheck = null;
 		}
 
 		public void TryReattach()
@@ -101,14 +170,12 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 			}
 			var recipeIds = ParentFab.GetRecipes().Select(r => r.id).ToHashSet();
 
-			if (selectedRecipeIds[0] != null && !recipeIds.Contains(selectedRecipeIds[0]))
-				selectedRecipeIds[0] = null;
-			if (selectedRecipeIds[1] != null && !recipeIds.Contains(selectedRecipeIds[1]))
-				selectedRecipeIds[1] = null;
-			if (selectedRecipeIds[2] != null && !recipeIds.Contains(selectedRecipeIds[2]))
-				selectedRecipeIds[2] = null;
-			if (selectedRecipeIds[3] != null && !recipeIds.Contains(selectedRecipeIds[3]))
-				selectedRecipeIds[3] = null;
+			for (int i = 0; i < selectedRecipeIds.Length; i++)
+			{
+				var recipeId = selectedRecipeIds[i];
+				if (recipeId != null && !recipeIds.Contains(recipeId))
+					selectedRecipeIds[i] = null;
+			}
 			RefreshRecipeOrders();
 		}
 
@@ -210,6 +277,9 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 
 		public ComplexRecipe GetRecipe(int bit)
 		{
+			if (bit < 0 || bit >= selectedRecipeIds.Length)
+				return null;
+
 			if (selectedRecipeIds[bit] == null)
 				return null;
 
@@ -224,7 +294,7 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 				recipeId = recipe.id;
 			}
 
-			if(recipe != null && !ParentFab.GetRecipes().Contains(recipe)) //trying to set a recipe that is not available on this fabricator
+			if (recipe != null && !ParentFab.GetRecipes().Contains(recipe)) //trying to set a recipe that is not available on this fabricator
 				return;
 
 			if (IsRecipeSelected(recipe, out int inUse) && inUse != bit)
@@ -274,6 +344,23 @@ namespace ComplexFabricatorRibbonController.Content.Scripts.Buildings
 			}
 			return null;
 		}
+		#endregion
+		#region checkbox 
+
+		//public string CheckboxTitleKey => throw new NotImplementedException();
+
+		//public string CheckboxLabel => throw new NotImplementedException();
+
+		//public string CheckboxTooltip => throw new NotImplementedException();
+		//public bool GetCheckboxValue()
+		//{
+		//	throw new NotImplementedException();
+		//}
+
+		//public void SetCheckboxValue(bool value)
+		//{
+		//	throw new NotImplementedException();
+		//}
 		#endregion
 	}
 }

@@ -1,6 +1,4 @@
-﻿using Rockets_TinyYetBig.Buildings.CargoBays;
-using Rockets_TinyYetBig.Buildings.Nosecones;
-using UtilLibs;
+﻿using UtilLibs;
 using static Rockets_TinyYetBig.STRINGS.ITEMS.INDUSTRIAL_PRODUCTS;
 using static STRINGS.BUILDINGS.PREFABS;
 using static STRINGS.ELEMENTS;
@@ -26,9 +24,15 @@ namespace Rockets_TinyYetBig
 					public static LocString NAME = FormatAsLink("Deep Space Insight", "RTB_DEEPSPACEINSIGHT");
 					public static LocString NAME_PLURAL = FormatAsLink("Deep Space Insights", "RTB_DEEPSPACEINSIGHT");
 					public static LocString DESC = "Deep space research data that can be processed into " + DEEPSPACERESEARCH.NAME + " points.";
-					public static LocString RECIPE_DESC = NAME_PLURAL+ " generated from analyzing the depths of space with a Deep Space Analyzer";
+					public static LocString RECIPE_DESC = NAME_PLURAL + " generated from analyzing the depths of space with a Deep Space Analyzer";
 				}
-			}			
+				public class RTB_STATIONCORE
+				{
+					public static LocString NAME = FormatAsLink("Graviton Anchor", "RTB_STATIONCORE");
+					public static LocString NAME_PLURAL = FormatAsLink("Graviton Anchors", "RTB_STATIONCORE");
+					public static LocString DESC = "It seems to have the ability to anchor itself at its current position.\nThis can be used to do stuff(todo!)";
+				}
+			}
 		}
 
 		public class ROOMS
@@ -85,6 +89,11 @@ namespace Rockets_TinyYetBig
 				public static LocString RTB_OXIDIZEREFFICIENCY_6 = "Oxidizer Efficiency 6";
 
 				public static LocString KATAIRITE = global::STRINGS.ELEMENTS.KATAIRITE.NAME;
+				public static LocString RTB_ATTACHMENTSLOTSTATIONPARTS = "Orbital Construction Module mounting point";
+				public static LocString RTB_ATTACHMENTSLOTROCKETMODULEUPGRADES = "Module Upgrade Installation Slot";
+
+				public static LocString RTB_BURNABLECARBON = "Burnable Carbon";
+				public static LocString RTB_LIFESUPORTMODULEBUILDING = "Life Support Module";
 			}
 
 		}
@@ -111,13 +120,24 @@ namespace Rockets_TinyYetBig
 		}
 		public class DEEPSPACERESEARCH
 		{
-			public static LocString NAME = FormatAsLink("Deep Space Research",nameof(DEEPSPACERESEARCH));
+			public static LocString NAME = FormatAsLink("Deep Space Research", nameof(DEEPSPACERESEARCH));
 			public static LocString UNLOCKNAME = (PRE_KEYWORD + NAME + PST_KEYWORD + " Capability");
 			public static LocString UNLOCKDESC = ("Allows " + PRE_KEYWORD + NAME + PST_KEYWORD + " points to be accumulated, unlocking higher technology tiers.\nCan be accumulated before research completion via artifact analysis.");
-			public static LocString DESC = FormatAsLink("Deep Space Research", nameof(DEEPSPACERESEARCH)) + " is conducted by analyzing the deeper meanings behind mysterious artefacts found in the vastness of deep space and by conducting deep space analysis research in the low artifical gravity of a space station.";
+			public static LocString DESC = FormatAsLink("Deep Space Research", nameof(DEEPSPACERESEARCH)) + " is conducted by analyzing the deeper meanings behind mysterious artefacts found in the vastness of deep space and by conducting deep space analysis research in the low artifical gravity of a space station.\n\nALPHA INFO: Un-dust artifacts at the artifact analysis station to unlock the initial science, THIS WILL BE CHANGED IN THE FUTURE!)";
 			public static LocString RECIPEDESC = "Unlocks new breakthroughs in space construction";
 
 		}
+		public class RTB_DERELICT_UNLOCK_1
+		{
+			public static LocString NAME = FormatAsLink("Space Scanning", nameof(RTB_DERELICT_UNLOCK_1));
+			public static LocString DESC = "Uncover station derelicts drifting in the depths of space.";
+		}
+		public class RTB_DERELICT_UNLOCK_2
+		{
+			public static LocString NAME = FormatAsLink("Derelict Exploration", nameof(RTB_DERELICT_UNLOCK_2));
+			public static LocString DESC = "Explore the drifting remains of long gone civilizations to gather new insights.";
+		}
+
 
 		public class ROCKETBUILDMENUCATEGORIES
 		{
@@ -205,6 +225,14 @@ namespace Rockets_TinyYetBig
 			}
 		}
 
+		public class ENTITIES
+		{
+			public class DERELICTSTATION
+			{
+				public static LocString NAMEPRREFIX = "Derelict: ";
+				public static LocString DESCPREFIX = "The derelict remains of an old station, bearing some long lost secrets.\n\n";
+			}
+		}
 
 		public class BUILDINGS
 		{
@@ -258,8 +286,15 @@ namespace Rockets_TinyYetBig
 					public static LocString LOGIC_PORT_ARTIFACT = "POI has Artifact";
 					public static LocString LOGIC_PORT_ARTIFACT_ACTIVE = ("Sends a " + FormatAsAutomationState("Green Signal", AutomationState.Active) + " when the targeted POI has an artifact");
 					public static LocString LOGIC_PORT_ARTIFACT_INACTIVE = ("Otherwise, sends a " + FormatAsAutomationState("Red Signal", AutomationState.Standby));
-
-
+					public class MODESWITCH
+					{
+						public static LocString HARVESTABLE_ONLY = "Mode: Drillable Resources only";
+						public static LocString HARVESTABLE_ONLY_TOOLTIP = "Only include resources of the POI that require drilling";
+						public static LocString FLOATING_ONLY = "Mode: Collectable Resources only";
+						public static LocString FLOATING_ONLY_TOOLTIP = "Only include collectable resources that do not require a drillcone.";
+						public static LocString ALL = "Mode: All Resources";
+						public static LocString ALL_TOOLTIP = "Include both freely collectable resources and those that require drilling.";
+					}
 				}
 
 				public class RTB_FRIDGEMODULEACCESSHATCH
@@ -288,16 +323,16 @@ namespace Rockets_TinyYetBig
 					public static LocString DESC = "Connecting with another (rocket) has never been easier.";
 					public static LocString EFFECT = ("Enables docking with other rockets and space stations\n\nBoth docking participants require a docking component to dock.\n\nDuplicants cannot use this docking connection.\n\nAdd it to an AI controlled rocket to allow it to dock.\n\nMultiple Modules allow multiple docking connections");
 				}
-				
+
 				public class RTB_SPACESTATIONDOCKINGDOOR
 				{
-					public static LocString NAME = FormatAsLink("[WIP] Orbital Docking Port", nameof(RTB_SPACESTATIONDOCKINGDOOR));
+					public static LocString NAME = FormatAsLink("Orbital Docking Port [WIP]", nameof(RTB_SPACESTATIONDOCKINGDOOR));
 					public static LocString DESC = "Connecting with another (rocket) has never been easier.";
 					public static LocString EFFECT = ("Enables docking with rockets to dock\n\nAllows loading and unloading docked rockets\n\nRockets require a docking component to dock.\n\nAssigning a duplicant forces it to use the docking bridge.");
 				}
 				public class RTB_SPACESTATIONDOCKINGDOOR_INDESTRUCTIBLE
 				{
-					public static LocString NAME = FormatAsLink("[WIP] Core Orbital Docking Port", nameof(RTB_SPACESTATIONDOCKINGDOOR_INDESTRUCTIBLE));
+					public static LocString NAME = FormatAsLink("Core Orbital Docking Port [WIP]", nameof(RTB_SPACESTATIONDOCKINGDOOR_INDESTRUCTIBLE));
 					public static LocString DESC = "Connecting with another (rocket) has never been easier.";
 					public static LocString EFFECT = ("Enables docking with rockets to dock\n\nAllows loading and unloading docked rockets\n\nRockets require a docking component to dock.\n\nAssigning a duplicant forces it to use the docking bridge.");
 				}
@@ -315,7 +350,7 @@ namespace Rockets_TinyYetBig
 				}
 				public class RTB_SPACESTATIONMODULEBUILDER
 				{
-					public static LocString NAME = FormatAsLink("[WIP] Orbital Construction Module", nameof(RTB_SPACESTATIONMODULEBUILDER));
+					public static LocString NAME = FormatAsLink("Orbital Construction Module [WIP]", nameof(RTB_SPACESTATIONMODULEBUILDER));
 					public static LocString DESC = "TODO";
 					public static LocString EFFECT = "Allows construction in deep space.";
 				}
@@ -355,22 +390,22 @@ namespace Rockets_TinyYetBig
 					public static LocString DESC = "Ascending to new levels";
 					public static LocString EFFECT = "Allows horizontal rocket ports to bypass transit tubes and tiles.\n\nAutomatically links when built to the side of a " + global::STRINGS.BUILDINGS.PREFABS.LAUNCHPAD.NAME + " or another " + global::STRINGS.BUILDINGS.PREFABS.MODULARLAUNCHPADPORT.NAME;
 				}
-				
+
 				public class RTB_REINFORCEDLADDER
-				{					
+				{
 					public static LocString NAME = FormatAsLink("Reinforced Ladder", nameof(RTB_REINFORCEDLADDER));
 					public static LocString DESC = "Sturdy and quick to climb!";
 					public static LocString EFFECT = "Increases duplicant climbing speed. Immune to meteors";
 				}
 				public class RTB_DEEPSPACERESEARCHTELESCOPE
 				{
-					public static LocString NAME = FormatAsLink("[WIP] Deep Space Analysis Station", nameof(RTB_DEEPSPACERESEARCHTELESCOPE));
+					public static LocString NAME = FormatAsLink("Deep Space Analysis Station [WIP]", nameof(RTB_DEEPSPACERESEARCHTELESCOPE));
 					public static LocString DESC = "Deep space analysis stations scan and collect data on deep space anomalies";
 					public static LocString EFFECT = ("Allows " + DEEPSPACERESEARCH.NAME + " to be accumulated.\n\nRequires a " + RTB_DEEPSPACEINSIGHT.NAME + " to function.");
 				}
 				public class RTB_DEEPSPACERESEARCHCENTER
 				{
-					public static LocString NAME = FormatAsLink("[WIP] Quantum Computer", nameof(RTB_DEEPSPACERESEARCHCENTER));
+					public static LocString NAME = FormatAsLink("Quantum Computer [WIP]", nameof(RTB_DEEPSPACERESEARCHCENTER));
 					public static LocString DESC = "Quantum computers unlock new breakthroughs from the analysis of deep space anomalies.\n\nRequires active cooling to function optimally";
 					public static LocString EFFECT = ("Conducts " + DEEPSPACERESEARCH.NAME + " to unlock new technologies.\n\nConsumes " + RTB_DEEPSPACEINSIGHT.NAME_PLURAL + ".\n\nAssigned Duplicants must possess the " + global::STRINGS.DUPLICANTS.ROLES.SPACE_RESEARCHER.NAME + " skill.");
 				}
@@ -391,6 +426,12 @@ namespace Rockets_TinyYetBig
 					public static LocString NAME = FormatAsLink("Rocket Port Ladder Adapter", nameof(RTB_WALLCONNECTIONADAPTER));
 					public static LocString DESC = "Connecting rocket platforms, now with verticality";
 					public static LocString EFFECT = ("Connects adjacent rocket platforms while doubling as a ladder.\n\nAutomatically links when built to the side of a " + global::STRINGS.BUILDINGS.PREFABS.LAUNCHPAD.NAME + " or another " + global::STRINGS.BUILDINGS.PREFABS.MODULARLAUNCHPADPORT.NAME);
+				}
+				public class RTB_FIREPOLECONNECTIONADAPTER
+				{
+					public static LocString NAME = FormatAsLink("Rocket Port Firepole Adapter", nameof(RTB_FIREPOLECONNECTIONADAPTER));
+					public static LocString DESC = "Connecting rocket platforms, now with sliding";
+					public static LocString EFFECT = ("Connects adjacent rocket platforms while doubling as a firepole.\n\nAutomatically links when built to the side of a " + global::STRINGS.BUILDINGS.PREFABS.LAUNCHPAD.NAME + " or another " + global::STRINGS.BUILDINGS.PREFABS.MODULARLAUNCHPADPORT.NAME);
 				}
 				public class RTB_HEPFUELLOADER
 				{
@@ -451,13 +492,13 @@ namespace Rockets_TinyYetBig
 				}
 				public class RTB_STEAMGENERATORMODULE
 				{
-					public static LocString NAME = FormatAsLink("Steam Generator Module", nameof(SteamGeneratorModuleConfig));
+					public static LocString NAME = FormatAsLink("Steam Generator Module", nameof(RTB_STEAMGENERATORMODULE));
 					public static LocString DESC = "Useful for converting hot steam into usable power.";
 					public static LocString EFFECT = "Draws in " + FormatAsLink("Steam", "STEAM") + " from gas storage modules and uses it to generate electrical " + FormatAsLink("Power", "POWER") + ".\n\n If there are liquid storage modules with appropriate filters set, outputs hot " + FormatAsLink("Water", "WATER") + " to them." + GENERATORLIMIT;
 				}
 				public class RTB_GENERATORCOALMODULE
 				{
-					public static LocString NAME = FormatAsLink("Coal Generator Module", nameof(CoalGeneratorModuleConfig));
+					public static LocString NAME = FormatAsLink("Coal Generator Module", nameof(RTB_GENERATORCOALMODULE));
 					public static LocString DESC = ("Converts " + FormatAsLink("Coal", "CARBON") + " into electrical " + FormatAsLink("Power", "POWER") + ".");
 					public static LocString EFFECT = "Burning coal produces more energy than manual power, who could have thought this also works in space." + GENERATORLIMIT;
 					public static LocString SIDESCREEN_TOOLTIP = "Duplicants will be requested to deliver " + PRE_KEYWORD + "{0}" + PST_KEYWORD + " when the amount stored falls below <b>{1}</b>";
@@ -466,7 +507,7 @@ namespace Rockets_TinyYetBig
 
 				public class RTB_HABITATMODULESTARGAZER
 				{
-					public static LocString NAME = FormatAsLink("Stargazer Nosecone", nameof(HabitatModuleStargazerConfig));
+					public static LocString NAME = FormatAsLink("Stargazer Nosecone", nameof(RTB_HABITATMODULESTARGAZER));
 					public static LocString DESC = "The stars have never felt this close before like in this Command Module.";
 					public static LocString EFFECT = ("Closes during starts and landings to protect the glass\n\n" +
 														"Functions as a Command Module and a Nosecone.\n\n" +
@@ -476,13 +517,13 @@ namespace Rockets_TinyYetBig
 				}
 				public class RTB_CRITTERCONTAINMENTMODULE
 				{
-					public static LocString NAME = FormatAsLink("[DEPRECATED] Critter Containment Module", nameof(CritterContainmentModuleConfigOLD));
+					public static LocString NAME = FormatAsLink("[DEPRECATED] Critter Containment Module", nameof(RTB_CRITTERCONTAINMENTMODULE));
 					public static LocString EFFECT = "This module allows the safe transport of critters to their new home. ";
 					public static LocString DESC = "These critters will go where no critter has gone before.";
 				}
 				public class RTB_CRITTERSTASISMODULE
 				{
-					public static LocString NAME = FormatAsLink("Critter Stasis Module", nameof(CritterStasisModuleConfig));
+					public static LocString NAME = FormatAsLink("Critter Stasis Module", nameof(RTB_CRITTERSTASISMODULE));
 					public static LocString EFFECT = "This module allows the safe transport of critters to their new home.\n\nStored Critters wont age.";
 					public static LocString DESC = "These critters will go where no critter has gone before.";
 				}
@@ -508,7 +549,7 @@ namespace Rockets_TinyYetBig
 				}
 				public class RYB_NOSECONEHEPHARVEST
 				{
-					public static LocString NAME = FormatAsLink("Laser Drillcone", nameof(NoseConeHEPHarvestConfig));
+					public static LocString NAME = FormatAsLink("Laser Drillcone", "RYB_NOSECONEHEPHARVEST");
 					public static LocString DESC = "Harvests resources from the universe with the power of radbolts and lasers";
 					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.NOSECONEHARVEST.EFFECT;
 				}
@@ -534,50 +575,175 @@ namespace Rockets_TinyYetBig
 
 				public class RTB_NOSECONESOLAR
 				{
-					public static LocString NAME = FormatAsLink("Solar Nosecone", nameof(NoseConeSolarConfig));
-					public static LocString DESC = global::STRINGS.BUILDINGS.PREFABS.NOSECONEBASIC.DESC;
+					public static LocString NAME = FormatAsLink("Solar Nosecone", nameof(RTB_NOSECONESOLAR));
+					public static LocString DESC = global::STRINGS.BUILDINGS.PREFABS.NOSECONEBASIC.DESC + "\nThis one comes with professionally installed solar panels!";
 					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.NOSECONEBASIC.EFFECT + "\n\n" +
 						"Converts " + FormatAsLink("Sunlight", "LIGHT") + " into electrical " + FormatAsLink("Power", "POWER") + " for use on rockets.\n\nMust be exposed to space.";
 				}
-
+				public class RTB_INTERIOR_LIFESUPPORTACCESS
+				{
+					public static LocString NAME = FormatAsLink("Air Recycler", nameof(RTB_INTERIOR_LIFESUPPORTACCESS));
+					public static LocString DESC = "Food spoilage can be slowed by ambient conditions as well as by refrigerators.";
+					public static LocString EFFECT =
+						$"Filters  {FormatAsLink("Carbon Dioxide", "CARBONDIOXIDE")} from the surrounding atmosphere and dispenses {FormatAsLink("Oxygen", "OXYGEN")}.\n\n" +
+						"Has to be attached to the rocket wall.\n\n" +
+						"Requires at least one Life Support Module in the rocket to function\n\n" +
+						"Stores a small amount of " + FormatAsLink("Food", "FOOD") + " at an ideal " + FormatAsLink("Temperature", "HEAT") + " to prevent spoilage.\n\n" +
+						"Connects to Life Support modules and requires at least one to function.";
+				}
+				public class RTB_NOSECONELIFESUPPORT
+				{
+					public static LocString NAME = FormatAsLink("Life Support Nosecone", nameof(RTB_NOSECONELIFESUPPORT));
+					public static LocString DESC = global::STRINGS.BUILDINGS.PREFABS.NOSECONEBASIC.DESC + "\nThis one makes oxygen!";
+					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.NOSECONEBASIC.EFFECT + "\n\n" +
+						$"This module uses a culture of {FormatAsLink("Algae", "ALGAE")} to generate {FormatAsLink("Oxygen", "OXYGEN")} from {FormatAsLink("Carbon Dioxide", "CARBONDIOXIDE")}.\n" +
+						$"Algae require {FormatAsLink("Water", "WATER")}, {FormatAsLink("Fertilizer", "FERTILIZER")} and {FormatAsLink("Sunlight", "LIGHT")} to do so.\n" +
+						$"These can be loaded manually, via pipe or cargo port loaders.\n" +
+						$"Carbon Dioxide will be drawn from and Oxygen dispensed into the Spacefarer Interior via a connected {RTB_INTERIOR_LIFESUPPORTACCESS.NAME}";
+					}
 
 				public class RTB_HEPBATTERYMODULE
 				{
-					public static LocString NAME = FormatAsLink("Radbolt Chamber Module", nameof(HEPBatteryModuleConfig));
+					public static LocString NAME = FormatAsLink("Radbolt Chamber Module", nameof(RTB_HEPBATTERYMODULE));
 					public static LocString DESC = "Particles packed up and ready to visit the stars.";
 					public static LocString EFFECT = ("Stores Radbolts in a high-energy state, ready for transport.\n\n" +
 						"Requires a " + FormatAsAutomationState("Green Signal", AutomationState.Active) + " to release radbolts from storage when the Radbolt threshold is reached.\n\n" +
-						"Radbolts in storage won't decay as long as the modules solar panels can function.\n\n" +
+						"Radbolts in storage won't decay as long as the module is powered, this can either happen via its built in solar panels or power connectors on battery- and spacefarer modules\n\n" +
 						"Automatically refills a " + RYB_NOSECONEHEPHARVEST.NAME);
 				}
 
 				public class RTB_HABITATMODULEPLATEDLARGE
 				{
-					public static LocString NAME = FormatAsLink("Plated Spacefarer Nosecone", nameof(HabitatModuleSmallExpandedConfig));
+					public static LocString NAME = FormatAsLink("Plated Spacefarer Nosecone", nameof(RTB_HABITATMODULEPLATEDLARGE));
 					public static LocString DESC = global::STRINGS.BUILDINGS.PREFABS.HABITATMODULESMALL.DESC;
 					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.HABITATMODULESMALL.EFFECT + "\n\nInterior is fully shielded from radiation.";
 				}
 
 				public class RTB_HABITATMODULESMALLEXPANDED
 				{
-					public static LocString NAME = FormatAsLink("Extended Solo Spacefarer Nosecone", nameof(HabitatModuleSmallExpandedConfig));
+					public static LocString NAME = FormatAsLink("Extended Solo Spacefarer Nosecone", nameof(RTB_HABITATMODULESMALLEXPANDED));
 					public static LocString DESC = global::STRINGS.BUILDINGS.PREFABS.HABITATMODULESMALL.DESC;
 					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.HABITATMODULESMALL.EFFECT;
 				}
 				public class RTB_HABITATMODULEMEDIUMEXPANDED
 				{
-					public static LocString NAME = FormatAsLink("Extended Spacefarer Module", nameof(HabitatModuleMediumExpandedConfig));
+					public static LocString NAME = FormatAsLink("Extended Spacefarer Module", nameof(RTB_HABITATMODULEMEDIUMEXPANDED));
 					public static LocString DESC = global::STRINGS.BUILDINGS.PREFABS.HABITATMODULEMEDIUM.DESC;
 					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.HABITATMODULEMEDIUM.EFFECT;
 				}
+				public class RTB_AIOCARGOBAYCLUSTER
+				{
+					public static LocString NAME = FormatAsLink("Multi-Functional Storage Module", nameof(RTB_AIOCARGOBAYCLUSTER));
+					public static LocString DESC = "A bit of this, a bit of that..";
+					public static LocString EFFECT = ("Allows Duplicants to keep a supply of all types of materials in the rocket.\n\nDoes not collect floating space resources.\n\nMust be built via " + (string)global::STRINGS.BUILDINGS.PREFABS.LAUNCHPAD.NAME + ".");
+				}
+
+
+
 				public class RTB_ROCKETPLATFORMTAG
 				{
 					public static LocString NAME = "Rocket Platform";
 				}
 
+				public class RTB_ROCKETLOGICLAUNCHCONDITIONSETTER
+				{
+					public static LocString NAME = FormatAsLink("Launch Condition Sender", nameof(RTB_ROCKETLOGICLAUNCHCONDITIONSETTER));
+					public static LocString DESC = "Always forget to bring your stuff - now you don't!";
+					public static LocString EFFECT = "Allows to set custom rocket launch conditions via automation signal";
+
+					public static LocString LOGIC_PORT = "Fulfill custom launch condition";
+					public static LocString LOGIC_PORT_ACTIVE = (FormatAsAutomationState("Green Signal", AutomationState.Active) + ": Custom rocket launch condition will be marked as completed");
+					public static LocString LOGIC_PORT_INACTIVE = (FormatAsAutomationState("Red Signal", AutomationState.Standby) + ": Custom rocket launch condition will be marked as missing, preventing automatic rocket launches.");
+
+
+					public static LocString STATUSITEM_TOOLTIP_ACTIVE = "The custom condition \"{0}\" is completed";
+					public static LocString STATUSITEM_TOOLTIP_INACTIVE = "The custom condition \"{0}\" is incomplete!";
+				}
+				public class RTB_DERELICTWALLTILE
+				{
+					public static LocString NAME = FormatAsLink("Derelict Wall Tile", "RTB_DERELICTWALLTILE");
+					public static LocString DESC = "Keeps the space out.";
+					public static LocString EFFECT = "The walls of a space derelict.";
+				}
+				public class RTB_POI_SOLARPANEL
+				{
+					public static LocString NAME = FormatAsLink("Derelict Solar Panel", "RTB_POI_SOLARPANEL");
+					public static LocString DESC = "It has stopped working";
+					public static LocString EFFECT = "The the dysfunctional remains of a solar panel.";
+				}
+				public class RTB_DERELICTEXTERIORWALL
+				{
+					public static LocString NAME = FormatAsLink("Derelict Wall", "RTB_DERELICTEXTERIORWALL");
+					public static LocString DESC = "Wall panelling that creaks with age";
+					public static LocString EFFECT = $"Prevents {FormatAsLink("Gas", "ELEMENTS_GAS")} and {FormatAsLink("Liquid", "ELEMENTS_LIQUID")} loss in space.";
+				}
+				public class RTB_DERELICTDOCKINGDOOR
+				{
+					public static LocString NAME = FormatAsLink("Derelict Docking Port", nameof(RTB_DERELICTDOCKINGDOOR));
+					public static LocString DESC = "Back in the day, this was used for astronaut transfers..";
+					public static LocString EFFECT = "Enables Rockets with a docking bridge to connect to the derelict station.\nRockets requirWe a docking component to dock.\n\nAssigning a duplicant forces it to use the docking bridge.";
+				}
+				public class RTB_TECHUNLOCK
+				{
+					public static LocString NAME = FormatAsLink("Abandoned Station Computer", "RTB_TECHUNLOCK");
+					public static LocString DESC = $"An ancient computer terminal, it still runs on Windows 42\n\n\nThis computer terminal is somehow still able to function.\n\nIt contains valuable insights on the mysteries of the cosmos\n\nInteract to unlock new Technologies.";
+				}
+				public class RTB_PROPLADDER
+				{
+					public static LocString NAME = FormatAsLink("Derelict Ladder", "RTB_PROPLADDER");
+					public static LocString DESC = "A functional ladder, made a long time ago";
+					public static LocString EFFECT = "Increases Duplicant climbing speed.";
+				}
+				public class RTB_DERELICTANTENNA
+				{
+					public static LocString NAME = FormatAsLink("Derelict Antenna", "RTB_DERELICTANTENNA");
+					public static LocString DESC = "The transmission speed on this thing must have been great.";
+					public static LocString EFFECT = "A broken down antenna that was once used to transmit data";
+				}
+				public class RTB_CARGOBAYFILTER
+				{
+					public static LocString NAME = FormatAsLink("Cargobay Collection Filter Upgrade", "RTB_CARGOBAYFILTER");
+					public static LocString DESC = "Turns out not collecting it in the first place beats having to dump the unwanted resources later.";
+					public static LocString EFFECT = UIUtils.EmboldenText(PRE_KEYWORD + "Rocket Module Upgrade" + PST_KEYWORD) + ", must be constructed attached to compatible rocket modules" +
+						"\n\nCompatible with regular cargo bay modules." +
+						$"\nEnables filtering of items collected by {PRE_KEYWORD}Cargo Bays{PST_KEYWORD} via their storage filters.";
+				}
+				public class RTB_FLIGHTCOMPUTERUPGRADE
+				{
+					public static LocString NAME = FormatAsLink("Flight Computer Upgrade", "RTB_FLIGHTCOMPUTERUPGRADE");
+					public static LocString DESC = "Roundtrips with only two destinations are kinda boring aren't they?";
+					public static LocString EFFECT = UIUtils.EmboldenText(PRE_KEYWORD + "Rocket Module Upgrade" + PST_KEYWORD) + ", must be constructed attached to compatible rocket modules" +
+						"\n\nCompatible with spacefarer and robopilot modules." +
+						$"\nAllows setting advanced flight paths.";
+				}
+				public class RTB_FLIGHTCOMPUTERUPGRADEINTERFACE
+				{
+					public static LocString NAME = FormatAsLink("Flight Computer Interface", "RTB_FLIGHTCOMPUTERUPGRADEINTERFACE");
+					public static LocString DESC = "Plugging a wire into a flying rocket from the outside is kinda difficult.";
+					public static LocString EFFECT = "Allows triggering a flight computer wait condition that is set to wait at the destination for logic signal.\n" +
+													"\n\nMust be constructed inside a rocket module.";
+
+
+
+					public static LocString LOGIC_PORT = "Trigger Flight Computer waiting condition";
+					public static LocString LOGIC_PORT_ACTIVE = (FormatAsAutomationState("Green Signal", AutomationState.Active) + ": The connected flight computer sets course towards the next target if its current destination is set to wait for a logic signal");
+					public static LocString LOGIC_PORT_INACTIVE = (FormatAsAutomationState("Red Signal", AutomationState.Standby) + ": The connected flight computer waits at the current destination if its configured to wait for a logic signal");
+				}
+				public class RTB_LOGICDESTINATIONSELECTOR
+				{
+					public static LocString NAME = FormatAsLink("Flight Destination Picker", "RTB_LOGICDESTINATIONSELECTOR");
+					public static LocString DESC = "\"I'm sorry Devon, I'm afraid I can't do that\"";
+					public static LocString EFFECT = "Allows configuration of flight destinations to a specific ribbon value.\n" +
+													"Makes the rocket load the configured value as flight destination when the ribbon value matches one of the configurations." +
+													"\n\nMust be constructed inside a rocket module.";
+
+
+					public static LocString LOGIC_PORT = "Select Rocket Destination";
+					public static LocString LOGIC_PORT_ACTIVE = (FormatAsAutomationState("Green Signal", AutomationState.Active) + ": Sets the rocket target to the configured value");
+					public static LocString LOGIC_PORT_INACTIVE = (FormatAsAutomationState("Red Signal", AutomationState.Standby) + ": Sets the rocket target to the configured value.");
+				}
 			}
 		}
-
 		public class BUILDING
 		{
 			public class STATUSITEMS
@@ -666,17 +832,153 @@ namespace Rockets_TinyYetBig
 					public static LocString DOCKEDINFO = "\n • {0}";
 					public static LocString MULTIPLES = "multiple crafts";
 				}
+				public class RTB_PENDINGSTATIONPARTDECONSTRUCTION
+				{
+					public static LocString NAME = "Part Deconstruction Errand";
+					public static LocString TOOLTIP = "Stored station part will be deconstructed once a Duplicant is available";
+				}
+				public class RTB_PENDINGUPGRADEREMOVAL
+				{
+					public static LocString NAME = "Module Upgrade Deconstruction Errand";
+					public static LocString TOOLTIP = "Installed upgrade {0} will be removed from the module once a Duplicant is available";
+				}
+				public class RTB_NOSUNLIGHT
+				{
+					public static LocString NAME = "Not enough Sunlight";
+					public static LocString TOOLTIP = "This building is currently not operational due to a lack of sunlight.";
+				}
+				public class RTB_MISSINGELEMENT
+				{
+					public static LocString NAME = "Not enough {0}";
+					public static LocString TOOLTIP = "This building is currently missing {0}.";
+				}
+				public class RTB_MISSINGROCKETMODULE
+				{
+					public static LocString NAME = "No {MODULE_TYPE} in rocket!";
+					public static LocString TOOLTIP = "This building reqires a {MODULE_TYPE} as part of the rocket to function.";
+				}
 			}
 		}
 
 		public class UI
 		{
+			public class RE_BUILDINGEDITOR
+			{
+				public static LocString TITLE = "Building Configuration Editor";
+
+				public static LocString MOD_ORIGIN_TEXT = "This building is categorized as:";
+				public static LocString BUILDINGCONFIGURABLE = "This building has configurables settings that can be modified in this editor.";
+				public static LocString OTHERCONFIGLOCATION = "This building has configurable settings\n" +
+															  "that can be modified in the regular mod config:";
+				public class BUILDINGENABLEDREASONS
+				{
+					public static LocString IS_ENABLED = "The building is currently enabled";
+					public static LocString IS_DISABLED = "You disabled the building.";
+					public static LocString GROUP_DISABLED = "Building disabled by group setting.";
+				}
+				public class RESETALLCHANGES
+				{
+					public static LocString TITLE = "Reset Changes";
+					public static LocString TEXT = "Are you sure you want to reset all modifications you have done to the building configuration?";
+				}
+				public class HORIZONTALLAYOUT
+				{
+					public class OBJECTLIST
+					{
+						public class SCROLLAREA
+						{
+							public class NONEAVAILABLE
+							{
+								public static LocString LABEL = "No buildings found";
+							}
+						}
+						public class SEARCHBAR
+						{
+							public static LocString CLEARTOOLTIP = "Clear search bar";
+							public class INPUT
+							{
+								public class TEXTAREA
+								{
+									public static LocString PLACEHOLDER = "Filter buildings...";
+									public static LocString TEXT = "";
+								}
+							}
+						}
+						public class FILTERS
+						{
+							public class FILTERBUTTON
+							{
+								public static LocString TEXT = "Filter by Category";
+							}
+						}
+					}
+					public class ITEMINFO
+					{
+						public class SCROLLAREA
+						{
+							public class CONTENT
+							{
+								public static LocString ENABLEBUILDING = "Enable Building:";
+								public static LocString CAPACITYSETTINGS = "Storage Capacity:";
+								public static LocString WATTAGESETTINGS = "Power Consumption:";
+								public static LocString WATTAGESETTINGS_GENERATOR = "Power Generation:";
+								public static LocString RANGESETTINGS = "Rocket Range:";
+								public static LocString RANGESETTINGS_PUMP = "Pump Range:";
+								public class RESETBUTTON
+								{
+									public static LocString TEXT = "Reset To Default";
+								}
+							}
+						}
+
+					}
+
+				}
+				public class BUTTONS
+				{
+					public class CLOSEBUTTON
+					{
+						public static LocString TEXT = "Return";
+						public static LocString TOOLTIP = "Close window";
+					}
+					public class RESETBUTTON
+					{
+						public static LocString TEXT = "Reset All Changes";
+						public static LocString TOOLTIP = "Reset all changes you have made";
+					}
+				}
+			}
+
+			public static class RTB_ROCKET_UPGRADES
+			{
+				public static class FAILURE_REASONS
+				{
+					public static LocString INVALID = "Unknown Upgrade - how did this happen?";
+					public static LocString DUPLICATE = "Upgrade is already installed!";
+					public static LocString INCOMPATIBLE = "Upgrade not compatible with this module!";
+				}
+			}
+			public static class RTB_DISMANTLESTATIONPART
+			{
+				public static LocString LABEL = "Deconstruct stored part";
+				public static LocString TOOLTIP = "Dismantle the currently stored space station part back into its construction materials.";
+			}
+			public static class RTB_CARGOBAYFILTER
+			{
+				public static LocString LABEL = "Only collect filtered items";
+				public static LocString TOOLTIP = "When enabled, the cargo bay will only collect floating resources selected in its item filter.";
+				public static LocString TOOLTIP_NOTCONSTRUCTED = "Cargo bay filter upgrade not installed.";
+			}
+			public static class RTB_DERELICTDISCOVERED
+			{
+				public static LocString NAME = "Derelict Station Discovered!";
+				public static LocString TOOLTIP = "Amazing!\n\nMy Duplicants have discovered an abandoned derelict floating in space.\n\nI should send a space mission to investigate it.";
+			}
 			public static LocString PRODUCTINFO_SPACE_STATION_INTERIOR = "Space station interior only";
 			public static LocString PRODUCTINFO_SPACE_STATION_NOT_INTERIOR = "Cannot build inside space station";
 			public class RTB_RESEACH_UNLOCK
 			{
 				public static LocString TEXT = "Eureka! We've decrypted the abandoned station computer's salvageable data.\n\nWe now have the ability to construct habitat stations in the vast emptyness of space!\n\nNew Research has become available.";
-				
 			}
 
 			public static LocString TOOLTIP_ADDON_RTB = UIUtils.ColorText(UIUtils.EmboldenText("Rocketry Expanded"), "a0a0a0") + " Content"; //light grey
@@ -686,11 +988,27 @@ namespace Rockets_TinyYetBig
 				{
 					public static LocString RTB_MODULE_SKINS = "Rocket Modules";
 				}
+				public class RTB_SKINS
+				{
+					public static LocString SKIN_GENERIC_DESC = "A colorful module improves the aesthetics of every rocket.";
+					public static LocString SKIN_FUTURISTIC_DESC = "A futuristic module improves the coolness factor of every rocket.";
+
+					public static LocString LOX_PINK = FormatAsLink("Puce Pink Liquid Oxidizer Tank", nameof(OxidizerTankLiquidClusterConfig.ID).ToUpperInvariant());
+					public static LocString LOX_GREEN = FormatAsLink("Mush Green Liquid Oxidizer Tank", nameof(OxidizerTankLiquidClusterConfig.ID).ToUpperInvariant());
+					public static LocString FUEL_LARGE_PINK = FormatAsLink("Puce Pink Large Liquid Fuel Tank", nameof(LiquidFuelTankClusterConfig.ID).ToUpperInvariant());
+					public static LocString FUEL_LARGE_SCIFI = FormatAsLink("Futuristic Large Liquid Fuel Tank", nameof(LiquidFuelTankClusterConfig.ID).ToUpperInvariant());
+				}
 			}
 			public static class DRILLCONE_MODEHANDLER_SIDESCREEN
 			{
 				public static LocString LABEL = "Load via Cargo Loader";
 				public static LocString TOOLTIP = "toggle between automatic and manual loading";
+			}
+			public static class AUTOMATIC_GANTRY_SIDESCREEN
+			{
+				public static LocString TITLE = "Automatic Gantry";
+				public static LocString LABEL = "Gantry retracts automatically";
+				public static LocString TOOLTIP = "The gantry will automatically retract when a flying rocket crosses it.";
 			}
 			public static class CLUSTERLOCATIONSENSORADDON
 			{
@@ -837,7 +1155,7 @@ namespace Rockets_TinyYetBig
 				public static LocString ASSIGNTOOTHERBUTTONTEXT = "Assign Duplicant to the other Spacecraft";
 
 			}
-			public static class ROCKETGENERATOR
+			public class ROCKETGENERATOR
 			{
 				public static LocString TITLE = "Generator State";
 				public static LocString BUTTONTEXT = "Active while landed";
@@ -851,12 +1169,78 @@ namespace Rockets_TinyYetBig
 					public static LocString BUILDMENUTITLE = "Rocket Fueling";
 					public static LocString TOOLTIP = "";
 				}
+				public static class RTB_MODULEUPGRADES
+				{
+					public static LocString NAME = "Rocket Module Upgrades";
+					public static LocString BUILDMENUTITLE = "Rocket Module Upgrades";
+					public static LocString TOOLTIP = "";
+				}
 
+			}
+			public class ROCKETBLUEPRINTS_SECONDARYSIDESCREEN
+			{
+				public class TITLE
+				{
+					public static LocString TITLETEXT = "Rocket Templates";
+				}
+				public class BLUEPRINTID
+				{
+					public class TEXTAREA
+					{
+						public static LocString PLACEHOLDER = "Enter rocket template name...";
+					}
+				}
+				public class USEBUTTON
+				{
+					public static LocString TEXT = "Create new rocket template";
+					public static LocString TEXT_USE = "Construct selected template";
+				}
+			}
+			public class UPGRADELIST_SIDESCREEN
+			{
+				public class TITLE
+				{
+					public static LocString TITLETEXT = "Installed Module Upgrades";
+				}
+				public class CONTENT
+				{
+					public class SCROLLRECTCONTAINER
+					{
+						public class NONE
+						{
+							public static LocString PARTLABEL = "No module upgrades installed";
+						}
+					}
+				}
+			}
+
+			public class STARMAP
+			{
+				public class LAUNCHCHECKLIST
+				{
+					public class RTB_HASINTERIORBUILDING
+					{
+						public class STATUS
+						{
+							public static LocString READY = (LocString)"{0} installed inside rocket";
+							public static LocString FAILURE = (LocString)"No {0} inside of rocket!";
+						}
+
+						public class TOOLTIP
+						{
+							public static LocString READY = (LocString)"A {0} is installed inside of the rocket interior.";
+							public static LocString FAILURE = (LocString)"A module requires the installation of {0} inside of the rocket interior.";
+						}
+					}
+				}
 			}
 		}
 
 		public class UI_MOD
 		{
+			public static LocString RTB_ROCKETBLOCKEDBY = "Launch path blocked by:";
+			public static LocString RTB_CONSTRUCTIONBLOCKEDBY = " by:";
+			public static LocString RTB_CLICKTOSELECT = "(click to select obstacle)";
 			public class CLUSTERMAPROCKETSIDESCREEN
 			{
 
@@ -889,15 +1273,22 @@ namespace Rockets_TinyYetBig
 				public class SPACESTATIONSIDESCREEN
 				{
 					public static LocString VIEW_WORLD_TOOLTIP = "View Space Station Interior";
+					public static LocString VIEW_DERELICT_TOOLTIP = "View Oversee Derelict Interior";
 					public static LocString TITLE = "Space Station";
-
+					public static LocString TITLE_DERELICT = "Derelict Station";
 					public static LocString VIEW_WORLD_DESC = "Oversee Station Interior";
+					public static LocString VIEW_WORLD_DERELICT_DESC = "Oversee Derelict Interior";
 				}
 				public class SPACECONSTRUCTIONSITE
 				{
 					public static LocString TITLE = "Space Construction Site";
 					public static LocString DESC = "This construction site will produce a {0} once all these parts are assembled:";
 
+				}
+				public class SCANNERMODULE_GATHERINGSTRINGS
+				{
+					public static LocString GATHERING_IN_PROGRESS = "Scanning...";
+					public static LocString GATHERING_STOPPED = "Not scanning";
 				}
 			}
 			public class FLUSHURANIUM
@@ -1019,7 +1410,7 @@ namespace Rockets_TinyYetBig
 			public class ETHANOLENGINES
 			{
 				public static LocString TITLE = "Burn Combustible Liquids as fuel";
-				public static LocString TOOLTIP = "Allows Petroleum Engines to also burn other combustible liquids as fuel.";
+				public static LocString TOOLTIP = "Allows Petroleum Engines to also burn other combustible liquids as fuel.\nAlso adds a filter to limit the type of fuel loaded automatically by fuel loaders";
 			}
 			public class BUFFLARGEOXIDIZER
 			{
@@ -1059,19 +1450,6 @@ namespace Rockets_TinyYetBig
 			{
 				public static LocString TITLE = "Enable Critter Containment Module";
 			}
-			public class ENABLEPOISENSOR
-			{
-				public static LocString TITLE = "Enable POI Capacity Sensor";
-			}
-			public class RADBOLTSTORAGECAPACITY
-			{
-				public static LocString TITLE = "Radbolt Storage Module Capacity";
-				public static LocString TOOLTIP = "Set the total radbolt capacity of the Radbolt Chamber Module.";
-			}
-			public class ENABLERADBOLTSTORAGE
-			{
-				public static LocString TITLE = "Enable Radbolt Storage Module";
-			}
 			public class INSULATEDCARGOBAYS
 			{
 				public static LocString TITLE = "Insulated Cargo Bays";
@@ -1089,6 +1467,11 @@ namespace Rockets_TinyYetBig
 			{
 				public static LocString TITLE = "Infinite POI Mining Capacity";
 				public static LocString TOOLTIP = "Capacity of mineable POIs becomes infinite. Does not affect artifacts.";
+			}
+			public class ROCKETMODULEUPGRADES
+			{
+				public static LocString TITLE = "Rocket Module Upgrades";
+				public static LocString TOOLTIP = "Adds a number of upgrades that can be applied to various rocket modules to improve them.";
 			}
 			public class PILOTSKILLAFFECTSDRILLSPEED
 			{
@@ -1167,10 +1550,35 @@ namespace Rockets_TinyYetBig
 				public static LocString TITLE = "Compress Interiors & Remove Rocket Limit";
 				public static LocString TOOLTIP = "Removes the rocket limit of 16 and trims excessive space outside of the rocket walls in spacefarer interiors\nRequired for space stations.";
 			}
+			public class CENTEREDINTERIORS
+			{
+				public static LocString TITLE = "Center Interiors";
+				public static LocString TOOLTIP = "Centers the rocket interior template in the rocket (it is offset by 1 otherwise)\nAlways active with Compressed Interiors.";
+			}
 			public class ENABLEADVWORLDSELECTOR
 			{
 				public static LocString TITLE = "Improved World Selector";
 				public static LocString TOOLTIP = "Makes world selector planets collapsible and improves internal performance.\nRequired for space stations.";
+			}
+			public class OPENBUILDINGEDITOR
+			{
+				public static LocString TITLE = "Open Building Configuration Editor";
+				public static LocString TOOLTIP = "Open up the building configuration editor to individually toggle\neach modded building and to configure stats for them.\n\nSome Buildings are also dependent on a group setting in the regular config.";
+			}
+			public class FIXGANTRYFLOOR
+			{
+				public static LocString TITLE = "Fix broken gantries still working";
+				public static LocString TOOLTIP = "Bugfix: Stops broken gantries from still working as floor for duplicants.";
+			}
+			public class AUTORETRACTGANTRIES
+			{
+				public static LocString TITLE = "Gantries retract automatically";
+				public static LocString TOOLTIP = "Gantries automatically retract when a rocket they overlap with starts or lands, then expand again afterwards\nOnly works for powered gantries, only takes effect for extended gantries.";
+			}
+			public class ROCKETTRANSFER_POPUP_SUPRESSION
+			{
+				public static LocString TITLE = "Supress rocket transfer popups";
+				public static LocString TOOLTIP = "Disables popup notifications for material deliveries in rocket cargo transfer (loading and unloading)";
 			}
 		}
 		public class MODIFIEDVANILLASTRINGS
@@ -1197,6 +1605,11 @@ namespace Rockets_TinyYetBig
 					public static LocString NAME = FormatAsLink("Luxurious Liv'in Space", nameof(RTB_LARGERROCKETLIVINGSPACETECH));
 					public static LocString DESC = "All the living space a dupe could ask for, now in your rocket.";
 				}
+				public class RTB_SPACESCIENCETECH
+				{
+					public static LocString NAME = FormatAsLink("Deep Space Research", nameof(RTB_SPACESCIENCETECH));
+					public static LocString DESC = "We have to go deeper!\nVery much WIP filler tech";
+				}
 				public class RTB_SPACESTATIONTECH
 				{
 					public static LocString NAME = FormatAsLink("Deep Space Exploration", nameof(RTB_SPACESTATIONTECH));
@@ -1214,8 +1627,13 @@ namespace Rockets_TinyYetBig
 				}
 				public class RTB_HUGECARGOBAYTECH
 				{
-					public static LocString NAME = FormatAsLink("Thinking larger", nameof(RTB_LARGESPACESTATIONTECH));
+					public static LocString NAME = FormatAsLink("Thinking Larger", nameof(RTB_LARGESPACESTATIONTECH));
 					public static LocString DESC = "Lets bring home ALL those minerals.";
+				}
+				public class RTB_CARGOBAYFILTERTECH
+				{
+					public static LocString NAME = FormatAsLink("Cargo Bay Collection Filters", nameof(RTB_CARGOBAYFILTERTECH));
+					public static LocString DESC = "Lets bring home ONLY THOSE minerals.";
 				}
 			}
 		}

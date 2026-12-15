@@ -1,13 +1,4 @@
-﻿using RonivansLegacy_ChemicalProcessing.Content.ModDb;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
-using UtilLibs;
-using static FlowUtilityNetwork;
-using static UnityEngine.GraphicsBuffer;
+﻿using UnityEngine;
 
 namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 {
@@ -24,7 +15,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		{
 			base.OnSpawn();
 			// Register the conduit with the high pressure conduit system
-			HighPressureConduitRegistration.RegisterHighPressureConduit(this);
+			HighPressureConduitRegistration.RegisterHighPressureConduit(gameObject);
 			SetInsulationOnSpawn();
 		}
 
@@ -43,7 +34,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 		public override void OnCleanUp()
 		{
 			base.OnCleanUp();
-			HighPressureConduitRegistration.UnregisterHighPressureConduit(this);
+			HighPressureConduitRegistration.UnregisterHighPressureConduit(gameObject);
 		}
 	}
 }
