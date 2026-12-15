@@ -56,6 +56,8 @@ namespace RonivansLegacy_ChemicalProcessing
 			AttachmentPointTagNameFix.Register();
 
 			TranslationFix.Register();
+
+			PipEggRecipeFixer.Register();
 		}
 		static StringBuilder sb = new StringBuilder();
 		string OptionalPortInfoCallback(PortDisplay2 portInfo)
