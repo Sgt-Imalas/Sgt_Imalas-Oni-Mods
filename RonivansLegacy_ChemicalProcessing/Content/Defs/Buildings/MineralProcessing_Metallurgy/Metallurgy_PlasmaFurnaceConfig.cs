@@ -3,6 +3,7 @@ using RonivansLegacy_ChemicalProcessing;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb;
 using RonivansLegacy_ChemicalProcessing.Content.ModDb.ModIntegrations;
 using RonivansLegacy_ChemicalProcessing.Content.Scripts;
+using RonivansLegacy_ChemicalProcessing.Content.Scripts.ComplexFabricatorsRandom;
 using TUNING;
 using UnityEngine;
 using UtilLibs;
@@ -74,7 +75,7 @@ namespace Metallurgy.Buildings
 			temperatureHandler.HeatedSecondaryOutputOffset = new CellOffset(1, -2);
 
 
-			var furnace = go.AddOrGet<PipedComplexFabricator>();
+			var furnace = go.AddOrGet<ComplexFabricatorRandomOutput>();
 			furnace.heatedTemperature = 368.15f;
 			furnace.duplicantOperated = true;
 			furnace.sideScreenStyle = ComplexFabricatorSideScreen.StyleSetting.ListQueueHybrid;
