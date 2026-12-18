@@ -320,6 +320,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShiftClock", "ShiftClock\Sh
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "_OniModTemplateAdditions", "_OniModTemplateAdditions\_OniModTemplateAdditions.csproj", "{BD4AA815-3658-4654-A37D-A03978D65230}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "3GuBsSkinCollection", "3GuBsSkinCollection\3GuBsSkinCollection.csproj", "{0379C8A6-73A8-4D56-9864-B1AEB0B8845E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -880,6 +882,10 @@ Global
 		{BD4AA815-3658-4654-A37D-A03978D65230}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BD4AA815-3658-4654-A37D-A03978D65230}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BD4AA815-3658-4654-A37D-A03978D65230}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0379C8A6-73A8-4D56-9864-B1AEB0B8845E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0379C8A6-73A8-4D56-9864-B1AEB0B8845E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0379C8A6-73A8-4D56-9864-B1AEB0B8845E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0379C8A6-73A8-4D56-9864-B1AEB0B8845E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
