@@ -150,5 +150,36 @@ namespace MultiTimeDisplays
 				mirroring = false;
 			}
 		}
+
+
+		[HarmonyPatch(typeof(SpacePOISimpleInfoPanel), nameof(SpacePOISimpleInfoPanel.RefreshMassHeader))]
+
+		public class SpacePOISimpleInfoPanel_RefreshMassHeader_Patch
+		{
+			/// <summary>
+			/// Compatibility patch with
+			/// Space POI Additional Info
+			/// so it doesnt overlap label + value
+			/// </summary>
+			/// <param name="__instance"></param>
+			[HarmonyPriority(Priority.LowerThanNormal)]
+			public static void Postfix(SpacePOISimpleInfoPanel __instance, HarvestablePOIStates.Instance harvestable, GameObject selectedTarget, CollapsibleDetailContentPanel spacePOIPanel)
+			{
+				var container = spacePOIPanel.Content.transform;
+				if(container == null || container.childCount < 4)
+					return;
+
+				var item = container.GetChild(3);
+				if (item == null)
+					return;
+
+				var label = item.Find("ValueLabel");
+				if (label == null)
+					return;
+
+				if(label.TryGetComponent<LocText>(out var locText))
+					locText.textWrappingMode = TMPro.TextWrappingModes.Normal;
+			}
+		}
 	}
 }
