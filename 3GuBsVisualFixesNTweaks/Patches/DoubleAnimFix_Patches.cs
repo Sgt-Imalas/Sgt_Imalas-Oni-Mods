@@ -95,7 +95,10 @@ namespace _3GuBsVisualFixesNTweaks.Patches
 
 				foreach (var obj in __result)
 				{
-					handler.ProductStorage.Store(obj, true, true);
+					// if already stored (e.g. Piped Everything's output port fills outStorage) leave it where it is.
+					if (obj.TryGetComponent<Pickupable>(out var pickupable) && pickupable.storage != null)
+						continue;
+					handler.ProductStorage.Store(obj, hide_popups: true);
 				}
 			}
 		}
