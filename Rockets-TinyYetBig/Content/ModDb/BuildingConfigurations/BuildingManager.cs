@@ -171,6 +171,7 @@ namespace Rockets_TinyYetBig.Content.ModDb.BuildingConfigurations
 		{
 			SgtLogger.l("AddingBuildingsToPlanScreen Register");
 			InitRegistration();
+			RocketryUtils.CategorizeVanillaModules();
 			foreach (var entry in BuildingInjections)
 			{
 				if (entry.Value.Source.IsBuildingEnabled()

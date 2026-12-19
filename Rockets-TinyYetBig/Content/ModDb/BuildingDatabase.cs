@@ -36,8 +36,6 @@ namespace Rockets_TinyYetBig.Content.ModDb
 
 		public static void RegisterBuildings()
 		{
-			CategorizeVanillaModules();
-
 			BuildingManager.LoadConfigFile();
 			RegisterBuildings_RocketModules();
 			RegisterBuildings_RegularBuildings();

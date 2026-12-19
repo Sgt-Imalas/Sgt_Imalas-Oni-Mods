@@ -309,7 +309,7 @@ namespace UtilLibs
 
 		public static void InsertRocketModuleToCategory(string moduleId, RocketCategory category = RocketCategory.uncategorized, string placeBehindId = "", bool placebefore = false)
 		{
-			InsertRocketModuleToCategory(moduleId, new RocketCategory[] { category }, placeBehindId, placebefore);
+			InsertRocketModuleToCategory(moduleId, [category], placeBehindId, placebefore);
 		}
 		public static void InsertRocketModuleToCategory(string moduleId, RocketCategory[] categories, string placeBehindId = "", bool placebefore = false)
 		{
