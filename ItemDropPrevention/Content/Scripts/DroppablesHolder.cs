@@ -121,6 +121,9 @@ namespace ItemDropPrevention.Content.Scripts
 					var deliverables = fetchInstance.deliverables;
 					foreach (var item in deliverables)
 					{
+						if(item.IsNullOrDestroyed())
+							continue;
+
 						var id = item.gameObject?.GetInstanceID();
 						if (id.HasValue)
 						{
@@ -135,7 +138,7 @@ namespace ItemDropPrevention.Content.Scripts
 			}
 			///if the workable is something in the hands of the dupe, dont drop it
 			var task = worker.GetWorkable();
-			if (task != null)
+			if (task != null && !task.IsNullOrDestroyed())
 			{
 				var id = task.gameObject?.GetInstanceID();
 				if (id.HasValue)
