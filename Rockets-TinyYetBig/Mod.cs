@@ -30,7 +30,6 @@ namespace Rockets_TinyYetBig
 			PUtil.InitLibrary(false);
 			new POptions().RegisterOptions(this, typeof(Config));
 			//ModuleConfigManager.Init();
-
 			SgtLogger.log("Current Config Settings:");
 			UtilMethods.ListAllPropertyValues(Config.Instance, (s) => s.Contains("System.Action"));
 
@@ -50,6 +49,8 @@ namespace Rockets_TinyYetBig
 			ResearchScreenBetterConnectionLines.Register();
 			AttachmentPointTagNameFix.Register();
 			TranslationFix.Register();
+
+			PipEggRecipeFixer.Register();
 		}
 		void TryCatchElements(Harmony harmony)
 		{

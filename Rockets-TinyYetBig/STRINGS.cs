@@ -79,6 +79,7 @@ namespace Rockets_TinyYetBig
 				public static LocString RTB_NEUTRONIUMALLOYMATERIAL_DESC = "Neutronium Alloy is an insanely durable " + FormatAsLink("Solid Material", "ELEMENTS_SOLID") + " used in the construction of large space structures.";
 
 				public static LocString RTB_ROCKETFUELMATERIAL = "Rocket Fuel";
+				public static LocString RTB_ROCKETSOLIDOXIDIZERTAG = "Solid Oxidizer";
 				public static LocString RTB_OXIDIZERCORROSIVEREQUIREMENT = "Corrosive Liquid Oxidizer";
 				public static LocString RTB_OXIDIZERLOXTANK = "Supercooled Liquid Oxidizer";
 				public static LocString RTB_OXIDIZEREFFICIENCY_1 = "Oxidizer Efficiency 1";
@@ -461,7 +462,7 @@ namespace Rockets_TinyYetBig
 				{
 					public static LocString NAME = FormatAsLink("Fortified Rocket Platform", nameof(RTB_BUNKERLAUNCHPAD));
 					public static LocString DESC = global::STRINGS.BUILDINGS.PREFABS.LAUNCHPAD.DESC + "\n\nFortified to withstand comets.";
-					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.LAUNCHPAD.EFFECT + "\n\nBlocks comets and is immune to comet damage.";
+					public static LocString EFFECT = global::STRINGS.BUILDINGS.PREFABS.LAUNCHPAD.EFFECT + "\n\nBlocks comets and is immune to comet damage.\n\nWhile powered, the platform will automatically remove meteor created tiles above itself.";
 				}
 				public class RTB_ADVANCEDLAUNCHPAD
 				{
