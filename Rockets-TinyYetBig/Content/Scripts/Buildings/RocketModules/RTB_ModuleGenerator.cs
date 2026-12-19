@@ -1,9 +1,12 @@
 ﻿using KSerialization;
+using Rockets_TinyYetBig.Content.Defs.Buildings.RocketModules.CargoBays;
 using Rockets_TinyYetBig.Content.ModDb;
 using Rockets_TinyYetBig.Content.Scripts.Buildings;
+using Rockets_TinyYetBig.Content.Scripts.Buildings.RocketModules;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using static STRINGS.BUILDINGS.PREFABS;
 
 namespace Rockets_TinyYetBig.Behaviours
 {
@@ -53,6 +56,8 @@ namespace Rockets_TinyYetBig.Behaviours
 		public string CheckboxLabel => STRINGS.UI.ROCKETGENERATOR.BUTTONTEXT;
 
 		public string CheckboxTooltip => STRINGS.UI.ROCKETGENERATOR.TOOLTIP;
+
+		[MyCmpGet] RadiationEmitter emitter;
 
 		public override void OnPrefabInit()
 		{
@@ -152,33 +157,26 @@ namespace Rockets_TinyYetBig.Behaviours
 			//    ToggleFill(RefillingPaused);
 			//}
 			base.EnergySim200ms(dt);
-			var emitter = this.gameObject.GetComponent<RadiationEmitter>();
 
 			if (this.ShouldProducePower())
 			{
 				if (ConsumptionSatisfied(dt))
 				{
-					if (emitter != null)
-					{
-						emitter.SetEmitting(true);
-					}
-
+					emitter?.SetEmitting(true);
 					this.GenerateJoules(this.WattageRating * dt);
 					_producingEnergy = true;
 					StatusItemUpdate(true);
 				}
 				else
 				{
-					if (emitter != null)
-					{
-						emitter.SetEmitting(false);
-						StatusItemUpdate(false);
-					}
+					emitter?.SetEmitting(false);
+					StatusItemUpdate(false);
 					_producingEnergy = false;
 				}
 			}
 			else
 			{
+				emitter?.SetEmitting(false);
 				_producingEnergy = false;
 				StatusItemUpdate(false);
 			}
@@ -237,44 +235,78 @@ namespace Rockets_TinyYetBig.Behaviours
 		private void PullFuelFromRocketStorage(float dt)
 		{
 
-			foreach (Ref<RocketModuleCluster> clusterModule in (IEnumerable<Ref<RocketModuleCluster>>)clustercraft.ModuleInterface.ClusterModules)
+			foreach (Ref<RocketModuleCluster> clusterModule in clustercraft.ModuleInterface.ClusterModules)
 			{
-				if (clusterModule.Get().TryGetComponent<CargoBayCluster>(out var component) && component.storageType == this.PullFromRocketStorageType)
+				var module = clusterModule.Get();
+				if (module == null)
+					continue;
+
+				if (!GetCargoStorage(module, out var storage))
+					continue;
+
+				if (storage.GetAmountAvailable(consumptionElement) >= consumptionRate * dt)
 				{
-					if ((double)component.storage.MassStored() >= consumptionRate * dt)
+					for (int index = storage.items.Count - 1; index >= 0; --index)
 					{
-						for (int index = component.storage.items.Count - 1; index >= 0; --index)
+						GameObject go = storage.items[index];
+						if (go.PrefabID() == this.consumptionElement)
 						{
-							GameObject go = component.storage.items[index];
-							if (go.PrefabID() == this.consumptionElement)
+							Pickupable pickupable = go.GetComponent<Pickupable>().Take(consumptionRate * dt);
+							if (pickupable != null)
 							{
-								Pickupable pickupable = go.GetComponent<Pickupable>().Take(consumptionRate * dt);
-								if (pickupable != null)
-								{
-									this.storage.Store(pickupable.gameObject, true);
-									break;
-								}
+								this.storage.Store(pickupable.gameObject, true);
+								return;
 							}
 						}
 					}
 				}
+
 			}
 		}
+		bool GetCargoStorage(RocketModuleCluster module, out Storage storage)
+		{
+			storage = null;
+			if (module.TryGetComponent<CargoBayCluster>(out var cargoBay) && cargoBay.storageType == this.PullFromRocketStorageType)
+			{
+				storage = cargoBay.storage;
+				return true;
+			}
+			else if (module.TryGetComponent<MultiMaterialCargoBay>(out var mmc) && mmc.HasAnyCapacityFor(PullFromRocketStorageType))
+			{
+				storage = mmc.Storage;
+				return true;
+			}
+			return false;
+		}
+
 		private bool TryPuttingOutputIntoStorage(float dt)
 		{
-			bool putAwaySuccess = false;
-			foreach (Ref<RocketModuleCluster> clusterModule in (IEnumerable<Ref<RocketModuleCluster>>)clustercraft.ModuleInterface.ClusterModules)
+			float matGenRate = outputProductionRate * dt;
+			foreach (Ref<RocketModuleCluster> clusterModule in clustercraft.ModuleInterface.ClusterModules)
 			{
-				if (clusterModule.Get().TryGetComponent<CargoBayCluster>(out var carbobay) && carbobay.storageType == this.PushToRocketStorageType)
+				var module = clusterModule.Get();
+				Storage storage = null;
+				float putAmount = 0f;
+				if (module.TryGetComponent<CargoBayCluster>(out var cargoBay) && cargoBay.storageType == this.PushToRocketStorageType)
 				{
-					if ((double)carbobay.RemainingCapacity >= outputProductionRate * dt && carbobay.GetComponent<TreeFilterable>().ContainsTag(outputElement.CreateTag()))
-					{
-						PutOutputElementToStorate(outputElement, outputProductionRate * dt, carbobay.storage);
-						putAwaySuccess = true;
-					}
+					putAmount = Mathf.Min(matGenRate, cargoBay.RemainingCapacity);
+					storage = cargoBay.storage;
+
 				}
+				else if (module.TryGetComponent<MultiMaterialCargoBay>(out var mmc) && mmc.HasAnyCapacityFor(PushToRocketStorageType))
+				{
+					putAmount = Mathf.Min(matGenRate, mmc.RemainingCapacityFor(PushToRocketStorageType));
+					storage = mmc.Storage;
+				}
+				if (storage == null || putAmount <= 0)
+					continue;
+
+				PutOutputElementToStorate(outputElement, putAmount, storage);
+				matGenRate -= putAmount;
+				if (matGenRate <= 0)
+					return true;
 			}
-			return putAwaySuccess;
+			return false;
 		}
 
 		void PutOutputElementToStorate(SimHashes key, float mass, Storage storage)
@@ -353,7 +385,7 @@ namespace Rockets_TinyYetBig.Behaviours
 				return 0;
 
 
-			var remainingMats = storage.GetAmountAvailable(consumptionElement);
+			var remainingMats = storage.GetMassAvailable(consumptionElement);
 
 			float amount = consumptionRate * dt;
 			float ratio = 1f;
