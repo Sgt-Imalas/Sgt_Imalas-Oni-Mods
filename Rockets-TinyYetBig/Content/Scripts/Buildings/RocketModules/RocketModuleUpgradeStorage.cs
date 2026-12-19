@@ -47,13 +47,17 @@ namespace Rockets_TinyYetBig.Content.Scripts.Buildings.RocketModules
 			this.workingPstComplete = null;
 			this.workingPstFailed = null;
 		}
+		[System.Runtime.Serialization.OnDeserialized]
+		void OnDeserialized()
+		{
+			LoadUpgrades();
+		}
 
 		public override void OnSpawn()
 		{
 			base.OnSpawn();
 			this.SetOffsetTable(OffsetGroups.InvertedWideTable);
 			DetermineAllowedUpgrades();
-			LoadUpgrades();
 			AdvanceDeconstructQueue();
 		}
 
@@ -99,7 +103,6 @@ namespace Rockets_TinyYetBig.Content.Scripts.Buildings.RocketModules
 				return;
 			foreach (RocketModuleUpgradeInstance upgrade in StoredModuleUpgrades)
 			{
-
 				SgtLogger.l("Stored: " + upgrade.UpgradeId + " cost: " + string.Join(',', upgrade.SerializedMaterials) + " -> " + string.Join(',', upgrade.SerializedAmounts));
 				RocketModuleUpgrade src = upgrade.GetSource();
 				srcUpgrades.Add(src);
