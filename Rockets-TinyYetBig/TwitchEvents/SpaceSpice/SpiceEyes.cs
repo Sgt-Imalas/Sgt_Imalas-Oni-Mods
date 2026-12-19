@@ -69,7 +69,7 @@ namespace Rockets_TinyYetBig.TwitchEvents.SpaceSpice
 
 		private void ReplaceAccessory(string accessory)
 		{
-			if (!RocketeerSpicePatches.GlowyEyes.RegistrationSuccessful)
+			if (!RocketeerSpicePatches.GlowyEyes.RegistrationSuccessful || accessorizer == null)
 			{
 				return;
 			}
@@ -96,7 +96,7 @@ namespace Rockets_TinyYetBig.TwitchEvents.SpaceSpice
 				SgtLogger.debuglog("slot id is not valid value");
 				return;
 			}
-			if (!RocketeerSpicePatches.GlowyEyes.RegistrationSuccessful)
+			if (!RocketeerSpicePatches.GlowyEyes.RegistrationSuccessful || accessorizer == null)
 			{
 				return;
 			}
