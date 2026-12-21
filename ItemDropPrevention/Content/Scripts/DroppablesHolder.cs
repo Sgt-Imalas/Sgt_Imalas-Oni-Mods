@@ -257,10 +257,16 @@ namespace ItemDropPrevention.Content.Scripts
 
 		internal void MarkAllItemsForDrop()
 		{
+			bool skipCritters = Config.Instance.SkipCritters;
+
 			foreach (var item in internalStorage.items)
 			{
+				if (skipCritters && item.HasTag(GameTags.Creature))
+					continue;
 				MarkForDrop(item);
 			}
+			if (skipCritters)
+				internalStorage.Drop(GameTags.Creature);
 		}
 
 		void MarkForDrop(GameObject gameObject)
@@ -289,32 +295,32 @@ namespace ItemDropPrevention.Content.Scripts
 		}
 
 		//too buggy with loops
-		internal Pickupable FindFetchTargetFromDroppables(FetchChore chore, ChoreConsumerState consumer_state)
-		{
-			return null;
-			foreach (var item in internalStorage.items)
-			{
-				if (!IsItemMarkedForDrop(item.gameObject))
-				{
-					continue;
-				}
-				if (!item.TryGetComponent<Pickupable>(out var pickupable))
-				{
-					continue;
-				}
-				if (!item.TryGetComponent<KPrefabID>(out var prefabID))
-				{
-					continue;
-				}
-				prefabID.RemoveTag(ModAssets.BlockedFromDoingStuff);
-				if (FetchManager.IsFetchablePickup(pickupable, chore, consumer_state.storage))
-				{
-					UnmarkForDrop(item);
-					return pickupable;
-				}
-				prefabID.AddTag(ModAssets.BlockedFromDoingStuff);
-			}
-			return null;
-		}
+		//internal Pickupable FindFetchTargetFromDroppables(FetchChore chore, ChoreConsumerState consumer_state)
+		//{
+		//	return null;
+		//	foreach (var item in internalStorage.items)
+		//	{
+		//		if (!IsItemMarkedForDrop(item.gameObject))
+		//		{
+		//			continue;
+		//		}
+		//		if (!item.TryGetComponent<Pickupable>(out var pickupable))
+		//		{
+		//			continue;
+		//		}
+		//		if (!item.TryGetComponent<KPrefabID>(out var prefabID))
+		//		{
+		//			continue;
+		//		}
+		//		prefabID.RemoveTag(ModAssets.BlockedFromDoingStuff);
+		//		if (FetchManager.IsFetchablePickup(pickupable, chore, consumer_state.storage))
+		//		{
+		//			UnmarkForDrop(item);
+		//			return pickupable;
+		//		}
+		//		prefabID.AddTag(ModAssets.BlockedFromDoingStuff);
+		//	}
+		//	return null;
+		//}
 	}
 }

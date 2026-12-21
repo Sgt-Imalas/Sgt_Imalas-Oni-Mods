@@ -15,6 +15,9 @@
 
 			public static LocString SHOW_PAUSED = "Display options in pause menu.";
 			public static LocString SHOW_PAUSED_TOOLTIP = "Displays an access to the mod config in the pause screen.";
+
+			public static LocString IGNORE_CRITTERS = "Skip Critters";
+			public static LocString IGNORE_CRITTERS_TOOLTIP = "Skip delayed drop behavior for critters entirely.";
 		}
 	}
 }

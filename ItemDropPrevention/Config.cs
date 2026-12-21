@@ -28,6 +28,10 @@ namespace ItemDropPrevention
 		[Option("STRINGS.IDP_MOD_CONFIG.SHOW_PAUSED", "STRINGS.IDP_MOD_CONFIG.SHOW_PAUSED_TOOLTIP")]
 		[JsonProperty]
 		public bool DisplayInPauseMenu { get; set; } = true;
+		
+		[Option("STRINGS.IDP_MOD_CONFIG.IGNORE_CRITTERS", "STRINGS.IDP_MOD_CONFIG.IGNORE_CRITTERS_TOOLTIP")]
+		[JsonProperty]
+		public bool SkipCritters { get; set; } = false;
 
 		public IEnumerable<IOptionsEntry> CreateOptions()
 		{

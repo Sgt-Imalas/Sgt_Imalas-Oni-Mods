@@ -5,7 +5,7 @@ namespace ItemDropPrevention
 {
 	internal class ModAssets
 	{
-		public static Tag BlockedFromDoingStuff = TagManager.Create("MassMoveTo_BlockedFromMerging");
+		public static Tag BlockedFromDoingStuff = TagManager.Create("GNI_BlockedFromMerging");
 		internal static bool MarkForLaterDroppage(GameObject gameObject)
 		{
 			if (!gameObject.TryGetComponent<DroppablesHolder>(out var droppablesHolder))
