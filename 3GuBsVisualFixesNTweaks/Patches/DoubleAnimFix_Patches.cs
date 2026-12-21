@@ -82,23 +82,7 @@ namespace _3GuBsVisualFixesNTweaks.Patches
 				SgtLogger.l("removing PoweredActiveController from FertilizerMaker");
 				stateMachineController.cmpdef.defs.RemoveAll(def => def.GetStateMachineType() == typeof(PoweredActiveController));
 			}
-		}
-
-		[HarmonyPatch(typeof(LiquidCooledRefinery), nameof(LiquidCooledRefinery.SpawnOrderProduct))]
-		public class LiquidCooledRefinery_SpawnOrderProduct_Patch
-		{
-			[HarmonyPriority(Priority.LowerThanNormal)]
-			public static void Postfix(LiquidCooledRefinery __instance, List<GameObject> __result)
-			{
-				if (__result.Count == 0 || !__instance.TryGetComponent<MetalRefineryTint>(out var handler))
-					return;
-
-				foreach (var obj in __result)
-				{
-					handler.ProductStorage.Store(obj, true, true);
-				}
-			}
-		}
+		}		
 		[HarmonyPatch(typeof(ComplexFabricatorSM.States), nameof(ComplexFabricatorSM.States.InitializeStates))]
 		public class ComplexFabricatorSM_States_InitializeStates_Patch
 		{
