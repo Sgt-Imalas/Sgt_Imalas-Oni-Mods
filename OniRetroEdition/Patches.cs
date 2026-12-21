@@ -521,19 +521,6 @@ namespace OniRetroEdition
 			}
 		}
 
-
-		[HarmonyPatch(typeof(ComplexFabricatorSM.States))]
-		[HarmonyPatch(nameof(ComplexFabricatorSM.States.InitializeStates))]
-		public static class Add_Working_pst_complete_anim_ComplexFabricator
-		{
-
-			public static void Postfix(ComplexFabricatorSM.States __instance)
-			{
-				__instance.operating.working_pst.transitions.Clear();
-				__instance.operating.working_pst.OnAnimQueueComplete(__instance.operating.working_pst_complete);
-			}
-		}
-
 		//[HarmonyPatch(typeof(PoweredActiveController))]
 		//[HarmonyPatch(nameof(PoweredActiveController.InitializeStates))]
 		//public static class ExtendedPoweredActiveController

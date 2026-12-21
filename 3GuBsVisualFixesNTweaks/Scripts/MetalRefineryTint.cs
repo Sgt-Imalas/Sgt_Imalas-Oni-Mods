@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using UnityEngine;
+using UtilLibs;
 
 namespace _3GuBsVisualFixesNTweaks.Scripts
 {
@@ -14,7 +15,8 @@ namespace _3GuBsVisualFixesNTweaks.Scripts
 		public override void OnSpawn()
 		{
 			this.Sub((int)GameHashes.OnStorageChange, UpdateTint);
-			this.Sub(ModAssets.OnRefineryAnimPlayed, DropAllProducts);
+			//this.Sub(ModAssets.OnRefineryAnimPlayed, DropAllProducts);
+			//ProductStorage = refinery.outStorage;
 			base.OnSpawn();
 			UpdateTint(null);
 		}
@@ -30,6 +32,7 @@ namespace _3GuBsVisualFixesNTweaks.Scripts
 		}
 		void DropAllProducts(object _)
 		{
+			//gtLogger.l("RefineryTint: DropAllProducts");
 			var cellRight = Grid.CellRight(Grid.CellRight(Grid.PosToCell(refinery.gameObject)));
 			var cellRightBottom = Grid.CellBelow(cellRight);
 			if (Grid.IsSolidCell(cellRight) || (!Grid.IsSolidCell(cellRightBottom)))

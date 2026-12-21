@@ -154,7 +154,7 @@ namespace _3GuBsVisualFixesNTweaks.Patches
 		{
 			public static void Postfix(GameObject go)
 			{
-				go.AddOrGet<MetalRefineryTint>().ProductStorage = go.AddComponent<Storage>();
+				go.AddOrGet<MetalRefineryTint>();
 			}
 		}
 
