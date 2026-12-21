@@ -1,4 +1,5 @@
 ﻿using AkisSnowThings.Content.Scripts.Buildings;
+using AkisSnowThings.Content.Scripts.Entities;
 using TUNING;
 using UnityEngine;
 

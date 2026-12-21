@@ -1,6 +1,7 @@
 ﻿using ElementUtilNamespace;
 using HarmonyLib;
 using KMod;
+using ProcGen;
 using System.Collections.Generic;
 using UtilLibs;
 using UtilLibs.SharedTweaks;

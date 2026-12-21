@@ -28,6 +28,7 @@ namespace AkisSnowThings.Content.Scripts.Entities
 		{
 			base.OnSpawn();
 			growth = this.GetComponent<Growing>();
+			return;
 			GameScheduler.Instance.ScheduleNextGameTick("logging tree", (_) =>
 			{
 				foreach (var modifier in plantModifiers.GetAmounts().ModifierList)

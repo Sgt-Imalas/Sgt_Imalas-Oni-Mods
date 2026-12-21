@@ -1,11 +1,25 @@
 ﻿using AkisSnowThings.Content.Defs.Buildings;
 using AkisSnowThings.Content.Defs.Entities;
+using static AkisSnowThings.STRINGS.ELEMENTS;
 using static global::STRINGS.UI;
+using static STRINGS.ELEMENTS;
 
 namespace AkisSnowThings
 {
 	public class STRINGS
 	{
+		public class SUBWORLDS
+		{
+			public class SNOWTHINGS_TAIGA
+			{
+				public static LocString NAME = FormatAsLink("Taiga Biome", nameof(SNOWTHINGS_TAIGA)); 
+				public static LocString DESC = (LocString)$"The sub-zero temperatures of the Taiga Biome provide rare frozen deposits of {FormatAsLink("Ice", "ICE")} and {FormatAsLink("Snow", "SNOW")}, necessary for a colony's {FormatAsLink("Heat", "HEAT")} regulation needs.";
+				public static LocString UTILITY = (LocString)$"Far from devoid of life, this biome contains some much needed plant life, ripe for cultivation. " +
+					$"{FormatAsLink("Evergreen", "SNOWSCULPTURES_EVERGREEN_TREE")} trees provide both a good source of {FormatAsLink("Wood", "WOOD")} as a fuel source, as well as access to {FormatAsLink("Tree Sap", "EVERGREENTREESAP")}.\n\n" +
+					$"Though my Duplicants appear more than happy to work in the Taiga Biome for short periods of time, I will need to provide proper {FormatAsLink("equipment", "EQUIPMENT")} for them to avoid adverse effects to their well-being if they are working here for longer periods.";
+
+			}
+		}
 		public class ELEMENTS
 		{
 			public class EVERGREENTREESAP
@@ -19,7 +33,13 @@ namespace AkisSnowThings
 				public static LocString NAME = FormatAsLink("Frozen Sap", nameof(EVERGREENTREESAPFROZEN));
 				public static LocString DESC = "Solidified goo harvested from an evergreen tree.\n\nIt is used in the production of " + FormatAsLink("Isoresin", "ISORESIN") + ".";
 			}
+			//public class SNOWTHINGS_FROZENMUD
+			//{
+			//	public static LocString NAME = FormatAsLink("Frozen Mud", nameof(SNOWTHINGS_FROZENMUD));
+			//	public static LocString DESC = FormatAsLink("Mud", "MUD")+" in a state of deep freeze.";
+			//}
 		}
+		
 		public class MISC
 		{
 			public class TAGS

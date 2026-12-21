@@ -1,0 +1,43 @@
+biomeNoise: noise/subworldFrozen
+temperatureRange: Cold
+minChildCount: 4
+extraBiomeChildren: 1
+density:
+  min: 10
+  max: 20
+avoidRadius: 20.0
+sampleBehaviour: PoissonDisk
+biomes:
+  - name: biomes/SnowThings_Taiga/Basic
+    weight: 2
+    tags:
+      - SnowSculptures_EverGreenTree
+      - SnowSculptures_PineCone
+      - ColdBreather
+  - name: biomes/SnowThings_Taiga/Metal
+    weight: 2
+    tags:
+      - SnowSculptures_EverGreenTree
+      - SnowSculptures_PineCone
+      - ColdBreather
+  - name: biomes/SnowThings_Taiga/Snowy
+    weight: 2
+    tags:
+      - SnowSculptures_EverGreenTree
+      - SnowSculptures_PineCone
+      - ColdBreather
+features:
+   - type: features/snowthings_taiga/ColdBubble
+   - type: features/snowthings_taiga/ColdBubble
+tags:
+  - IgnoreCaveOverride
+  - Mixing
+# subworldTemplateRules:
+#   - names:
+#       # - poi/frozen/lab_basement
+#       # - poi/frozen/lab_splitroom
+#       # - poi/frozen/frag_vendingmachine
+#       - poi/frozen/frag_lockers
+#     listRule: TrySome
+#     someCount: 0
+zoneType: IceCaves

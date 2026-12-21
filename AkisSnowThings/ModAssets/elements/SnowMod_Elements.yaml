@@ -34,7 +34,7 @@ elements:
     solidSurfaceAreaMultiplier: 1
     liquidSurfaceAreaMultiplier: 25
     gasSurfaceAreaMultiplier: 1
-    lowTemp: 253.15
+    lowTemp: 203.15
     highTemp: 368.15
     lowTempTransitionTarget: EvergreenTreeSapFrozen
     highTempTransitionTarget: Steam

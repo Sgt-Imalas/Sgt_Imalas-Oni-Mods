@@ -19,7 +19,7 @@ namespace AkisSnowThings.Content.Scripts.MultiTools
 				overrideSymbol = "snapTo_rgtHand"
 			});
 		}
-
+		
 		internal static void AddLaserEffect(GameObject minionPrefab)
 		{
 			var laserEffects = minionPrefab.transform.Find("LaserEffect").gameObject;

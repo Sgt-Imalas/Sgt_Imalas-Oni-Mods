@@ -1,0 +1,7 @@
+name: STRINGS.SUBWORLDS.SNOWTHINGS_TAIGA.NAME
+description: STRINGS.SUBWORLDS.SNOWTHINGS_TAIGA.DESC
+icon: biomeIconSnowThings_Taiga
+mixingTags: 
+- Cold
+subworld:
+  name: subworlds/snowthings_taiga/SnowThings_Taiga_Basic

@@ -7,7 +7,7 @@ namespace AkisSnowThings.Content.Defs.Entities
     {
         public const string ID = "SnowSculptures_GrowingSnowLayer";
 
-        public string[] GetDlcIds() =>null;
+        public string[] GetDlcIds() => null;
 
 		public GameObject CreatePrefab()
         {

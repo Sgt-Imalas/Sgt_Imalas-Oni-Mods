@@ -107,6 +107,7 @@ namespace AkisSnowThings.Content.Defs.Plants
 			conduitDispenser.alwaysDispense = true;
 			//conduitDispenser.SetOnState(true);
 			conduitDispenser.storage = sapStorage;
+			prefab.AddOrGet<SpawnDigger>();
 			return prefab;
 		}
 

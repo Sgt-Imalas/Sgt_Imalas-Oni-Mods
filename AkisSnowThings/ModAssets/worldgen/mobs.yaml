@@ -1,0 +1,24 @@
+MobLookupTable:
+  # keys to remove from in-memory structure when this file is loaded
+  remove: []
+  # elements to add from in-memory structure when this file is loaded
+  add:
+    SnowSculptures_EverGreenTree:
+      prefabName: SnowSculptures_EverGreenTree
+      location: Floor
+      selectMethod: Centroid
+      density:
+        min: 0.125
+        max: 0.25
+      width: 1
+      height: 2
+    SnowSculptures_PineCone:
+      prefabName: SnowSculptures_PineCone
+      location: Solid
+      selectMethod: Centroid
+      density:
+        min: 0.01
+        max: 0.02
+      width: 1
+      height: 1
+

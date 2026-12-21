@@ -1,0 +1,84 @@
+TerrainBiomeLookupTable:
+  # keys to remove from in-memory structure when this file is loaded
+  remove: [] 
+  # elements to add from in-memory structure when this file is loaded
+  add:
+    Basic:
+    - content: Ice
+      bandSize: 0.03166664
+    - content: Snow
+      bandSize: 0.08666664
+      overrides:
+        massOverride: 500
+    - content: Ice
+      bandSize: 0.03583333
+    - content: Granite
+      bandSize: 0.05249999
+    - content: DirtyIce
+      bandSize: 0.105
+    - content: Granite
+      bandSize: 0.09666672
+    - content: Ice
+      bandSize: 0.1579167
+    - content: Snow
+      bandSize: 0.06395835
+      overrides:
+        massOverride: 500
+    - content: Galena
+      bandSize: 0.014375
+    - content: Wolframite
+      bandSize: 0.01135414
+    - content: Oxygen
+      bandSize: 0.1313541
+    - content: CarbonDioxide
+      bandSize: 0.2127083
+    Metal:
+    - content: Ice
+      bandSize: 0.03166664
+    - content: Snow
+      bandSize: 0.08666664
+      overrides:
+        massOverride: 500
+    - content: Ice
+      bandSize: 0.09166666
+    - content: Galena
+      bandSize: 0.1016667
+    - content: Galena
+      bandSize: 0.09666672
+    - content: Ice
+      bandSize: 0.1579167
+    - content: Snow
+      bandSize: 0.06395835
+      overrides:
+        massOverride: 500
+    - content: Wolframite
+      bandSize: 0.014375
+    - content: Snow
+      bandSize: 0.01135414
+      overrides:
+        massOverride: 500
+    - content: CarbonDioxide
+      bandSize: 0.3440624
+    Snowy:
+    - content: Snow
+      bandSize: 0.2099999
+      overrides:
+        massOverride: 500
+    - content: DirtyIce
+      bandSize: 0.1016667
+    - content: Granite
+      bandSize: 0.09666672
+    - content: Ice
+      bandSize: 0.1579167
+    - content: Snow
+      bandSize: 0.06395835
+      overrides:
+        massOverride: 500
+    - content: Galena
+      bandSize: 0.014375
+    - content: Wolframite
+      bandSize: 0.01135414
+    - content: Oxygen
+      bandSize: 0.1313541
+    - content: CarbonDioxide
+      bandSize: 0.2127083
