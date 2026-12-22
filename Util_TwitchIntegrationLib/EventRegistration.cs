@@ -23,7 +23,7 @@ namespace Util_TwitchIntegrationLib
 		{
 			if (!TwitchModInfo.TwitchIsPresent)
 			{
-				Debug.LogWarning(nameSpace + ": Twitch Integration by Asquared is not enabled!");
+				Debug.Log(nameSpace + ": Twitch Integration by Asquared is not enabled!");
 				return;
 			}
 			Debug.Log("[" + nameSpace.Split('.').First() + "]: Registering Twitch Events!");
@@ -33,7 +33,7 @@ namespace Util_TwitchIntegrationLib
 		{
 			if (!TwitchColony.Api.TwitchColonyApi.IsAvailable)
 			{
-				Debug.LogWarning(nameSpace + ": OniColony Twitch Integration is not enabled!");
+				Debug.Log(nameSpace + ": OniColony Twitch Integration is not enabled!");
 				return;
 			}
 			Debug.Log("[" + nameSpace.Split('.').First() + "]: Registering Twitch Events!");
