@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using Steamworks;
+using System.Linq;
 using UnityEngine;
 using UtilLibs;
 
@@ -14,6 +15,26 @@ namespace _3GuBsVisualFixesNTweaks.Scripts
 		KBatchedAnimController kbacMeter;
 		public override void OnSpawn()
 		{
+			//if (this.TryGetSMI<ComplexFabricatorSM.StatesInstance>(out var smi))
+			//{
+			//	kbac.onAnimEnter += (anim) =>
+			//	{
+			//		bool inPst = smi.IsInsideState(smi.sm.operating.working_pst);
+			//		bool inPstComplete = smi.IsInsideState(smi.sm.operating.working_pst_complete);
+
+			//		if (anim == "working_pst" && !inPst)
+			//		{
+			//			SgtLogger.l("started anim was working_pst");
+			//			smi.GoTo(smi.sm.operating.working_pst);
+			//		}
+			//		else if (anim == "working_pst_complete" && !inPstComplete)
+			//		{
+			//			SgtLogger.l("started anim was working_pst_complete");
+			//			smi.GoTo(smi.sm.operating.working_pst_complete);
+			//		}
+			//	};
+			//}
+
 			this.Sub((int)GameHashes.OnStorageChange, UpdateTint);
 			//this.Sub(ModAssets.OnRefineryAnimPlayed, DropAllProducts);
 			//ProductStorage = refinery.outStorage;

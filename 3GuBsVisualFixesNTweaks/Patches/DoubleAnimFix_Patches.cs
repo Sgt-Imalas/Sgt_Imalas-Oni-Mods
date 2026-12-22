@@ -139,7 +139,7 @@ namespace _3GuBsVisualFixesNTweaks.Patches
 				//	//.OnAnimQueueComplete(__instance.idle)
 				//	//TriggerOnEnter(ModAssets.OnRefineryAnimPlayed)
 				//	.ScheduleAction("drop metal refinery products in sync with anim2", 2.55f, (smi) => smi.gameObject.Trigger(ModAssets.OnRefineryAnimPlayed))
-						//;
+				//;
 			}
 		}
 
