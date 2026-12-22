@@ -77,9 +77,11 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			[HarmonyPrepare]
 			public static bool Prepare() => Config.Instance.ChemicalProcessing_IndustrialOverhaul_Enabled && Config.Instance.WorldgenElementInjection;
 
-			public static void Prefix(WeightedSubworldName subworldWeightedName, List<YamlIO.Error> errors, ref bool __state)
+			public static void Prefix(WeightedSubworldName subworldWeightedName, ref bool __state)
 			{
-				string longName = subworldWeightedName.name; 
+				if (subworldWeightedName == null)
+					return;
+				string longName = subworldWeightedName.name;
 				if (!SettingsCache.subworlds.ContainsKey(longName))
 				{
 					///feature is loaded for the first time, only inserting custom elements here
@@ -88,7 +90,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			}
 			public static void Postfix(WeightedSubworldName subworldWeightedName, List<YamlIO.Error> errors, bool __state)
 			{
-				if (!__state)
+				if (!__state || subworldWeightedName == null)
 					return;
 				string longName = subworldWeightedName.name;
 				//for whatever reason the feature failed to load, abort injections
@@ -97,7 +99,7 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 					return;
 				}
 
-				ChemProc_BiomeInjection.InjectFeaturesIntoSubworld(subWorld,longName);
+				ChemProc_BiomeInjection.InjectFeaturesIntoSubworld(subWorld, longName);
 
 				foreach (Feature feature in subWorld.features)
 				{
@@ -106,5 +108,5 @@ namespace RonivansLegacy_ChemicalProcessing.Content.Scripts
 			}
 		}
 	}
-	
+
 }
