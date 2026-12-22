@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using BionicBoostersPlus.Content.ModDb;
+using HarmonyLib;
 using KMod;
 using System.Collections.Generic;
 using UtilLibs;
@@ -21,6 +22,8 @@ namespace BionicBoostersPlus
 			base.OnLoad(harmony);
 			UtilLibs.SharedTweaks.SelectedRecipeQueueScreenSizeFix.Register();
 			UtilLibs.SharedTweaks.SkillsWidgetBetterConnectionLines.Register();
+
+			BB_Vistas.RegisterCustomVista();
 		}
 
 		public override void OnAllModsLoaded(Harmony harmony, IReadOnlyList<KMod.Mod> mods)

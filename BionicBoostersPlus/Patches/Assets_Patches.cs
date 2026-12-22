@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using BionicBoostersPlus.Content.ModDb;
+using HarmonyLib;
 using UtilLibs;
 
 namespace BionicBoostersPlus.Patches
@@ -12,6 +13,7 @@ namespace BionicBoostersPlus.Patches
             public static void Postfix(Assets __instance)
             {              
 				AssetUtils.AddAllSpritesInAssetsSubDir(__instance, "SkillBadges");
+				BB_Vistas.AssetInit();
 			}
         }
 	}

@@ -151,6 +151,20 @@ namespace BionicBoostersPlus
 					}
 				}
 			}
+			public class DETAILTABS
+			{
+				public class COSMETICS
+				{
+					public class VISTAS
+					{
+						public class BBP_CYBERPUNKVISTA
+						{
+							public static LocString NAME = "Bionic Vista";
+							public static LocString DESC = "A glimpse into the wide reaches of a futuristic city\n\nClick to enable the Printing Pod to project this view";
+						}
+					}
+				}
+			}
 		}
 	}
 }
