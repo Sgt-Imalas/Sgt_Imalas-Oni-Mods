@@ -72,6 +72,17 @@ namespace UtilLibs
 			return items;
 		}
 
+		public static Sprite LoadSpriteSimple(string assetSubPath, TextureWrapMode mode = TextureWrapMode.Clamp)
+		{
+			string path = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "assets", assetSubPath);
+			if (!path.EndsWith(".png"))
+				path += ".png";
+
+			var texture = LoadTexture(path);
+			var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector3.zero);
+			sprite.name = assetSubPath;
+			return sprite;
+		}
 
 		public static Sprite AddSpriteToAssets(Assets instance, string directoryPath, string spriteId, bool overrideExisting = false, TextureWrapMode mode = TextureWrapMode.Repeat)
 		{
