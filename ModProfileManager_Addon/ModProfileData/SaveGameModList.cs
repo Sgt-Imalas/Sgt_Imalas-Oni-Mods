@@ -69,6 +69,7 @@ namespace ModProfileManager_Addon
 				{
 					string jsonString = sr.ReadToEnd();
 					SaveGameModList modlist = JsonConvert.DeserializeObject<SaveGameModList>(jsonString);
+					modlist.Sanitize();
 					return modlist;
 				}
 			}
@@ -464,7 +465,7 @@ namespace ModProfileManager_Addon
 			return ModConfigs;
 		}
 
-		internal void Sanitize()
+		public void Sanitize()
 		{
 			ModlistPath = SanitationUtils.GetSanitizedNamePath(ModlistPath);
 			ReferencedColonySaveName = SanitationUtils.GetSanitizedNamePath(ReferencedColonySaveName);
