@@ -14,6 +14,14 @@ namespace BionicBoostersPlus.Patches
 	internal class VistaLayers_Patches
 	{
 
+
+		[HarmonyPatch(typeof(VistaLayers), nameof(VistaLayers.UnloadTextureOnRenderer))]
+		public class VistaLayers_UnloadTextureOnRenderer_Patch
+		{
+			public static bool Prefix(string spritePath) => !spritePath.Contains(BB_Vistas.SpritePath);
+		}
+
+
 		[HarmonyPatch(typeof(VistaLayers), nameof(VistaLayers.LoadAndSetSpriteOnRenderer))]
 		public class VistaLayers_LoadAndSetSpriteOnRenderer_Patch
 		{
@@ -37,13 +45,13 @@ namespace BionicBoostersPlus.Patches
 					yield return ci;
 					if (ci.Calls(m_LoadSprite))
 					{
-						yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(VistaLayers_LoadAndSetSpriteOnRenderer_Patch), nameof(DoNotCrashThisScreenWithThatStoopidAssert)));
+						yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(VistaLayers_LoadAndSetSpriteOnRenderer_Patch), nameof(LoadCustomVista)));
 					}
 				}
 			}
 
 
-			private static Sprite DoNotCrashThisScreenWithThatStoopidAssert(Sprite existing)
+			private static Sprite LoadCustomVista(Sprite existing)
 			{
 				if (existing == null && _spritePath.Contains(BB_Vistas.SpritePath))
 				{
