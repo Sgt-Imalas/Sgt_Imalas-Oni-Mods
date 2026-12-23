@@ -468,6 +468,13 @@ namespace ModProfileManager_Addon
 		{
 			ModlistPath = SanitationUtils.GetSanitizedNamePath(ModlistPath);
 			ReferencedColonySaveName = SanitationUtils.GetSanitizedNamePath(ReferencedColonySaveName);
+			foreach(var config in PlibModConfigSettings.Values)
+			{
+				foreach(var plibSetting in config.Values)
+				{
+					plibSetting.CustomFileName = SanitationUtils.GetSanitizedNamePath(plibSetting.CustomFileName);
+				}
+			}
 		}
 	}
 }
