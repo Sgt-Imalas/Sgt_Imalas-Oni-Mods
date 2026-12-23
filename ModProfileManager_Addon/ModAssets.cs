@@ -95,6 +95,7 @@ namespace ModProfileManager_Addon
 
 				string decompressed = StringCompression.DecompressString(import);
 				SaveGameModList modlist = JsonConvert.DeserializeObject<SaveGameModList>(decompressed);
+				modlist.Sanitize();
 
 				if (modlist.SavePoints.Count == 0 || modlist.SavePoints.Count == 1 && modlist.SavePoints.Last().Value.Count == 0)
 				{
@@ -340,6 +341,9 @@ namespace ModProfileManager_Addon
 			var modProfile = modProfileTuple.ModList;
 			var modProfilePath = modProfileTuple.Path;
 			SgtLogger.l("renaming, old: " + modProfilePath + ", new " + newModProfilePath);
+
+			newModProfilePath = SanitationUtils.GetSanitizedNamePath(newModProfilePath);
+
 			if (modProfilePath == newModProfilePath)
 				return;
 

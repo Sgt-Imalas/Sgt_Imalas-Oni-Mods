@@ -464,5 +464,10 @@ namespace ModProfileManager_Addon
 			return ModConfigs;
 		}
 
+		internal void Sanitize()
+		{
+			ModlistPath = SanitationUtils.GetSanitizedNamePath(ModlistPath);
+			ReferencedColonySaveName = SanitationUtils.GetSanitizedNamePath(ReferencedColonySaveName);
+		}
 	}
 }
