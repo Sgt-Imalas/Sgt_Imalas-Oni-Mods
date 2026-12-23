@@ -1,9 +1,11 @@
 ﻿using Steamworks;
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Text;
 using UnityEngine;
 using UtilLibs;
+using static AmbienceManager;
 
 namespace BionicBoostersPlus.Content.ModDb
 {
@@ -27,32 +29,18 @@ namespace BionicBoostersPlus.Content.ModDb
 					dlcIdFrom = DlcManager.DLC3_ID,
 				}
 			);
-
 		}
+
 		internal static void AssetInit()
 		{
-
-			var swamp = Assets.instance.vistasPrefabs.Find(v => v.name == "SwampVista");
-			if (swamp == null)
-			{
-				SgtLogger.error("no swamp vista found!");
-				return;
-			}
-			VistaPrefab = Util.KInstantiate(swamp);
-			VistaPrefab.name = ID;
+			VistaPrefab = VistaBuilder.Create(ID)
+				.Offset(new(-4.6f, -1.25f))
+				.Scale(new(0.5f, 0.5f))
+				.AddLayer(-0.12f)
+				.AddLayer(-0.09f)
+				.AddLayer(-0.05f)
+				.Build();
 			UnityEngine.Object.DontDestroyOnLoad(VistaPrefab);
-			var vistaBody = VistaPrefab.transform.GetChild(0);
-			vistaBody.localPosition = new(-4.6f, -1.25f);
-			vistaBody.localScale = new(0.5f, 0.5f);
-
-			Assets.instance.vistasPrefabs.Add(VistaPrefab);
-			//SgtLogger.l("VISTA DUMP");
-			//foreach (var vista in Assets.instance.vistasPrefabs)
-			//{
-			//	SgtLogger.l(vista.name + " scale " + vista.transform.localScale.ToString());
-			//	var body = vista.transform.Find("body");
-			//	SgtLogger.l(body.localScale.ToString() + ", " + body.localPosition.ToString());
-			//}
 		}
 	}
 }

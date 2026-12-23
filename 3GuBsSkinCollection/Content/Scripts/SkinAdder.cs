@@ -131,7 +131,7 @@ namespace _3GuBsSkinCollection.Content.Scripts
 			var codes = orig.ToList();
 
 			// find injection point
-			var index = codes.FindIndex(ci => ci.Calls(AccessTools.Method(typeof(UnityEngine.Object), "get_name")));
+			var index = codes.FindIndex(ci => ci.Calls(AccessTools.PropertyGetter(typeof(UnityEngine.Object), "name")));
 
 			if (index == -1)
 			{

@@ -26,6 +26,13 @@ namespace UtilLibs
 				return;
 			RenderSubKanimsAboveLiquids(go);
 		}
+
+		public static void RenderAboveLiquids(KBatchedAnimController kbac)
+		{
+			kbac.SetBlendValue(KBatchedAnimInstanceData.BlendActiveOptions.LiquidVisibilityLayer, false);
+			kbac.SetBlendValue(KBatchedAnimInstanceData.BlendActiveOptions.WaterProof, true);
+		}
+
 		///sets all other kbacs (bloom, foreground, etc) to render above liquids as well
 		public static void RenderSubKanimsAboveLiquids(GameObject go)
 		{
