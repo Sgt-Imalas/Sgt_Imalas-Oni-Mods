@@ -83,15 +83,17 @@ namespace MineralizerReborn
 		{
 			public SimHashes OutputLiquid;
 			public SimHashes InputMaterial;
+			public SimHashes InputWaterMaterial;
 			public float materialPercentage;
 			public string dlcRequirement = string.Empty;
 
-			public MineralizerOption(SimHashes input, SimHashes output, float percentage, string dlc = "")
+			public MineralizerOption(SimHashes input, SimHashes output, float percentage, SimHashes inputWater = SimHashes.Water, string dlc = "")
 			{
 				InputMaterial = input;
 				OutputLiquid = output;
 				materialPercentage = percentage;
 				dlcRequirement = dlc;
+				InputWaterMaterial = inputWater;
 			}
 		}
 
@@ -113,6 +115,7 @@ namespace MineralizerReborn
 			{
 				{ SimHashes.SaltWater.CreateTag(), new(SimHashes.Salt, SimHashes.SaltWater, 0.07f) },
 				{ SimHashes.Brine.CreateTag(), new(SimHashes.Salt, SimHashes.Brine, 0.30f) },
+				{ SimHashes.MurkyBrine.CreateTag(), new(SimHashes.Salt, SimHashes.MurkyBrine, 0.30f, SimHashes.DirtyWater) },
 				{ SimHashes.SugarWater.CreateTag(), new(SimHashes.Sucrose, SimHashes.SugarWater, 0.77f) }
 			};
 		}
@@ -180,14 +183,14 @@ namespace MineralizerReborn
 			converter.consumedElements = new ElementConverter.ConsumedElement[]
 			{
 				new ElementConverter.ConsumedElement(inputTag, matPerSecond),
-				new ElementConverter.ConsumedElement(SimHashes.Water.CreateTag(), waterPerSecond)
+				new ElementConverter.ConsumedElement(option.InputWaterMaterial.CreateTag(), waterPerSecond)
 			};
 			converter.outputElements = new ElementConverter.OutputElement[]
 			{
 				new ElementConverter.OutputElement(RatePerSecond, option.OutputLiquid, 0.0f, false, true, 0.0f, 0.5f, 0.75f, byte.MaxValue, 0),
 			};
 			CreatingNewAccumulators();
-
+			Trigger((int)GameHashes.OnStorageChange);
 		}
 
 		public Tag GetSelectedOption() => mineral;

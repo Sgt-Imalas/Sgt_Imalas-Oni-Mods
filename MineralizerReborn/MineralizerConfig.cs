@@ -95,14 +95,14 @@ namespace MineralizerReborn
 			conduitConsumer.conduitType = ConduitType.Liquid;
 			conduitConsumer.consumptionRate = 10f;
 			conduitConsumer.capacityKG = 20f;
-			conduitConsumer.capacityTag = GameTags.Water;
+			conduitConsumer.capacityTag = GameTags.AnyWater;
 			conduitConsumer.forceAlwaysSatisfied = true;
 			conduitConsumer.wrongElementResult = ConduitConsumer.WrongElementResult.Dump;
 			conduitConsumer.storage = SaltStorage;
 
 			ConduitDispenser conduitDispenser = go.AddOrGet<ConduitDispenser>();
 			conduitDispenser.conduitType = ConduitType.Liquid;
-			conduitDispenser.elementFilter = new SimHashes[] { SimHashes.SaltWater, SimHashes.Brine, SimHashes.SugarWater };
+			conduitDispenser.elementFilter = new SimHashes[] { SimHashes.SaltWater, SimHashes.Brine, SimHashes.SugarWater, SimHashes.MurkyBrine };
 			conduitDispenser.storage = SaltStorage;
 			Prioritizable.AddRef(go);
 			var mineralizer = go.AddOrGet<Mineralizer>();
