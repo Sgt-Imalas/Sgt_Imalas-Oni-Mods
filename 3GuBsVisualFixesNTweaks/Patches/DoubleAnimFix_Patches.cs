@@ -86,37 +86,13 @@ namespace _3GuBsVisualFixesNTweaks.Patches
 		[HarmonyPatch(typeof(ComplexFabricatorSM.States), nameof(ComplexFabricatorSM.States.InitializeStates))]
 		public class ComplexFabricatorSM_States_InitializeStates_Patch
 		{
-			static void RefreshOutputTracker(ComplexFabricatorSM.StatesInstance smi)
-			{
-				var go = smi.gameObject;
-				if (go == null || !go.TryGetComponent<SymbolOverrideController>(out var soc) || !go.TryGetComponent<ComplexFabricator>(out var fab))
-					return;
-
-				var currentRecipe = fab.CurrentWorkingOrder;
-				if (currentRecipe == null)
-					return;
-				var products = currentRecipe.results;
-				if (products == null || !products.Any())
-					return;
-
-				var targetProduct = products[0].material;
-				var prefab = Assets.GetPrefab(targetProduct);
-				if (prefab == null)
-				{
-					SgtLogger.warning("prefab of " + targetProduct.name + " was null");
-					return;
-				}
-				ModAssets.RefreshOutputTracker(soc, prefab);
-			}
 			public static void Postfix(ComplexFabricatorSM.States __instance)
 			{
 
-
-
 				//CleanAnimTransitions(__instance.operating.working_pst.enterActions);
 				//premake some override:
-				__instance.operating.working_loop.Enter((smi) => RefreshOutputTracker(smi));
-				__instance.operating.working_pre.Enter((smi) => RefreshOutputTracker(smi));
+				__instance.operating.working_loop.Enter((smi) => ModAssets.RefreshOutputTracker(smi.gameObject));
+				__instance.operating.working_pre.Enter((smi) => ModAssets.RefreshOutputTracker(smi.gameObject));
 				//__instance.operating.working_pst.transitions?.Clear();
 				//CleanAnimTransitions(__instance.operating.working_pst.enterActions);
 				//__instance.operating.working_pst

@@ -131,7 +131,7 @@ namespace OniRetroEdition.BuildingDefModification
 			var codes = orig.ToList();
 
 			// find injection point
-			var index = codes.FindIndex(ci => ci.Calls(AccessTools.PropertyGetter(typeof(UnityEngine.Object), "name");
+			var index = codes.FindIndex(ci => ci.Calls(AccessTools.PropertyGetter(typeof(UnityEngine.Object), "name")));
 
 			if (index == -1)
 			{

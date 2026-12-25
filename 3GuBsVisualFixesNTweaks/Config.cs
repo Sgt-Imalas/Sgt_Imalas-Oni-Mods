@@ -48,5 +48,13 @@ namespace _3GuBsVisualFixesNTweaks
 		[Option("STRINGS.VFNT_MODCONFIG.LUMAFLIES.NAME", "STRINGS.VFNT_MODCONFIG.LUMAFLIES.TOOLTIP")]
 		[JsonProperty]
 		public bool LumaFlies { get; set; } = true;
+
+		[Option("STRINGS.VFNT_MODCONFIG.TILENOCONNECT.NAME", "STRINGS.VFNT_MODCONFIG.TILENOCONNECT.TOOLTIP")]
+		[JsonProperty]
+		public bool TileNoConnect { get; set; } = true;
+
+		[Option("STRINGS.VFNT_MODCONFIG.SAVEPUMPRAINBOW.NAME", "STRINGS.VFNT_MODCONFIG.SAVEPUMPRAINBOW.TOOLTIP")]
+		[JsonProperty]
+		public bool SavePumpRainbow { get; set; } = false;
 	}
 }

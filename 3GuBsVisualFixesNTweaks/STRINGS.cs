@@ -58,6 +58,17 @@
 				public static LocString NAME = "Fly Swarms on Lamps";
 				public static LocString TOOLTIP = "Light bulbs are swarmed by (decorative) flies after being on for a bit.";
 			}
+			public class TILENOCONNECT
+			{
+				public static LocString NAME = "Don't connect finished with planned Tiles";
+				public static LocString TOOLTIP = "Prevents tiles that usually connext to each other from doing so if they are in different construction states (finished vs planned)";
+			}
+			public class SAVEPUMPRAINBOW
+			{
+				public static LocString NAME = "Rainbow Save Pump";
+				public static LocString TOOLTIP = "Gives the pump animation that plays on quicksave a random liquid color each time";
+			}
+
 		}
 	}
 }

@@ -113,6 +113,10 @@ namespace _3GuBsVisualFixesNTweaks.Scripts
 				this.operating.working_pst_complete
 					.PlayAnim("working_pst_complete")
 					.OnAnimQueueComplete(this.idle);
+
+
+				operating.working_loop.Enter((smi) => ModAssets.RefreshOutputTracker(smi.gameObject));
+				operating.working_pre.Enter((smi) => ModAssets.RefreshOutputTracker(smi.gameObject));
 			}
 
 			public void PlayAnimConditionally(StatesInstance smi, string animName)

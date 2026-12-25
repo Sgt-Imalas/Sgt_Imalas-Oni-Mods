@@ -44,6 +44,29 @@ namespace _3GuBsVisualFixesNTweaks
 
 		}
 		public static ModHashes OnRefineryAnimPlayed = new("VFNT_OnRefineryAnimPlayed");
+
+
+		public static void RefreshOutputTracker(GameObject go)
+		{
+			if (go == null || !go.TryGetComponent<SymbolOverrideController>(out var soc) || !go.TryGetComponent<ComplexFabricator>(out var fab))
+				return;
+
+			var currentRecipe = fab.CurrentWorkingOrder;
+			if (currentRecipe == null)
+				return;
+			var products = currentRecipe.results;
+			if (products == null || !products.Any())
+				return;
+
+			var targetProduct = products[0].material;
+			var prefab = Assets.GetPrefab(targetProduct);
+			if (prefab == null)
+			{
+				SgtLogger.warning("prefab of " + targetProduct.name + " was null");
+				return;
+			}
+			ModAssets.RefreshOutputTracker(soc, prefab);
+		}
 		public static void RefreshOutputTracker(SymbolOverrideController soc, GameObject item)
 		{
 			soc.TryRemoveSymbolOverride("output_tracker");
