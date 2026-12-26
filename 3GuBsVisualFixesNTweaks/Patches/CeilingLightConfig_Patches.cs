@@ -20,13 +20,13 @@ namespace _3GuBsVisualFixesNTweaks.Patches
 			{
 				go.AddOrGet<VFNT_LumaFlies>().FlyOffset = new Vector3(0, -0.5f);
 
-				if (go.TryGetComponent<Light2D>(out var light))
-				{
-					light.Offset = new(0, 0.75f);
-					SgtLogger.l("Setting Light Offset from " + LIGHT2D.CEILINGLIGHT_OFFSET + " to " + light.Offset);
-				}
-				else
-					SgtLogger.error("Could not adjust light offset");
+				//if (go.TryGetComponent<Light2D>(out var light))
+				//{
+				//	//light.Offset = new(0, 0.75f);
+				//	SgtLogger.l("Setting Light Offset from " + LIGHT2D.CEILINGLIGHT_OFFSET + " to " + light.Offset);
+				//}
+				//else
+				//	SgtLogger.error("Could not adjust light offset");
             }
         }
 	}

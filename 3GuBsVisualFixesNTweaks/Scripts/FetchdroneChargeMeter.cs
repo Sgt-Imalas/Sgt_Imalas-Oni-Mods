@@ -6,7 +6,7 @@ using UtilLibs;
 
 namespace _3GuBsVisualFixesNTweaks.Scripts
 {
-	internal class FetchdroneChargeMeter : KMonoBehaviour
+	internal class FetchdroneChargeMeter : KMonoBehaviour//, ISim200ms
 	{
 		[MyCmpReq]
 		KBatchedAnimController kbac;

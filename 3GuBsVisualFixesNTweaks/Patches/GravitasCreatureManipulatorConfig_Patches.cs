@@ -16,6 +16,10 @@ namespace _3GuBsVisualFixesNTweaks.Patches
             public static void Postfix(GameObject go)
             {
                 go.AddOrGet<CritterFluxChargeMeter>();
+                if(!go.TryGetComponent<SymbolOverrideController>(out _))
+                {
+                    SymbolOverrideControllerUtil.AddToPrefab(go);
+                }
             }
         }
 	}
